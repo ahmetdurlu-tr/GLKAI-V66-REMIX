@@ -1,0 +1,8 @@
+KİLO / ÖLÇÜLER — V66.342
+Ana sayfa: koyu altın sol çizgi, yalnız değerler; ör. 102,3 kg / 109,5 cm / ≈ %33,5. Kartta geçmiş, + düğmesinde Yemek & Spor giriş modülü açılır. Kart yüksekliği diğer özetlerle aynıdır.
+Yemek & Spor'daki ayrı Su / Su ekle alanı kaldırıldı. Ana sayfa su takibi ve mevcut kayıtlar korunur.
+Yağ oranı kullanıcıdan istenmez. RFM-2018 = 64 − 20 × boy/bel + 12 × cinsiyet (erkek=0, kadın=1). Boy ve bel aynı birimde (cm); kilo kullanılmaz. Yöntemin çalışıldığı 20 yaş ve üzeri grubunda kullanılır. Boy, doğum tarihi, kadın/erkek bilgisi veya bel eksikse neden gösterilir; başka ölçümler kaydedilebilir. Değerin başında ≈ ve tahmini etiketi bulunur.
+Hesap ayrı bodyFatEstimate alanında yöntem ve kullanılan boy/bel/cinsiyet/yaş bilgileriyle saklanır. Önceki elle girilmiş bodyFat kayıtları değiştirilmez. Raporlarda girilen yağ ve RFM tahmini ayrı serilerdir; ortalamaları birleştirilmez. Not düzenlemek geçmiş hesap girdilerini değiştirmez.
+Kaynak: Woolcott OO, Bergman RN. Scientific Reports 2018;8:10980. https://doi.org/10.1038/s41598-018-29362-1 ; tam metin https://pmc.ncbi.nlm.nih.gov/articles/PMC6054651/
+Açıklama penceresi ortak takip ayıracı stilini kullanır: 132×20 px, sol üst, #c2410c beyaz yazı; pasifte gri ve aynı boyut. Kayıt kartları mevcut sağ üst köşe etiketi yapısını kullanır. Eski tip modül içi aktif/pasif butonu kaldırıldı.
+Otomatik kontroller: tüm 19 test dosyası geçti; RFM aritmetiği, eksik bilgiler, yaş sınırı, geçmiş snapshot koruması, ayrı rapor serileri ve yalın ana kart biçimi dahil.

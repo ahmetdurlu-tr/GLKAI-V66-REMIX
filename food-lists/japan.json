@@ -1,0 +1,566 @@
+{
+  "version": 7,
+  "id": "japan",
+  "items": [
+    {
+      "id": "japan__salmon_nigiri",
+      "tr": "Somon nigiri",
+      "en": "Salmon nigiri",
+      "localName": "サーモン握り",
+      "unit": "gr",
+      "calories": 150,
+      "calorieSource": {
+        "tr": "Hazır yemeğin 100 gramı için yaklaşık başlangıç değeri. Tarif ve hazırlama yöntemine göre değişir.",
+        "en": "Approximate starting value per 100 g of prepared food. Varies by recipe and preparation.",
+        "url": null
+      },
+      "calorieMethod": "generic_estimate"
+    },
+    {
+      "id": "japan__miso_soup",
+      "tr": "Miso çorbası",
+      "en": "Miso soup",
+      "localName": "味噌汁",
+      "unit": "gr",
+      "calories": 35,
+      "calorieSource": {
+        "tr": "Hazır yemeğin 100 gramı için yaklaşık başlangıç değeri. Tarif ve hazırlama yöntemine göre değişir.",
+        "en": "Approximate starting value per 100 g of prepared food. Varies by recipe and preparation.",
+        "url": null
+      },
+      "calorieMethod": "generic_estimate"
+    },
+    {
+      "id": "japan__salmon_onigiri",
+      "tr": "Somonlu onigiri",
+      "en": "Salmon rice ball",
+      "localName": "鮭おにぎり",
+      "unit": "gr",
+      "calories": 165,
+      "calorieSource": {
+        "tr": "Hazır yemeğin 100 gramı için yaklaşık başlangıç değeri. Tarif ve hazırlama yöntemine göre değişir.",
+        "en": "Approximate starting value per 100 g of prepared food. Varies by recipe and preparation.",
+        "url": null
+      },
+      "calorieMethod": "generic_estimate"
+    },
+    {
+      "id": "japan__chicken_yakitori",
+      "tr": "Izgara tavuk şiş yakitori",
+      "en": "Grilled chicken yakitori",
+      "localName": "焼き鳥",
+      "unit": "gr",
+      "calories": 185,
+      "calorieSource": {
+        "tr": "Hazır yemeğin 100 gramı için yaklaşık başlangıç değeri. Tarif ve hazırlama yöntemine göre değişir.",
+        "en": "Approximate starting value per 100 g of prepared food. Varies by recipe and preparation.",
+        "url": null
+      },
+      "calorieMethod": "generic_estimate"
+    },
+    {
+      "id": "japan__shrimp_tempura",
+      "tr": "Karides tempura",
+      "en": "Shrimp tempura",
+      "localName": "海老の天ぷら",
+      "unit": "gr",
+      "calories": 220,
+      "calorieSource": {
+        "tr": "Hazır yemeğin 100 gramı için yaklaşık başlangıç değeri. Tarif ve hazırlama yöntemine göre değişir.",
+        "en": "Approximate starting value per 100 g of prepared food. Varies by recipe and preparation.",
+        "url": null
+      },
+      "calorieMethod": "generic_estimate"
+    },
+    {
+      "id": "japan__kake_udon",
+      "tr": "Sade sulu udon",
+      "en": "Udon in broth",
+      "localName": "かけうどん",
+      "unit": "gr",
+      "calories": 70,
+      "calorieSource": {
+        "tr": "Hazır yemeğin 100 gramı için yaklaşık başlangıç değeri. Tarif ve hazırlama yöntemine göre değişir.",
+        "en": "Approximate starting value per 100 g of prepared food. Varies by recipe and preparation.",
+        "url": null
+      },
+      "calorieMethod": "generic_estimate"
+    },
+    {
+      "id": "japan__shoyu_ramen",
+      "tr": "Soya soslu ramen",
+      "en": "Soy sauce ramen",
+      "localName": "醤油ラーメン",
+      "unit": "gr",
+      "calories": 90,
+      "calorieSource": {
+        "tr": "Hazır yemeğin 100 gramı için yaklaşık başlangıç değeri. Tarif ve hazırlama yöntemine göre değişir.",
+        "en": "Approximate starting value per 100 g of prepared food. Varies by recipe and preparation.",
+        "url": null
+      },
+      "calorieMethod": "generic_estimate"
+    },
+    {
+      "id": "japan__okonomiyaki",
+      "tr": "Lahanalı okonomiyaki",
+      "en": "Cabbage okonomiyaki",
+      "localName": "お好み焼き",
+      "unit": "gr",
+      "calories": 175,
+      "calorieSource": {
+        "tr": "Hazır yemeğin 100 gramı için yaklaşık başlangıç değeri. Tarif ve hazırlama yöntemine göre değişir.",
+        "en": "Approximate starting value per 100 g of prepared food. Varies by recipe and preparation.",
+        "url": null
+      },
+      "calorieMethod": "generic_estimate"
+    },
+    {
+      "id": "japan__tonkatsu",
+      "tr": "Tonkatsu domuz pirzolası",
+      "en": "Breaded pork cutlet",
+      "localName": "とんかつ",
+      "unit": "gr",
+      "calories": 270,
+      "calorieSource": {
+        "tr": "Hazır yemeğin 100 gramı için yaklaşık başlangıç değeri. Tarif ve hazırlama yöntemine göre değişir.",
+        "en": "Approximate starting value per 100 g of prepared food. Varies by recipe and preparation.",
+        "url": null
+      },
+      "calorieMethod": "generic_estimate"
+    },
+    {
+      "id": "japan__edamame",
+      "tr": "Haşlanmış edamame (iç)",
+      "en": "Boiled shelled edamame",
+      "localName": "枝豆",
+      "unit": "gr",
+      "calories": 125,
+      "calorieSource": {
+        "tr": "Hazır yemeğin 100 gramı için yaklaşık başlangıç değeri. Tarif ve hazırlama yöntemine göre değişir.",
+        "en": "Approximate starting value per 100 g of prepared food. Varies by recipe and preparation.",
+        "url": null
+      },
+      "calorieMethod": "generic_estimate"
+    },
+    {
+      "id": "japan__kare_raisu",
+      "tr": "Japon usulü körili pilav",
+      "en": "Japanese curry rice",
+      "localName": "カレーライス",
+      "unit": "gr",
+      "calories": 140,
+      "calorieSource": {
+        "tr": "Hazır yemeğin 100 gramı için yaklaşık başlangıç değeri. Tarif ve hazırlama yöntemine göre değişir.",
+        "en": "Approximate starting value per 100 g of prepared food. Varies by recipe and preparation.",
+        "url": null
+      },
+      "calorieMethod": "generic_estimate"
+    },
+    {
+      "id": "japan__zaru_soba",
+      "tr": "Soğuk soba eriştesi",
+      "en": "Chilled soba noodles",
+      "localName": "ざるそば",
+      "unit": "gr",
+      "calories": 110,
+      "calorieSource": {
+        "tr": "Hazır yemeğin 100 gramı için yaklaşık başlangıç değeri. Tarif ve hazırlama yöntemine göre değişir.",
+        "en": "Approximate starting value per 100 g of prepared food. Varies by recipe and preparation.",
+        "url": null
+      },
+      "calorieMethod": "generic_estimate"
+    },
+    {
+      "id": "japan__sukiyaki",
+      "tr": "Dana etli sukiyaki",
+      "en": "Beef sukiyaki",
+      "localName": "すき焼き",
+      "unit": "gr",
+      "calories": 135,
+      "calorieSource": {
+        "tr": "Hazır yemeğin 100 gramı için yaklaşık başlangıç değeri. Tarif ve hazırlama yöntemine göre değişir.",
+        "en": "Approximate starting value per 100 g of prepared food. Varies by recipe and preparation.",
+        "url": null
+      },
+      "calorieMethod": "generic_estimate"
+    },
+    {
+      "id": "japan__shabu_shabu",
+      "tr": "Dana etli shabu-shabu",
+      "en": "Beef shabu-shabu",
+      "localName": "しゃぶしゃぶ",
+      "unit": "gr",
+      "calories": 110,
+      "calorieSource": {
+        "tr": "Hazır yemeğin 100 gramı için yaklaşık başlangıç değeri. Tarif ve hazırlama yöntemine göre değişir.",
+        "en": "Approximate starting value per 100 g of prepared food. Varies by recipe and preparation.",
+        "url": null
+      },
+      "calorieMethod": "generic_estimate"
+    },
+    {
+      "id": "japan__oyakodon",
+      "tr": "Tavuklu yumurtalı pilav kasesi",
+      "en": "Chicken and egg rice bowl",
+      "localName": "親子丼",
+      "unit": "gr",
+      "calories": 145,
+      "calorieSource": {
+        "tr": "Hazır yemeğin 100 gramı için yaklaşık başlangıç değeri. Tarif ve hazırlama yöntemine göre değişir.",
+        "en": "Approximate starting value per 100 g of prepared food. Varies by recipe and preparation.",
+        "url": null
+      },
+      "calorieMethod": "generic_estimate"
+    },
+    {
+      "id": "japan__katsudon",
+      "tr": "Pane domuz eti ve yumurtalı pilav",
+      "en": "Pork cutlet and egg rice bowl",
+      "localName": "カツ丼",
+      "unit": "gr",
+      "calories": 170,
+      "calorieSource": {
+        "tr": "Hazır yemeğin 100 gramı için yaklaşık başlangıç değeri. Tarif ve hazırlama yöntemine göre değişir.",
+        "en": "Approximate starting value per 100 g of prepared food. Varies by recipe and preparation.",
+        "url": null
+      },
+      "calorieMethod": "generic_estimate"
+    },
+    {
+      "id": "japan__gyudon",
+      "tr": "Dana etli pilav kasesi",
+      "en": "Beef rice bowl",
+      "localName": "牛丼",
+      "unit": "gr",
+      "calories": 155,
+      "calorieSource": {
+        "tr": "Hazır yemeğin 100 gramı için yaklaşık başlangıç değeri. Tarif ve hazırlama yöntemine göre değişir.",
+        "en": "Approximate starting value per 100 g of prepared food. Varies by recipe and preparation.",
+        "url": null
+      },
+      "calorieMethod": "generic_estimate"
+    },
+    {
+      "id": "japan__unadon",
+      "tr": "Izgara yılan balıklı pilav",
+      "en": "Grilled eel rice bowl",
+      "localName": "うな丼",
+      "unit": "gr",
+      "calories": 185,
+      "calorieSource": {
+        "tr": "Hazır yemeğin 100 gramı için yaklaşık başlangıç değeri. Tarif ve hazırlama yöntemine göre değişir.",
+        "en": "Approximate starting value per 100 g of prepared food. Varies by recipe and preparation.",
+        "url": null
+      },
+      "calorieMethod": "generic_estimate"
+    },
+    {
+      "id": "japan__chawanmushi",
+      "tr": "Buharda Japon yumurtası",
+      "en": "Steamed savory egg custard",
+      "localName": "茶碗蒸し",
+      "unit": "gr",
+      "calories": 65,
+      "calorieSource": {
+        "tr": "Hazır yemeğin 100 gramı için yaklaşık başlangıç değeri. Tarif ve hazırlama yöntemine göre değişir.",
+        "en": "Approximate starting value per 100 g of prepared food. Varies by recipe and preparation.",
+        "url": null
+      },
+      "calorieMethod": "generic_estimate"
+    },
+    {
+      "id": "japan__tamagoyaki",
+      "tr": "Katlı Japon omleti",
+      "en": "Rolled Japanese omelette",
+      "localName": "卵焼き",
+      "unit": "gr",
+      "calories": 155,
+      "calorieSource": {
+        "tr": "Hazır yemeğin 100 gramı için yaklaşık başlangıç değeri. Tarif ve hazırlama yöntemine göre değişir.",
+        "en": "Approximate starting value per 100 g of prepared food. Varies by recipe and preparation.",
+        "url": null
+      },
+      "calorieMethod": "generic_estimate"
+    },
+    {
+      "id": "japan__takoyaki",
+      "tr": "Ahtapotlu hamur topları",
+      "en": "Octopus batter balls",
+      "localName": "たこ焼き",
+      "unit": "gr",
+      "calories": 180,
+      "calorieSource": {
+        "tr": "Hazır yemeğin 100 gramı için yaklaşık başlangıç değeri. Tarif ve hazırlama yöntemine göre değişir.",
+        "en": "Approximate starting value per 100 g of prepared food. Varies by recipe and preparation.",
+        "url": null
+      },
+      "calorieMethod": "generic_estimate"
+    },
+    {
+      "id": "japan__yakisoba",
+      "tr": "Japon usulü sotelenmiş erişte",
+      "en": "Japanese stir-fried noodles",
+      "localName": "焼きそば",
+      "unit": "gr",
+      "calories": 155,
+      "calorieSource": {
+        "tr": "Hazır yemeğin 100 gramı için yaklaşık başlangıç değeri. Tarif ve hazırlama yöntemine göre değişir.",
+        "en": "Approximate starting value per 100 g of prepared food. Varies by recipe and preparation.",
+        "url": null
+      },
+      "calorieMethod": "generic_estimate"
+    },
+    {
+      "id": "japan__gyoza",
+      "tr": "Tavada pişmiş Japon mantısı",
+      "en": "Pan-fried Japanese dumplings",
+      "localName": "焼き餃子",
+      "unit": "gr",
+      "calories": 205,
+      "calorieSource": {
+        "tr": "Hazır yemeğin 100 gramı için yaklaşık başlangıç değeri. Tarif ve hazırlama yöntemine göre değişir.",
+        "en": "Approximate starting value per 100 g of prepared food. Varies by recipe and preparation.",
+        "url": null
+      },
+      "calorieMethod": "generic_estimate"
+    },
+    {
+      "id": "japan__karaage",
+      "tr": "Japon usulü kızarmış tavuk",
+      "en": "Japanese fried chicken",
+      "localName": "鶏の唐揚げ",
+      "unit": "gr",
+      "calories": 250,
+      "calorieSource": {
+        "tr": "Hazır yemeğin 100 gramı için yaklaşık başlangıç değeri. Tarif ve hazırlama yöntemine göre değişir.",
+        "en": "Approximate starting value per 100 g of prepared food. Varies by recipe and preparation.",
+        "url": null
+      },
+      "calorieMethod": "generic_estimate"
+    },
+    {
+      "id": "japan__agedashi_tofu",
+      "tr": "Dashi soslu kızarmış tofu",
+      "en": "Fried tofu in dashi",
+      "localName": "揚げ出し豆腐",
+      "unit": "gr",
+      "calories": 120,
+      "calorieSource": {
+        "tr": "Hazır yemeğin 100 gramı için yaklaşık başlangıç değeri. Tarif ve hazırlama yöntemine göre değişir.",
+        "en": "Approximate starting value per 100 g of prepared food. Varies by recipe and preparation.",
+        "url": null
+      },
+      "calorieMethod": "generic_estimate"
+    },
+    {
+      "id": "japan__hiyayakko",
+      "tr": "Soğuk baharatlı tofu",
+      "en": "Chilled seasoned tofu",
+      "localName": "冷奴",
+      "unit": "gr",
+      "calories": 70,
+      "calorieSource": {
+        "tr": "Hazır yemeğin 100 gramı için yaklaşık başlangıç değeri. Tarif ve hazırlama yöntemine göre değişir.",
+        "en": "Approximate starting value per 100 g of prepared food. Varies by recipe and preparation.",
+        "url": null
+      },
+      "calorieMethod": "generic_estimate"
+    },
+    {
+      "id": "japan__niku_jaga",
+      "tr": "Etli patates yahnisi",
+      "en": "Meat and potato stew",
+      "localName": "肉じゃが",
+      "unit": "gr",
+      "calories": 110,
+      "calorieSource": {
+        "tr": "Hazır yemeğin 100 gramı için yaklaşık başlangıç değeri. Tarif ve hazırlama yöntemine göre değişir.",
+        "en": "Approximate starting value per 100 g of prepared food. Varies by recipe and preparation.",
+        "url": null
+      },
+      "calorieMethod": "generic_estimate"
+    },
+    {
+      "id": "japan__oden",
+      "tr": "Oden yahnisi",
+      "en": "Oden stew",
+      "localName": "おでん",
+      "unit": "gr",
+      "calories": 75,
+      "calorieSource": {
+        "tr": "Hazır yemeğin 100 gramı için yaklaşık başlangıç değeri. Tarif ve hazırlama yöntemine göre değişir.",
+        "en": "Approximate starting value per 100 g of prepared food. Varies by recipe and preparation.",
+        "url": null
+      },
+      "calorieMethod": "generic_estimate"
+    },
+    {
+      "id": "japan__tonjiru",
+      "tr": "Domuz etli miso çorbası",
+      "en": "Pork miso soup",
+      "localName": "豚汁",
+      "unit": "gr",
+      "calories": 65,
+      "calorieSource": {
+        "tr": "Hazır yemeğin 100 gramı için yaklaşık başlangıç değeri. Tarif ve hazırlama yöntemine göre değişir.",
+        "en": "Approximate starting value per 100 g of prepared food. Varies by recipe and preparation.",
+        "url": null
+      },
+      "calorieMethod": "generic_estimate"
+    },
+    {
+      "id": "japan__saba_shioyaki",
+      "tr": "Tuzlu ızgara uskumru",
+      "en": "Salt-grilled mackerel",
+      "localName": "鯖の塩焼き",
+      "unit": "gr",
+      "calories": 240,
+      "calorieSource": {
+        "tr": "Hazır yemeğin 100 gramı için yaklaşık başlangıç değeri. Tarif ve hazırlama yöntemine göre değişir.",
+        "en": "Approximate starting value per 100 g of prepared food. Varies by recipe and preparation.",
+        "url": null
+      },
+      "calorieMethod": "generic_estimate"
+    },
+    {
+      "id": "japan__sake_shioyaki",
+      "tr": "Tuzlu ızgara somon",
+      "en": "Salt-grilled salmon",
+      "localName": "鮭の塩焼き",
+      "unit": "gr",
+      "calories": 195,
+      "calorieSource": {
+        "tr": "Hazır yemeğin 100 gramı için yaklaşık başlangıç değeri. Tarif ve hazırlama yöntemine göre değişir.",
+        "en": "Approximate starting value per 100 g of prepared food. Varies by recipe and preparation.",
+        "url": null
+      },
+      "calorieMethod": "generic_estimate"
+    },
+    {
+      "id": "japan__maguro_sashimi",
+      "tr": "Ton balığı sashimi",
+      "en": "Tuna sashimi",
+      "localName": "まぐろの刺身",
+      "unit": "gr",
+      "calories": 125,
+      "calorieSource": {
+        "tr": "Hazır yemeğin 100 gramı için yaklaşık başlangıç değeri. Tarif ve hazırlama yöntemine göre değişir.",
+        "en": "Approximate starting value per 100 g of prepared food. Varies by recipe and preparation.",
+        "url": null
+      },
+      "calorieMethod": "generic_estimate"
+    },
+    {
+      "id": "japan__inari_sushi",
+      "tr": "Tofu kesesinde suşi",
+      "en": "Tofu pocket sushi",
+      "localName": "いなり寿司",
+      "unit": "gr",
+      "calories": 175,
+      "calorieSource": {
+        "tr": "Hazır yemeğin 100 gramı için yaklaşık başlangıç değeri. Tarif ve hazırlama yöntemine göre değişir.",
+        "en": "Approximate starting value per 100 g of prepared food. Varies by recipe and preparation.",
+        "url": null
+      },
+      "calorieMethod": "generic_estimate"
+    },
+    {
+      "id": "japan__chirashizushi",
+      "tr": "Karışık suşi kasesi",
+      "en": "Scattered sushi bowl",
+      "localName": "ちらし寿司",
+      "unit": "gr",
+      "calories": 150,
+      "calorieSource": {
+        "tr": "Hazır yemeğin 100 gramı için yaklaşık başlangıç değeri. Tarif ve hazırlama yöntemine göre değişir.",
+        "en": "Approximate starting value per 100 g of prepared food. Varies by recipe and preparation.",
+        "url": null
+      },
+      "calorieMethod": "generic_estimate"
+    },
+    {
+      "id": "japan__ochazuke",
+      "tr": "Çayla servis edilen pirinç",
+      "en": "Rice with tea",
+      "localName": "お茶漬け",
+      "unit": "gr",
+      "calories": 70,
+      "calorieSource": {
+        "tr": "Hazır yemeğin 100 gramı için yaklaşık başlangıç değeri. Tarif ve hazırlama yöntemine göre değişir.",
+        "en": "Approximate starting value per 100 g of prepared food. Varies by recipe and preparation.",
+        "url": null
+      },
+      "calorieMethod": "generic_estimate"
+    },
+    {
+      "id": "japan__kinpira_gobo",
+      "tr": "Sotelenmiş dulavratotu",
+      "en": "Stir-fried burdock root",
+      "localName": "きんぴらごぼう",
+      "unit": "gr",
+      "calories": 100,
+      "calorieSource": {
+        "tr": "Hazır yemeğin 100 gramı için yaklaşık başlangıç değeri. Tarif ve hazırlama yöntemine göre değişir.",
+        "en": "Approximate starting value per 100 g of prepared food. Varies by recipe and preparation.",
+        "url": null
+      },
+      "calorieMethod": "generic_estimate"
+    },
+    {
+      "id": "japan__sunomono",
+      "tr": "Japon usulü sirkeli salatalık",
+      "en": "Vinegared cucumber salad",
+      "localName": "きゅうりの酢の物",
+      "unit": "gr",
+      "calories": 35,
+      "calorieSource": {
+        "tr": "Hazır yemeğin 100 gramı için yaklaşık başlangıç değeri. Tarif ve hazırlama yöntemine göre değişir.",
+        "en": "Approximate starting value per 100 g of prepared food. Varies by recipe and preparation.",
+        "url": null
+      },
+      "calorieMethod": "generic_estimate"
+    },
+    {
+      "id": "japan__dorayaki",
+      "tr": "Kırmızı fasulye dolgulu dorayaki",
+      "en": "Red bean pancake sandwich",
+      "localName": "どら焼き",
+      "unit": "gr",
+      "calories": 285,
+      "calorieSource": {
+        "tr": "Hazır yemeğin 100 gramı için yaklaşık başlangıç değeri. Tarif ve hazırlama yöntemine göre değişir.",
+        "en": "Approximate starting value per 100 g of prepared food. Varies by recipe and preparation.",
+        "url": null
+      },
+      "calorieMethod": "generic_estimate"
+    },
+    {
+      "id": "japan__taiyaki",
+      "tr": "Kırmızı fasulye dolgulu taiyaki",
+      "en": "Fish-shaped red bean cake",
+      "localName": "たい焼き",
+      "unit": "gr",
+      "calories": 235,
+      "calorieSource": {
+        "tr": "Hazır yemeğin 100 gramı için yaklaşık başlangıç değeri. Tarif ve hazırlama yöntemine göre değişir.",
+        "en": "Approximate starting value per 100 g of prepared food. Varies by recipe and preparation.",
+        "url": null
+      },
+      "calorieMethod": "generic_estimate"
+    },
+    {
+      "id": "japan__anko_daifuku",
+      "tr": "Kırmızı fasulye dolgulu moçi",
+      "en": "Red bean mochi",
+      "localName": "大福",
+      "unit": "gr",
+      "calories": 235,
+      "calorieSource": {
+        "tr": "Hazır yemeğin 100 gramı için yaklaşık başlangıç değeri. Tarif ve hazırlama yöntemine göre değişir.",
+        "en": "Approximate starting value per 100 g of prepared food. Varies by recipe and preparation.",
+        "url": null
+      },
+      "calorieMethod": "generic_estimate"
+    }
+  ]
+}

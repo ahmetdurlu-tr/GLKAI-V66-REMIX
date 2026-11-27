@@ -1,0 +1,394 @@
+{
+  "reviewed": "2026-11-22",
+  "scope": "User-reported diagnosed conditions; no diagnosis inference or treatment recommendation. Existing condition IDs are retained.",
+  "sources": [
+    {
+      "title": "NIDDK Digestive Diseases",
+      "url": "https://www.niddk.nih.gov/health-information/digestive-diseases"
+    },
+    {
+      "title": "American College of Gastroenterology: GI Health and Disease",
+      "url": "https://gi.org/patients/gi-health-and-disease/"
+    },
+    {
+      "title": "NHS Conditions A to Z",
+      "url": "https://www.nhs.uk/conditions/"
+    },
+    {
+      "title": "NHS Chronic pancreatitis",
+      "url": "https://www.nhs.uk/conditions/chronic-pancreatitis/"
+    },
+    {
+      "title": "NHS Gastritis",
+      "url": "https://www.nhs.uk/conditions/gastritis/"
+    }
+  ],
+  "added": [
+    {
+      "id": "gerd",
+      "tr": "Reflü hastalığı (GÖRH)",
+      "en": "Gastro-oesophageal reflux disease (GERD)",
+      "system": "digestive"
+    },
+    {
+      "id": "chronicGastritis",
+      "tr": "Kronik gastrit",
+      "en": "Chronic gastritis",
+      "system": "digestive"
+    },
+    {
+      "id": "pepticUlcer",
+      "tr": "Mide / onikiparmak bağırsağı ülseri",
+      "en": "Peptic ulcer disease",
+      "system": "digestive"
+    },
+    {
+      "id": "barrettEsophagus",
+      "tr": "Barrett özofagusu",
+      "en": "Barrett’s oesophagus",
+      "system": "digestive"
+    },
+    {
+      "id": "gastroparesis",
+      "tr": "Gastroparezi (mide boşalmasında gecikme)",
+      "en": "Gastroparesis",
+      "system": "digestive"
+    },
+    {
+      "id": "achalasia",
+      "tr": "Akalazya",
+      "en": "Achalasia",
+      "system": "digestive"
+    },
+    {
+      "id": "functionalDyspepsia",
+      "tr": "Fonksiyonel dispepsi",
+      "en": "Functional dyspepsia",
+      "system": "digestive"
+    },
+    {
+      "id": "ibs",
+      "tr": "İrritabl bağırsak sendromu (IBS)",
+      "en": "Irritable bowel syndrome (IBS)",
+      "system": "digestive"
+    },
+    {
+      "id": "celiac",
+      "tr": "Çölyak hastalığı",
+      "en": "Coeliac disease",
+      "system": "digestive"
+    },
+    {
+      "id": "crohn",
+      "tr": "Crohn hastalığı",
+      "en": "Crohn’s disease",
+      "system": "digestive"
+    },
+    {
+      "id": "ulcerativeColitis",
+      "tr": "Ülseratif kolit",
+      "en": "Ulcerative colitis",
+      "system": "digestive"
+    },
+    {
+      "id": "microscopicColitis",
+      "tr": "Mikroskobik kolit",
+      "en": "Microscopic colitis",
+      "system": "digestive"
+    },
+    {
+      "id": "diverticularDisease",
+      "tr": "Divertiküler hastalık / divertiküloz",
+      "en": "Diverticular disease / diverticulosis",
+      "system": "digestive"
+    },
+    {
+      "id": "chronicConstipation",
+      "tr": "Kronik kabızlık",
+      "en": "Chronic constipation",
+      "system": "digestive"
+    },
+    {
+      "id": "lactoseIntolerance",
+      "tr": "Laktoz intoleransı",
+      "en": "Lactose intolerance",
+      "system": "digestive"
+    },
+    {
+      "id": "shortBowel",
+      "tr": "Kısa bağırsak sendromu",
+      "en": "Short bowel syndrome",
+      "system": "digestive"
+    },
+    {
+      "id": "chronicPancreatitis",
+      "tr": "Kronik pankreatit",
+      "en": "Chronic pancreatitis",
+      "system": "digestive"
+    },
+    {
+      "id": "pancreaticInsufficiency",
+      "tr": "Pankreas enzim yetersizliği",
+      "en": "Exocrine pancreatic insufficiency",
+      "system": "digestive"
+    },
+    {
+      "id": "fattyLiver",
+      "tr": "Karaciğer yağlanması (MASLD / NAFLD)",
+      "en": "Metabolic dysfunction-associated steatotic liver disease (MASLD / NAFLD)",
+      "system": "digestive"
+    },
+    {
+      "id": "hepatitisB",
+      "tr": "Kronik hepatit B",
+      "en": "Chronic hepatitis B",
+      "system": "digestive"
+    },
+    {
+      "id": "hepatitisC",
+      "tr": "Kronik hepatit C",
+      "en": "Chronic hepatitis C",
+      "system": "digestive"
+    },
+    {
+      "id": "autoimmuneHepatitis",
+      "tr": "Otoimmün hepatit",
+      "en": "Autoimmune hepatitis",
+      "system": "digestive"
+    },
+    {
+      "id": "cirrhosis",
+      "tr": "Karaciğer sirozu",
+      "en": "Liver cirrhosis",
+      "system": "digestive"
+    },
+    {
+      "id": "primaryBiliaryCholangitis",
+      "tr": "Primer biliyer kolanjit",
+      "en": "Primary biliary cholangitis",
+      "system": "digestive"
+    },
+    {
+      "id": "primarySclerosingCholangitis",
+      "tr": "Primer sklerozan kolanjit",
+      "en": "Primary sclerosing cholangitis",
+      "system": "digestive"
+    },
+    {
+      "id": "dyslipidemia",
+      "tr": "Kolesterol / kan yağı yüksekliği",
+      "en": "High cholesterol / dyslipidaemia",
+      "system": "cardiovascular"
+    },
+    {
+      "id": "arrhythmia",
+      "tr": "Kalp ritim bozukluğu",
+      "en": "Heart rhythm disorder",
+      "system": "cardiovascular"
+    },
+    {
+      "id": "atrialFibrillation",
+      "tr": "Atriyal fibrilasyon",
+      "en": "Atrial fibrillation",
+      "system": "cardiovascular"
+    },
+    {
+      "id": "valveDisease",
+      "tr": "Kalp kapak hastalığı",
+      "en": "Heart valve disease",
+      "system": "cardiovascular"
+    },
+    {
+      "id": "peripheralArtery",
+      "tr": "Periferik arter hastalığı",
+      "en": "Peripheral arterial disease",
+      "system": "cardiovascular"
+    },
+    {
+      "id": "stroke",
+      "tr": "İnme / felç öyküsü",
+      "en": "History of stroke",
+      "system": "cardiovascular"
+    },
+    {
+      "id": "venousInsufficiency",
+      "tr": "Kronik toplardamar yetmezliği",
+      "en": "Chronic venous insufficiency",
+      "system": "cardiovascular"
+    },
+    {
+      "id": "bronchiectasis",
+      "tr": "Bronşektazi",
+      "en": "Bronchiectasis",
+      "system": "respiratory"
+    },
+    {
+      "id": "pulmonaryFibrosis",
+      "tr": "Akciğer fibrozisi",
+      "en": "Pulmonary fibrosis",
+      "system": "respiratory"
+    },
+    {
+      "id": "sleepApnea",
+      "tr": "Obstrüktif uyku apnesi",
+      "en": "Obstructive sleep apnoea",
+      "system": "respiratory"
+    },
+    {
+      "id": "epilepsy",
+      "tr": "Epilepsi",
+      "en": "Epilepsy",
+      "system": "neurological"
+    },
+    {
+      "id": "migraine",
+      "tr": "Migren",
+      "en": "Migraine",
+      "system": "neurological"
+    },
+    {
+      "id": "parkinsons",
+      "tr": "Parkinson hastalığı",
+      "en": "Parkinson’s disease",
+      "system": "neurological"
+    },
+    {
+      "id": "multipleSclerosis",
+      "tr": "Multipl skleroz (MS)",
+      "en": "Multiple sclerosis (MS)",
+      "system": "neurological"
+    },
+    {
+      "id": "peripheralNeuropathy",
+      "tr": "Periferik nöropati",
+      "en": "Peripheral neuropathy",
+      "system": "neurological"
+    },
+    {
+      "id": "dementia",
+      "tr": "Demans",
+      "en": "Dementia",
+      "system": "neurological"
+    },
+    {
+      "id": "rheumatoidArthritis",
+      "tr": "Romatoid artrit",
+      "en": "Rheumatoid arthritis",
+      "system": "musculoskeletal"
+    },
+    {
+      "id": "osteoarthritis",
+      "tr": "Osteoartrit (eklem kireçlenmesi)",
+      "en": "Osteoarthritis",
+      "system": "musculoskeletal"
+    },
+    {
+      "id": "axialSpondyloarthritis",
+      "tr": "Aksiyel spondiloartrit / ankilozan spondilit",
+      "en": "Axial spondyloarthritis / ankylosing spondylitis",
+      "system": "musculoskeletal"
+    },
+    {
+      "id": "gout",
+      "tr": "Gut hastalığı",
+      "en": "Gout",
+      "system": "musculoskeletal"
+    },
+    {
+      "id": "lupus",
+      "tr": "Sistemik lupus eritematozus (SLE)",
+      "en": "Systemic lupus erythematosus (SLE)",
+      "system": "musculoskeletal"
+    },
+    {
+      "id": "sjogrens",
+      "tr": "Sjögren sendromu",
+      "en": "Sjögren’s syndrome",
+      "system": "musculoskeletal"
+    },
+    {
+      "id": "fibromyalgia",
+      "tr": "Fibromiyalji",
+      "en": "Fibromyalgia",
+      "system": "musculoskeletal"
+    },
+    {
+      "id": "ironDeficiencyAnemia",
+      "tr": "Demir eksikliği anemisi",
+      "en": "Iron deficiency anaemia",
+      "system": "blood"
+    },
+    {
+      "id": "b12DeficiencyAnemia",
+      "tr": "B12 / folat eksikliği anemisi",
+      "en": "Vitamin B12 / folate deficiency anaemia",
+      "system": "blood"
+    },
+    {
+      "id": "thalassemia",
+      "tr": "Talasemi",
+      "en": "Thalassaemia",
+      "system": "blood"
+    },
+    {
+      "id": "psoriasis",
+      "tr": "Sedef hastalığı (psoriasis)",
+      "en": "Psoriasis",
+      "system": "skin"
+    },
+    {
+      "id": "atopicEczema",
+      "tr": "Atopik egzama",
+      "en": "Atopic eczema",
+      "system": "skin"
+    },
+    {
+      "id": "depression",
+      "tr": "Depresyon",
+      "en": "Depression",
+      "system": "mentalHealth"
+    },
+    {
+      "id": "anxietyDisorder",
+      "tr": "Anksiyete bozukluğu",
+      "en": "Anxiety disorder",
+      "system": "mentalHealth"
+    },
+    {
+      "id": "bipolarDisorder",
+      "tr": "Bipolar bozukluk",
+      "en": "Bipolar disorder",
+      "system": "mentalHealth"
+    },
+    {
+      "id": "benignProstate",
+      "tr": "İyi huylu prostat büyümesi",
+      "en": "Benign prostate enlargement",
+      "system": "urogenital"
+    },
+    {
+      "id": "endometriosis",
+      "tr": "Endometriozis",
+      "en": "Endometriosis",
+      "system": "urogenital"
+    },
+    {
+      "id": "pcos",
+      "tr": "Polikistik over sendromu (PKOS)",
+      "en": "Polycystic ovary syndrome (PCOS)",
+      "system": "urogenital"
+    },
+    {
+      "id": "glaucoma",
+      "tr": "Glokom",
+      "en": "Glaucoma",
+      "system": "eye"
+    },
+    {
+      "id": "macularDegeneration",
+      "tr": "Yaşa bağlı makula dejenerasyonu",
+      "en": "Age-related macular degeneration",
+      "system": "eye"
+    }
+  ]
+}

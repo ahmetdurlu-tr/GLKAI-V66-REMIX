@@ -1,0 +1,967 @@
+/* Section-based profile; the original clinical topic schema remains the report source. */
+(() => {
+'use strict';
+const clone = value => JSON.parse(JSON.stringify(value));
+const en = () => window.GLKOAITestLanguage?.currentLang === 'en';
+const say = (tr, english) => en() ? english : tr;
+const modules = [
+ ['sleep','Uyku','Sleep','moon-stars','todaySleepRow','sleepTracker'],
+ ['nutrition','Beslenme','Food','fork-knife','todayCaloriesRow','nutritionContainer'],
+ ['water','Su','Water','drop','todayWaterRow',null],
+ ['activity','Aktivite','Activity','person-simple-run','todayActivityRow','activityContainer'],
+ ['body','Kilo/Bel','Weight/Waist','scales','todayBodyRow','bodyContainer'],
+ ['glucose','Kan şekeri','Blood glucose','drop','todayGlucoseRow','glucoseContainer'],
+ ['pressure','Tansiyon','Blood pressure','heartbeat','todayPressureRow','bpContainer'],
+ ['symptom','Belirti','Symptoms','smiley-sad','todaySymptomsRow','statusContainer'],
+ ['medication','Vitamin/İlaç','Vitamin/Medicine','pill','todayMedicationRow','medicationModule']
+];
+let profileAutosaveTimer=null, profileDraftBaseline=null;
+let completionFields=[],completionSections=[];
+let draft, changed, conditionChecks=[], productPainters=[], refreshSuggestions = () => {}, refreshSummary = () => {}, currentView = 'home';
+function isActive(id, profile = DataManager.getProfile()) {
+ const preference = profile.modulePreferences?.[id];
+ if (typeof preference === 'boolean') return preference;
+ if (id === 'sleep' && profile.clinicalWizard?.topics?.sleep?.answers?.track === 'no') return false;
+ return true;
+}
+function reminderPaused(category, profile = DataManager.getProfile()) {
+ return !!category && !isActive(category, profile) && profile.moduleReminderPause?.[category] === true;
+}
+function createDraft(profile) {
+ const result = clone(profile);
+ result.clinicalWizard ||= {version:3,topics:{}};
+ const topics = result.clinicalWizard.topics ||= {};
+ for(const topic of Object.values(topics))if(Array.isArray(topic?.entries))topic.entries=topic.entries.filter(rec=>!emptyRecord(rec));
+ const b = (topics.basic ||= {}).answers ||= {};
+ const fallback = {name:profile.name,birth:profile.birth,height:profile.height,weight:profile.weight,sex:({erkek:'male','kadın':'female',male:'male',female:'female',other:'other'})[profile.gender]};
+ Object.entries(fallback).forEach(([key,value])=>{if(b[key] === undefined && value !== undefined)b[key]=value;});
+ const r = (topics.restrictions ||= {}).answers ||= {};
+ ['waterTarget','calorieTarget','exerciseTarget'].forEach(key=>{if(r[key]===undefined && profile[key]!==undefined)r[key]=profile[key];});
+
+ const daily=(topics.dailyActivity ||= {}).answers ||= {},sport=topics.sport?.answers||{};
+ for(const key of ['injury','injuryDetail','frequency','duration'])if(daily[key]===undefined&&sport[key]!==undefined)daily[key]=sport[key];
+ if(daily.activityLevel===undefined&&['sedentary','light','active','veryactive'].includes(profile.lifestyleType))daily.activityLevel=profile.lifestyleType;
+ if(daily.catalogueIds===undefined){const map={walk:'walking',home:'detail_05011',homeExercise:'bodyweight',cycle:'pedal',strength:'strength',swim:'swim_free',run:'running'};daily.catalogueIds=[...new Set([...(daily.types||[]),...(sport.types||[])].map(key=>map[key]).filter(id=>window.ActivityCatalog?.[id]))];}
+ result.modulePreferences = Object.fromEntries(modules.map(([id])=>[id,isActive(id,profile)]));
+ result.moduleReminderPause ||= {};
+ result.goalPreferences ||= {};
+ for(const key of ['waterTarget','calorieTarget','exerciseTarget'])if(!result.goalPreferences[key])result.goalPreferences[key]='manual';
+ return result;
+}
+// Merge only edited topics into the latest profile, keeping newer diaries and medicine edits.
+function buildProfile(latest, model, edited) {
+ const result=clone(latest), now=new Date().toISOString();
+ result.clinicalWizard={...(latest.clinicalWizard||{}),version:3,topics:{...(latest.clinicalWizard?.topics||{})}};
+ const topics=result.clinicalWizard.topics;
+ for(const id of edited){ if(id==='preferences')continue; topics[id]={...clone(model.clinicalWizard.topics[id]),updatedAt:now,updatedLocalDate:new Date().toLocaleDateString('en-CA')}; }
+ result.modulePreferences={...(latest.modulePreferences||{}),...model.modulePreferences};
+ result.moduleReminderPause={...(latest.moduleReminderPause||{}),...model.moduleReminderPause};
+ result.goalPreferences={...(latest.goalPreferences||{}),...model.goalPreferences};
+ if(edited.has('basic')){
+  const b=topics.basic.answers;
+  for(const key of ['name','birth','height','weight']) {if(b[key]!==undefined)result[key]=['height','weight'].includes(key)&&b[key]!==''?Number(b[key]):b[key];}
+  if(b.sex!==undefined)result.gender=({male:'erkek',female:'kadın',other:'other'})[b.sex]||b.sex;
+  if(b.weight!==undefined && Number(b.weight)!==Number(latest.clinicalWizard?.topics?.basic?.answers?.weight ?? latest.weight) && b.weight!=='')topics.basic.weightRecordedDate = model.clinicalWizard.topics.basic.weightRecordedDate || new Date().toLocaleDateString('en-CA');
+  if(Object.hasOwn(model.clinicalWizard.topics.basic,'weightRecordedDate'))topics.basic.weightRecordedDate=model.clinicalWizard.topics.basic.weightRecordedDate;
+ }
+ if(edited.has('restrictions')){
+  const r=topics.restrictions.answers;
+  for(const key of ['waterTarget','calorieTarget','exerciseTarget'])if(r[key]!==undefined)result[key]=r[key]===''?'':Number(r[key]);
+
+ }
+ topics.sleep={...(topics.sleep||model.clinicalWizard.topics.sleep||{}),answers:{...(topics.sleep?.answers||model.clinicalWizard.topics.sleep?.answers||{}),track:result.modulePreferences.sleep?'yes':'no',recordTimes:result.modulePreferences.sleep?'yes':'no'}};
+ if(edited.has('allergies')){const entries=topics.allergies.entries||[];if(entries.some(e=>String(e.answers?.name||'').trim()))topics.allergyIntro={...(topics.allergyIntro||{}),answers:{...(topics.allergyIntro?.answers||{}),hasAllergies:'yes'}};else if(topics.allergyIntro)topics.allergyIntro={...topics.allergyIntro,answers:{...(topics.allergyIntro.answers||{}),hasAllergies:''}};}
+ if(edited.has('nutritionPreferences'))result.nutritionPreferences=clone(model.clinicalWizard.topics.nutritionPreferences?.answers||{});
+ if(edited.has('dailyActivity')){
+  const a=topics.dailyActivity?.answers||{};
+  if(a.activityLevel)result.lifestyleType=a.activityLevel;
+  if(topics.sport){topics.sport=clone(topics.sport);topics.sport.answers ||= {};for(const key of ['injury','injuryDetail'])if(a[key]!==undefined)topics.sport.answers[key]=a[key];}
+  result.activityTypes={...(latest.activityTypes||{})};
+  for(const custom of a.customActivities||[]){if(custom.name&&window.ActivityCatalog?.[custom.type])result.activityTypes['activity:'+normalizeActivity(custom.name)]=custom.type;}
+  for(const id of a.catalogueIds||[]){const item=window.ActivityCatalog?.[id];if(item)result.activityTypes['activity:'+normalizeActivity(item.tr)]=id;}
+ }
+ const canonical=result.medications ||= [];for(const product of profileProducts(result)){if(product._profilePending||canonical.some(m=>normalizeActivity(m.name)===normalizeActivity(product.name)))continue;const copy={...product};delete copy._profilePending;delete copy._profileSource;canonical.push(copy);}
+ return result;
+}
+function node(tag,text,parent,cls) {const x=document.createElement(tag);if(text)x.textContent=text;if(cls)x.className=cls;if(parent)parent.append(x);return x;}
+function button(text,parent,action,cls='profile-action'){const x=node('button',text,parent,cls);x.type='button';x.addEventListener('click',action);return x;}
+function answerText(value){return (Array.isArray(value)?value:[value]).filter(x=>x!==undefined&&x!==null&&x!=='').map(x=>profileChoiceLabel(x)).join(' · ');}
+function trashButton(parent,label,action){const b=button('',parent,event=>{event.preventDefault?.();event.stopPropagation?.();action();},'profile-trash');b.setAttribute('aria-label',label);b.title=label;node('i',null,b,'ph-bold ph-trash');return b;}
+const accordionGroups=new WeakMap();let accordionSequence=0;
+function section(title,parent,open=false,id){
+ let owner=parent;while(owner&&owner.tagName!=='DETAILS'&&owner.id!=='profilePageContent')owner=owner.parentElement;owner ||= parent;
+ if(!accordionGroups.has(owner))accordionGroups.set(owner,'profile-accordion-'+(++accordionSequence));
+ const d=node('details',null,parent,'profile-section');d.name=accordionGroups.get(owner);d.open=open;if(id)d.id='profile-'+id;
+ d.addEventListener('toggle',()=>{if(!d.open)return;for(const other of document.getElementById('profilePageContent').querySelectorAll('details'))if(other!==d&&other.name===d.name&&other.open)other.open=false;});
+ const fills={basic:'#343e44',settings:'#202629',health:'#2d363b',medicines:'#262e32',summary:'#131719'};
+ const key=(id||'').replace(/^topic-/,'');d.style.setProperty?.('--profile-accent','#b5cac4');if(fills[key])d.style.setProperty?.('--profile-card-fill',fills[key]);
+ const summary=node('summary',null,d,'glk-orange-divider glk-orange-divider--summary');node('span',title,summary,'profile-section-title');const badge=node('span','',summary,'profile-completion-badge');badge.hidden=true;completionSections.push({section:d,badge});return node('div',null,d,'profile-section-body');
+}
+function hasAnswer(value){
+ if(Array.isArray(value))return value.some(hasAnswer);
+ if(typeof value==='boolean'||typeof value==='number')return Number.isFinite(value)||typeof value==='boolean';
+ if(typeof value!=='string')return false;
+ const text=value.replace(/^custom:/,'').trim();return !!text&&!['unknown','later','__custom__'].includes(text);
+}
+function decorateQuestion(wrap,getValue,context='',dependent=false,counted=true){
+ if(counted)completionFields.push({wrap,getValue,counted});
+ wrap.classList.toggle('profile-question',true);wrap.classList.toggle('profile-followup',dependent);
+ let hint;if(dependent)hint=node('small','',wrap,'profile-question-context');
+ const tick=node('span','✓',wrap,'profile-answer-check');tick.setAttribute('role','img');tick.setAttribute('aria-label',say('Yanıt girildi','Answer entered'));
+ const refresh=()=>{const answered=hasAnswer(getValue());tick.hidden=!answered;wrap.classList.toggle('profile-answer-filled',answered);if(hint)hint.textContent=(typeof context==='function'?context():context)+say(' · Devam sorusu',' · Follow-up');};
+ conditionChecks.push(refresh);refresh();return refresh;
+}
+function mark(id){changed.add(id);document.getElementById('profilePageStatus').textContent=say('Kaydedilmemiş değişiklikler','Unsaved changes');refreshSuggestions();conditionChecks.forEach(fn=>fn());refreshSummary();refreshCompletion();if(profileAutosaveTimer)clearTimeout(profileAutosaveTimer);profileAutosaveTimer=setTimeout(()=>{if(changed?.size)save({auto:true});},1200);}
+
+const normalizeActivity = value => String(value||'').trim().toLocaleLowerCase('tr').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/ı/g,'i');
+function ageYears(birth,now=new Date()){
+
+ if(!/^\d{4}-\d{2}-\d{2}$/.test(birth||''))return null;
+
+ const [year,month,day]=birth.split('-').map(Number),date=new Date(year,month-1,day);
+
+ if(date.getFullYear()!==year||date.getMonth()!==month-1||date.getDate()!==day||date>now)return null;
+
+ const age=now.getFullYear()-year-(now.getMonth()<month-1||(now.getMonth()===month-1&&now.getDate()<day)?1:0);
+
+ return age>=0&&age<=120?age:null;
+
+}
+
+function recommendations(){
+ const item={value:null,code:'manual-only',reason:say('Hedefi kendin belirle. Uygulama sağlık bilgilerine göre hedef önermez.','Set your own goal. The app does not recommend goals from health information.'),method:say('İsteğe bağlı kişisel takip hedefi; tıbbi öneri değildir.','Optional personal tracking goal; not medical advice.')};
+ return {water:{...item},calorie:{...item},activity:{...item}};
+}
+function showGoalInfo(item){
+ let dialog=document.getElementById('profileGoalInfo');
+ if(!dialog){dialog=node('dialog',null,document.body,'profile-goal-dialog');dialog.id='profileGoalInfo';}
+ dialog.replaceChildren();node('h3',say('Hedef hakkında','About this target'),dialog,'glk-orange-divider glk-orange-divider--heading');node('p',item.reason,dialog);if(item.method)node('p',item.method,dialog);
+ const a=node('a',say('Kaynağı incele','View source'),dialog);a.href=item.source;a.target='_blank';a.rel='noopener noreferrer';
+ const actions=node('div',null,dialog,'glk-orange-divider-actions');button(say('Kapat','Close'),actions,()=>dialog.close(),'glk-orange-divider glk-orange-divider--corner-br');dialog.showModal();
+}
+function catalogueGroups(catalog=window.ActivityCatalog||{}){
+ const groups=new Map();
+ const order=['Ev içi günlük hareket','Ev egzersizi ve kondisyon','Genel hareket ve egzersiz','Spor dalları','Yüzme ve su sporları','Kış sporları','Dans'];
+ for(const [id,item] of Object.entries(catalog)){
+  if(id==='other')continue;
+  const group=item.group||(['walking','pedal','bodyweight','yoga','pilates','stretching'].includes(id)?'Genel hareket ve egzersiz':'Spor dalları');
+  if(!groups.has(group))groups.set(group,[]);groups.get(group).push({id,...item});
+ }
+ return [...groups].sort((a,b)=>order.indexOf(a[0])-order.indexOf(b[0]));
+}
+function activitySearch(native,id,placeholder,clearOnSelect=false){
+ native.hidden=true;native.tabIndex=-1;native.setAttribute('aria-hidden','true');
+ const host=node('div',null,native.parentElement,'profile-activity-search');const search=node('input',null,host);search.id=id;search.type='search';search.autocomplete='off';search.placeholder=placeholder;search.setAttribute('aria-label',placeholder);search.setAttribute('role','combobox');search.setAttribute('aria-autocomplete','list');search.setAttribute('aria-expanded','false');const list=node('div',null,host,'profile-activity-results');list.id=id+'-results';list.hidden=true;list.setAttribute('role','listbox');search.setAttribute('aria-controls',list.id);
+ const close=()=>{list.hidden=true;search.setAttribute('aria-expanded','false');};
+ const fold=value=>String(value||'').toLocaleLowerCase('tr').normalize('NFD').replace(/\p{M}/gu,'').replace(/ı/g,'i');
+ const paint=()=>{list.replaceChildren();const words=fold(search.value).split(/\s+/).filter(Boolean);const matches=[...native.options].filter(o=>o.value&&!['__custom__','other'].includes(o.value)&&words.every(word=>fold(o.textContent+' '+(window.ActivityCatalog?.[o.value]?.en||'')+(o.value==='walking'?' yürüyüş yürüme yürümek walk':'')).includes(word)));
+  for(const option of matches){const item=button('',list,event=>{event.preventDefault?.();event.stopPropagation?.();native.value=option.value;(native.profileSearchChange||native.onchange)?.();search.value=clearOnSelect?'':option.textContent;close();},'profile-activity-result');item.setAttribute('role','option');item.setAttribute('aria-label',option.textContent);const icon=node('i',null,item);icon.className='ph-fill '+(window.ActivityCatalog?.[option.value]?.icon||'ph-plus');icon.setAttribute('aria-hidden','true');node('span',option.textContent,item);item.addEventListener('pointerdown',e=>e.preventDefault());}
+  list.hidden=!matches.length;search.setAttribute('aria-expanded',String(matches.length>0));};
+ search.addEventListener('input',paint);search.addEventListener('focus',paint);search.addEventListener('click',paint);search.addEventListener('keydown',e=>{if(e.key==='Escape'){close();}else if(e.key==='ArrowDown'){e.preventDefault();if(list.hidden)paint();list.children[0]?.focus?.();}});host.addEventListener('focusout',e=>{if(!host.contains(e.relatedTarget))close();});return search;
+}
+function searchableChoice(select,id,onCustom){
+ organizeSelect(select);
+ const search=activitySearch(select,id+'-search',say('Ara veya ekle','Search or add'),true);
+ const host=search.parentElement;host.className+=' profile-activity-search-with-add profile-searchable-choice';
+ const label=[...select.parentElement.children].find(el=>el.tagName==='LABEL');if(label)search.setAttribute('aria-label',label.textContent);
+ select.profileSearchChange=()=>select.dispatchEvent(new CustomEvent('change'));
+ const close=()=>{search.value='';host.querySelector('.profile-activity-results').hidden=true;search.setAttribute('aria-expanded','false');};
+ const add=button('+ '+say('Ekle','Add'),host,()=>{
+  const name=search.value.trim();
+  if(!name){if(onCustom.empty)onCustom.empty();else search.focus?.();return;}
+  const fold=v=>String(v).toLocaleLowerCase('tr').normalize('NFD').replace(/\p{M}/gu,'').replace(/ı/g,'i').trim();
+  const match=[...select.options].find(o=>o.value&&!['__custom__','other'].includes(o.value)&&fold(o.textContent)===fold(name));
+  if(match){select.value=match.value;select.profileSearchChange();}else onCustom(name);
+  close();
+ },'profile-activity-add');add.id=id+'-add';
+ search.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();add.click?add.click():add.dispatchEvent(new CustomEvent('click'));}});
+ const selected=select.parentElement.querySelector('.profile-selected-choices');if(selected)select.parentElement.insertBefore(host,selected);
+ return search;
+}
+function renderActivitySettings(parent,topics){
+ const body=section(say('Günlük hareket ve egzersiz','Daily movement and exercise'),parent,false,'topic-dailyActivity');
+ const t=(draft.clinicalWizard.topics.dailyActivity ||= {}),a=t.answers ||= {};
+ const legacy={walk:'walking',home:'detail_05011',homeExercise:'bodyweight',cycle:'pedal',strength:'strength',swim:'swim_free',run:'running'};
+ // Display old selections without replacing their original saved answers.
+ const ids=()=>[...new Set([...(a.catalogueIds||[]),...(a.types||[]).map(x=>legacy[x]).filter(x=>window.ActivityCatalog?.[x])])];
+ const hasActivities=()=>ids().length>0||(a.customActivities||[]).length>0;
+ const selected=node('div',null,body,'profile-activity-selected');
+ const paint=()=>{selected.replaceChildren();const chosen=ids();if(!hasActivities())node('p',say('Henüz aktivite seçilmedi.','No activities selected.'),selected,'profile-hint');chosen.forEach(id=>{
+  const item=window.ActivityCatalog?.[id];if(!item)return;
+  const row=node('div',null,selected,'profile-activity-row');const icon=node('i',null,row);icon.className='ph-fill '+item.icon;node('span',en()?item.en:item.tr,row);
+  const remove=trashButton(row,say('Aktiviteyi sil: ','Delete activity: ')+item.tr,()=>{a.catalogueIds=chosen.filter(x=>x!==id);a.types=(a.types||[]).filter(key=>legacy[key]!==id);mark('dailyActivity');paint();});remove.setAttribute('aria-label',say('Aktiviteyi kaldır: ','Remove activity: ')+item.tr);
+ });for(const custom of a.customActivities||[]){const row=node('div',null,selected,'profile-activity-row');node('span',custom.name,row);trashButton(row,say('Aktiviteyi sil: ','Delete activity: ')+custom.name,()=>{a.customActivities=a.customActivities.filter(x=>x!==custom);mark('dailyActivity');paint();});}};
+ const select=node('select',null,body);select.id='profileActivitySelect';
+ const empty=node('option',say('Aktivite seç','Choose activity'),select);empty.value='';
+ for(const [group,items] of catalogueGroups()){
+  const optgroup=node('optgroup',null,select);optgroup.label=group;
+  for(const item of items.sort((a,b)=>a.tr.localeCompare(b.tr,'tr'))){const option=node('option',en()?item.en:item.tr,optgroup);option.value=item.id;}
+ }
+ select.onchange=()=>{if(!select.value)return;a.catalogueIds=[...new Set([...ids(),select.value])];mark('dailyActivity');select.value='';paint();};
+ const activityInput=activitySearch(select,'profileActivitySearch',say('Aktivite ara','Search activities'),true),searchHost=activityInput.parentElement;searchHost.className+=' profile-activity-search-with-add';
+ const add=button('+ '+say('Ekle','Add'),searchHost,()=>{const name=activityInput.value.trim();if(!name){activityInput.focus?.();return;}const entries=catalogueGroups().flatMap(([,rows])=>rows).sort((x,y)=>x.tr.localeCompare(y.tr,'tr'));const folded=normalizeActivity(name),similar=entries.find(x=>normalizeActivity(x.tr)===folded)||entries.find(x=>normalizeActivity(x.tr).startsWith(folded))||entries.find(x=>normalizeActivity(x.tr).includes(folded));window.ProfileInputs?.pick(entries.map(x=>({value:x.id,label:en()?x.en:x.tr})),{title:say('Eklemeye çalıştığınız aktivitenin benzeri hangisi?','Which activity is similar to the one you are adding?'),selected:similar?.id||'walking',onDone:type=>{a.customActivities ||= [];const old=a.customActivities.find(x=>normalizeActivity(x.name)===normalizeActivity(name));if(old)old.type=type;else a.customActivities.push({name,type});mark('dailyActivity');paint();activityInput.value='';searchHost.querySelector('.profile-activity-results').hidden=true;activityInput.setAttribute('aria-expanded','false');}});},'profile-activity-add');add.id='profileActivityAdd';
+ selected.remove();body.append(selected);
+ paint();
+ fields({id:'dailyActivity',questions:[{id:'activityLevel',tr:'Günlük hareket düzeyin',en:'Daily activity level',type:'single',options:[['sedentary','Çoğunlukla oturarak','Mostly seated'],['light','Hafif hareketli','Lightly active'],['active','Hareketli','Active'],['veryactive','Çok hareketli / yoğun antrenman','Very active / intensive training']]},...topics.find(t=>t.id==='dailyActivity').questions.filter(q=>!['types','frequency','duration'].includes(q.id)),...topics.find(t=>t.id==='dailyActivity').questions.filter(q=>['frequency','duration'].includes(q.id)).map(q=>({...q,when:()=>hasActivities()}))]},body);
+ goalField('exerciseTarget',say('Günlük hareket hedefi (dk)','Daily activity target (min)'),body);
+ // Keep existing sport follow-ups, without a second overlapping activity list.
+ const sport=topics.find(t=>t.id==='sport');
+ const questions=sport.questions.filter(q=>!['types','other','frequency','duration','injury','injuryDetail'].includes(q.id)).map(q=>({...q,when:ans=>q.id==='recovery'||((q.id==='recoveryDetail'||hasActivities())&&(!q.when||q.when({...ans,types:hasActivities()?['selected']:ans.types})))}));
+ fields({...sport,questions},section(say('Spor ve toparlanma ayrıntıları','Sport and recovery details'),body));
+}
+function goalField(key,title,parent){
+ const wrap=node('div',null,parent,'profile-field profile-goal-field');const label=node('label',title,wrap);label.htmlFor='pf-restrictions-main-'+key;
+ const input=node('input',null,wrap);input.id=label.htmlFor;input.type='number';input.min='1';input.step='any';input.inputMode='decimal';
+ const r=(draft.clinicalWizard.topics.restrictions ||= {}).answers ||= {};decorateQuestion(wrap,()=>r[key],'',false,false);
+ input.value=r[key]??'';
+ const hint=node('small',null,wrap,'profile-hint');hint.id='profile-goal-hint-'+key;
+ hint.hidden=true;
+ input.oninput=()=>{r[key]=input.value;draft.goalPreferences[key]='manual';mark('restrictions');};
+}
+function renderGoalSettings(parent,topics){
+ const body=section(say('Tedavi ve Doktor Özel Önerileri','Treatment and Doctor’s Specific Recommendations'),parent,false,'topic-restrictions');body.parentElement.hidden=!draft.modulePreferences.water&&!draft.modulePreferences.nutrition;
+ const restriction=topics.find(t=>t.id==='restrictions');
+ if(draft.modulePreferences.water){fields({...restriction,questions:restriction.questions.filter(q=>['fluidPlan','fluidType','fluidAmount','fluidScope'].includes(q.id))},body);goalField('waterTarget',say('Kişisel su takip hedefi (ml)','Personal water tracking goal (ml)'),body);}
+ if(draft.modulePreferences.nutrition)goalField('calorieTarget',say('Kişisel kalori takip hedefi (kcal)','Personal calorie tracking goal (kcal)'),body);
+ refreshSuggestions=()=>{};
+}
+function renderConditions(parent,topics){
+ const intro=topics.find(t=>t.id==='conditionsIntro'),group=topics.find(t=>t.id==='conditions');
+ const body=section(say('Kronik hastalıklar','Chronic conditions'),parent,false,'topic-conditionsIntro');fields(intro,body);
+ const continuation=node('div',null,body,'profile-condition-continuation');
+ const a=()=>draft.clinicalWizard.topics.conditionsIntro?.answers||{};
+ const existing=new Set(group.children.filter(t=>{const data=draft.clinicalWizard.topics[t.id]||{},values=data.answers||{};return (data.entries||[]).length||['current','past'].includes(values.status)||Object.keys(values).some(k=>k!=='status'&&values[k]!==''&&values[k]!==undefined);}).map(t=>t.id));
+ const select=node('select',null,continuation);select.setAttribute('aria-label',say('Hastalık seç','Choose condition'));
+ const blank=node('option',say('Hastalık ara','Search conditions'),select);blank.value='';group.children.filter(t=>t.id!=='otherCondition').forEach(t=>{const o=node('option',en()?t.label.en:t.label.tr,select);o.value=t.id;});organizeSelect(select);
+ const search=activitySearch(select,'profileConditionSearch',say('Hastalık ara','Search conditions'),true),host=search.parentElement;host.className+=' profile-activity-search-with-add';
+ const entries=node('div',null,continuation,'profile-condition-entries');
+ const sync=()=>{continuation.hidden=a().hasChronic!=='yes'&&existing.size===0;refreshSuggestions();};
+ const decorate=(card,title,onRemove)=>{const head=card.children[0];head.className+=' profile-condition-heading';const name=head.querySelector('.profile-section-title');if(name){name.textContent=title;name.title=title;}trashButton(head,say('Hastalığı kaldır: ','Remove condition: ')+title,onRemove);};
+ const paint=()=>{entries.replaceChildren();for(const id of existing){const topic=group.children.find(t=>t.id===id);if(!topic)continue;
+  if(id==='otherCondition'){
+   const data=draft.clinicalWizard.topics.otherCondition||{},records=data.entries?.length?data.entries:[{id:'legacy-condition',answers:data.answers||{}}];
+   for(const rec of records){const title=rec.answers?.name||say('Diğer sağlık durumu','Other health condition'),box=section(title,entries,false);const card=box.parentElement;card.id='profile-entry-otherCondition-'+rec.id;decorate(card,title,()=>{if(data.entries){data.entries=data.entries.filter(r=>r!==rec);if(!data.entries.length)existing.delete(id);}else{data.answers={};existing.delete(id);}mark(id);paint();sync();});fields({...topic,questions:[{id:'name',tr:'Hastalık adı',en:'Condition name',type:'text'},...topic.questions]},box,rec);organizeLists(box);box.addEventListener('profile-answer-changed',()=>{const name=card.children[0].querySelector('.profile-section-title');name.textContent=rec.answers.name||title;});}
+  }else{
+   topicSection(topic,entries);const card=entries.lastElementChild;decorate(card,en()?topic.label.en:topic.label.tr,()=>{draft.clinicalWizard.topics[id]={answers:{}};existing.delete(id);mark(id);paint();sync();});
+  }
+ }};
+ const finishSearch=()=>{search.value='';host.querySelector('.profile-activity-results').hidden=true;search.setAttribute('aria-expanded','false');};
+ select.onchange=()=>{const id=select.value;if(!id)return;existing.add(id);const topic=draft.clinicalWizard.topics[id] ||= {};topic.answers ||= {};if(!topic.answers.status||topic.answers.status==='no')topic.answers.status='current';mark(id);paint();select.value='';sync();};
+ const add=button('+ '+say('Ekle','Add'),host,()=>{const name=search.value.trim();if(!name){search.focus?.();return;}const match=group.children.find(t=>t.id!=='otherCondition'&&[t.label.tr,t.label.en].some(v=>normalizeActivity(v)===normalizeActivity(name)));if(match){select.value=match.id;select.onchange();finishSearch();return;}
+  const data=draft.clinicalWizard.topics.otherCondition ||= {};data.entries ||= [];if(data.answers&&Object.keys(data.answers).some(k=>hasAnswer(data.answers[k]))){data.entries.push({id:'legacy-condition',answers:clone(data.answers)});delete data.answers;}
+  if(!data.entries.some(rec=>normalizeActivity(rec.answers?.name)===normalizeActivity(name)))data.entries.push({id:'condition-'+Date.now()+'-'+Math.random().toString(36).slice(2,7),answers:{name,status:'current'}});
+  existing.add('otherCondition');mark('otherCondition');paint();sync();finishSearch();
+ },'profile-activity-add');add.id='profileConditionAdd';
+ body.addEventListener('profile-answer-changed',sync);paint();sync();
+}
+
+
+
+function profileProducts(profile){
+ const result=(profile.medications||[]).filter(m=>m?.name).map(m=>({...m}));
+ const add=(name,extra)=>{name=String(name||'').trim();if(!name||result.some(m=>normalizeActivity(m.name)===normalizeActivity(name)))return;result.push({name,...extra});};
+ for(const rec of profile.clinicalWizard?.topics?.medications?.entries||[]){const a=rec.answers||{};add(a.name,{wizardSourceId:rec.id,strengthText:a.strength||'',intakeAmount:a.dose||'',frequency:a.frequency||'',time:a.time||'',productKind:a.kind||'medicine',displayAreas:a.displayAreas||[],_profilePending:a.status!=='yes',_profileSource:'medications'});}
+ for(const [topic,key] of [['diabetes','treatmentNames'],['hypertension','medicineName']]){const a=profile.clinicalWizard?.topics?.[topic]?.answers||{};add(a[key],{_profilePending:true,_profileSource:topic,relatedTopics:[topic],displayAreas:[topic==='diabetes'?'glucose':'pressure']});}
+ return result;
+}
+function refreshProducts(){for(const paint of productPainters)paint();refreshSummary();}
+function productSaved(product,topic){
+ if(draft&&topic){const a=(draft.clinicalWizard.topics[topic] ||= {}).answers ||= {};const id=product.wizardSourceId||product.name;a.linkedMeds=[...new Set([...(Array.isArray(a.linkedMeds)?a.linkedMeds:[]),id])];mark(topic);}
+ refreshProducts();
+}
+const fieldLists={
+ 'sport.recoveryDetail':['Kas ağrısı','Süregelen yorgunluk','Uyku sonrası dinlenememe','Egzersiz sonrası toparlanmanın uzaması','Uyku düzeni nedeniyle dinlenememe','Stres / yoğun günlük yaşam'],
+ 'sport.goals':['Belirli bir hedefim yok','Düzenli hareket alışkanlığı','Dayanıklılık','Kuvvet','Esneklik / denge','Günlük yaşamda daha rahat hareket','Spor performansı','Uzmanla belirlenen rehabilitasyon hedefi'],
+ 'dailyActivity.injuryDetail':['Diz ağrısı / kısıtlılığı','Kalça ağrısı / kısıtlılığı','Bel / sırt ağrısı','Omuz / kol kısıtlılığı','Ayak / ayak bileği sorunu','Ameliyat sonrası hareket kısıtlılığı'],
+ 'history.description':['Apandisit ameliyatı','Safra kesesi ameliyatı','Fıtık ameliyatı','Mide / bağırsak ameliyatı','Obezite cerrahisi','Tiroid ameliyatı','Kalp bypass ameliyatı','Kalp kapağı ameliyatı','Anjiyo / stent','Diz protezi','Kalça protezi','Omurga / bel fıtığı ameliyatı','Kırık ameliyatı','Menisküs ameliyatı','Omuz ameliyatı','Katarakt ameliyatı','Retina ameliyatı','Bademcik ameliyatı','Burun / sinüs ameliyatı','Böbrek taşı işlemi','Prostat ameliyatı','Meme ameliyatı','Rahim ameliyatı','Yumurtalık ameliyatı','Sezaryen','Organ nakli','Hastanede tedavi','Yoğun bakım tedavisi','Kaza / yaralanma'],
+ 'history.effect':['Devam eden etki yok','Ağrı','Hareket kısıtlılığı','Uyuşma / güç kaybı','Protez / implant','Takip veya rehabilitasyon sürüyor'],
+ 'history.implants':['İmplant yok','Kalça protezi','Diz protezi','Omuz protezi','Eklem protezi','Plak','Vida','Çivi / rod','Omurga implantı','Kalp pili','ICD','Kalp kapağı protezi','Koroner stent','Damar stenti / greft','Fıtık yaması','Koklear implant','Göz içi lens','Diş implantı','Meme implantı','Nörostimülatör'],
+ 'allergies.name':['Süt','Yumurta','Yer fıstığı','Fındık','Ceviz','Badem','Susam','Buğday','Soya','Balık','Kabuklu deniz ürünleri','Arı / böcek sokması','Polen','Ev tozu / akar','Hayvan tüyü','Küf','Lateks','Nikel / metal','Penisilin grubu','Başka antibiyotik','Ağrı kesici','Kontrast madde'],
+ 'allergies.reaction':['Kaşıntı','Döküntü','Kurdeşen','Şişlik','Burun akıntısı / hapşırma','Gözlerde sulanma','Bulantı / kusma','Karın ağrısı / ishal','Nefes darlığı','Daha önce tanımlanan ağır reaksiyon'],
+ 'family.relative':['Anne','Baba','Kız kardeş','Erkek kardeş','Kız çocuğu','Erkek çocuğu','Anneanne','Babaanne','Anne tarafından dede','Baba tarafından dede','Teyze','Hala','Dayı','Amca'],
+ 'family.condition':['Diyabet','Yüksek tansiyon','Kalp hastalığı','İnme','Böbrek hastalığı','Tiroid hastalığı','Kanser','Astım / alerji','Kemik erimesi','Demans'],
+ 'tests.name':['Açlık kan şekeri','Tokluk kan şekeri','HbA1c','Hemogram','Ferritin','B12 vitamini','D vitamini','TSH','Serbest T4','Kreatinin / eGFR','Üre','Sodyum','Potasyum','ALT','AST','Total kolesterol','LDL kolesterol','HDL kolesterol','Trigliserid','İdrar tahlili','İdrarda albümin / kreatinin','EKG','Ekokardiyografi','Göz kontrolü','Ayak kontrolü','Kemik yoğunluğu'],
+ 'devices.name':['Tansiyon ölçer','Kan şekeri ölçer','Sürekli glukoz sensörü','İnsülin pompası','Kalp pili','Kalp kapağı','Koroner stent','Kalça protezi','Diz protezi','Plak / vida','İşitme cihazı','CPAP / BiPAP','Ortez'],
+ 'vaccines.name':['Grip','COVID-19','Tetanoz / difteri','Hepatit A','Hepatit B','Pnömokok','Zona','HPV','Kızamık / kızamıkçık / kabakulak','Suçiçeği','Menenjit'],
+ 'nutritionPreferences.preferences':['Özel beslenme tercihim yok','Akdeniz tipi beslenme','DASH','Vejetaryen','Vegan','Glutensiz','Laktozsuz','Düşük tuzlu','Uzman tarafından hazırlanmış plan'],
+ 'nutritionPreferences.avoid':['Kaçındığım yiyecek yok','İlave şeker','Çok tuzlu yiyecekler','Kızartmalar','Süt ürünleri','Gluten içeren yiyecekler','Kabuklu yemişler','İşlenmiş et','Alkol','Konserve','Paketli','Hazır']
+};
+
+const profileChoiceEnglish={
+ "Kas ağrısı": "Muscle soreness",
+ "Süregelen yorgunluk": "Persistent fatigue",
+ "Uyku sonrası dinlenememe": "Not feeling rested after sleep",
+ "Egzersiz sonrası toparlanmanın uzaması": "Prolonged recovery after exercise",
+ "Uyku düzeni nedeniyle dinlenememe": "Difficulty resting due to sleep schedule",
+ "Stres / yoğun günlük yaşam": "Stress / busy daily life",
+ "Belirli bir hedefim yok": "No specific goal",
+ "Düzenli hareket alışkanlığı": "Regular movement habit",
+ "Dayanıklılık": "Endurance",
+ "Kuvvet": "Strength",
+ "Esneklik / denge": "Flexibility / balance",
+ "Günlük yaşamda daha rahat hareket": "Moving more comfortably in daily life",
+ "Spor performansı": "Sports performance",
+ "Uzmanla belirlenen rehabilitasyon hedefi": "Clinician-guided rehabilitation goal",
+ "Diz ağrısı / kısıtlılığı": "Knee pain / limited movement",
+ "Kalça ağrısı / kısıtlılığı": "Hip pain / limited movement",
+ "Bel / sırt ağrısı": "Lower back / back pain",
+ "Omuz / kol kısıtlılığı": "Shoulder / arm limitation",
+ "Ayak / ayak bileği sorunu": "Foot / ankle problem",
+ "Ameliyat sonrası hareket kısıtlılığı": "Limited movement after surgery",
+ "Apandisit ameliyatı": "Appendix surgery",
+ "Safra kesesi ameliyatı": "Gallbladder surgery",
+ "Fıtık ameliyatı": "Hernia surgery",
+ "Mide / bağırsak ameliyatı": "Stomach / bowel surgery",
+ "Obezite cerrahisi": "Bariatric surgery",
+ "Tiroid ameliyatı": "Thyroid surgery",
+ "Kalp bypass ameliyatı": "Heart bypass surgery",
+ "Kalp kapağı ameliyatı": "Heart valve surgery",
+ "Anjiyo / stent": "Angiography / stent",
+ "Diz protezi": "Knee replacement",
+ "Kalça protezi": "Hip replacement",
+ "Omurga / bel fıtığı ameliyatı": "Spine / herniated disc surgery",
+ "Kırık ameliyatı": "Fracture surgery",
+ "Menisküs ameliyatı": "Meniscus surgery",
+ "Omuz ameliyatı": "Shoulder surgery",
+ "Katarakt ameliyatı": "Cataract surgery",
+ "Retina ameliyatı": "Retinal surgery",
+ "Bademcik ameliyatı": "Tonsil surgery",
+ "Burun / sinüs ameliyatı": "Nose / sinus surgery",
+ "Böbrek taşı işlemi": "Kidney stone procedure",
+ "Prostat ameliyatı": "Prostate surgery",
+ "Meme ameliyatı": "Breast surgery",
+ "Rahim ameliyatı": "Uterine surgery",
+ "Yumurtalık ameliyatı": "Ovarian surgery",
+ "Sezaryen": "Caesarean section",
+ "Organ nakli": "Organ transplant",
+ "Hastanede tedavi": "Hospital treatment",
+ "Yoğun bakım tedavisi": "Intensive care treatment",
+ "Kaza / yaralanma": "Accident / injury",
+ "Devam eden etki yok": "No ongoing effects",
+ "Ağrı": "Pain",
+ "Hareket kısıtlılığı": "Limited movement",
+ "Uyuşma / güç kaybı": "Numbness / loss of strength",
+ "Protez / implant": "Prosthesis / implant",
+ "Takip veya rehabilitasyon sürüyor": "Follow-up or rehabilitation ongoing",
+ "İmplant yok": "No implants",
+ "Omuz protezi": "Shoulder replacement",
+ "Eklem protezi": "Joint replacement",
+ "Plak": "Plate",
+ "Vida": "Screw",
+ "Çivi / rod": "Nail / rod",
+ "Omurga implantı": "Spinal implant",
+ "Kalp pili": "Pacemaker",
+ "ICD": "ICD",
+ "Kalp kapağı protezi": "Prosthetic heart valve",
+ "Koroner stent": "Coronary stent",
+ "Damar stenti / greft": "Vascular stent / graft",
+ "Fıtık yaması": "Hernia mesh",
+ "Koklear implant": "Cochlear implant",
+ "Göz içi lens": "Intraocular lens",
+ "Diş implantı": "Dental implant",
+ "Meme implantı": "Breast implant",
+ "Nörostimülatör": "Neurostimulator",
+ "Süt": "Milk",
+ "Yumurta": "Egg",
+ "Yer fıstığı": "Peanut",
+ "Fındık": "Hazelnut",
+ "Ceviz": "Walnut",
+ "Badem": "Almond",
+ "Susam": "Sesame",
+ "Buğday": "Wheat",
+ "Soya": "Soy",
+ "Balık": "Fish",
+ "Kabuklu deniz ürünleri": "Shellfish",
+ "Arı / böcek sokması": "Bee / insect sting",
+ "Polen": "Pollen",
+ "Ev tozu / akar": "House dust / mites",
+ "Hayvan tüyü": "Animal dander",
+ "Küf": "Mould",
+ "Lateks": "Latex",
+ "Nikel / metal": "Nickel / metal",
+ "Penisilin grubu": "Penicillin antibiotics",
+ "Başka antibiyotik": "Other antibiotic",
+ "Ağrı kesici": "Painkiller",
+ "Kontrast madde": "Contrast agent",
+ "Kaşıntı": "Itching",
+ "Döküntü": "Rash",
+ "Kurdeşen": "Hives",
+ "Şişlik": "Swelling",
+ "Burun akıntısı / hapşırma": "Runny nose / sneezing",
+ "Gözlerde sulanma": "Watery eyes",
+ "Bulantı / kusma": "Nausea / vomiting",
+ "Karın ağrısı / ishal": "Abdominal pain / diarrhoea",
+ "Nefes darlığı": "Shortness of breath",
+ "Daha önce tanımlanan ağır reaksiyon": "Previously identified severe reaction",
+ "Anne": "Mother",
+ "Baba": "Father",
+ "Kız kardeş": "Sister",
+ "Erkek kardeş": "Brother",
+ "Kız çocuğu": "Daughter",
+ "Erkek çocuğu": "Son",
+ "Anneanne": "Maternal grandmother",
+ "Babaanne": "Paternal grandmother",
+ "Anne tarafından dede": "Maternal grandfather",
+ "Baba tarafından dede": "Paternal grandfather",
+ "Teyze": "Maternal aunt",
+ "Hala": "Paternal aunt",
+ "Dayı": "Maternal uncle",
+ "Amca": "Paternal uncle",
+ "Diyabet": "Diabetes",
+ "Yüksek tansiyon": "High blood pressure",
+ "Kalp hastalığı": "Heart disease",
+ "İnme": "Stroke",
+ "Böbrek hastalığı": "Kidney disease",
+ "Tiroid hastalığı": "Thyroid disease",
+ "Kanser": "Cancer",
+ "Astım / alerji": "Asthma / allergy",
+ "Kemik erimesi": "Osteoporosis",
+ "Demans": "Dementia",
+ "Açlık kan şekeri": "Fasting blood glucose",
+ "Tokluk kan şekeri": "Post-meal blood glucose",
+ "HbA1c": "HbA1c",
+ "Hemogram": "Complete blood count",
+ "Ferritin": "Ferritin",
+ "B12 vitamini": "Vitamin B12",
+ "D vitamini": "Vitamin D",
+ "TSH": "TSH",
+ "Serbest T4": "Free T4",
+ "Kreatinin / eGFR": "Creatinine / eGFR",
+ "Üre": "Urea",
+ "Sodyum": "Sodium",
+ "Potasyum": "Potassium",
+ "ALT": "ALT",
+ "AST": "AST",
+ "Total kolesterol": "Total cholesterol",
+ "LDL kolesterol": "LDL cholesterol",
+ "HDL kolesterol": "HDL cholesterol",
+ "Trigliserid": "Triglycerides",
+ "İdrar tahlili": "Urinalysis",
+ "İdrarda albümin / kreatinin": "Urine albumin / creatinine",
+ "EKG": "ECG",
+ "Ekokardiyografi": "Echocardiography",
+ "Göz kontrolü": "Eye examination",
+ "Ayak kontrolü": "Foot examination",
+ "Kemik yoğunluğu": "Bone density",
+ "Tansiyon ölçer": "Blood pressure monitor",
+ "Kan şekeri ölçer": "Blood glucose meter",
+ "Sürekli glukoz sensörü": "Continuous glucose sensor",
+ "İnsülin pompası": "Insulin pump",
+ "Kalp kapağı": "Heart valve",
+ "Plak / vida": "Plate / screw",
+ "İşitme cihazı": "Hearing aid",
+ "CPAP / BiPAP": "CPAP / BiPAP",
+ "Ortez": "Orthosis",
+ "Grip": "Influenza",
+ "COVID-19": "COVID-19",
+ "Tetanoz / difteri": "Tetanus / diphtheria",
+ "Hepatit A": "Hepatitis A",
+ "Hepatit B": "Hepatitis B",
+ "Pnömokok": "Pneumococcal",
+ "Zona": "Shingles",
+ "HPV": "HPV",
+ "Kızamık / kızamıkçık / kabakulak": "Measles / rubella / mumps",
+ "Suçiçeği": "Chickenpox",
+ "Menenjit": "Meningococcal",
+ "Özel beslenme tercihim yok": "No special dietary preference",
+ "Akdeniz tipi beslenme": "Mediterranean diet",
+ "DASH": "DASH",
+ "Vejetaryen": "Vegetarian",
+ "Vegan": "Vegan",
+ "Glutensiz": "Gluten-free",
+ "Laktozsuz": "Lactose-free",
+ "Düşük tuzlu": "Low salt",
+ "Uzman tarafından hazırlanmış plan": "Clinician-prepared plan",
+ "Kaçındığım yiyecek yok": "No foods avoided",
+ "İlave şeker": "Added sugar",
+ "Çok tuzlu yiyecekler": "Very salty foods",
+ "Kızartmalar": "Fried foods",
+ "Süt ürünleri": "Dairy products",
+ "Gluten içeren yiyecekler": "Foods containing gluten",
+ "Kabuklu yemişler": "Nuts",
+ "İşlenmiş et": "Processed meat",
+ "Konserve": "Canned",
+ "Paketli": "Packaged",
+ "Hazır": "Ready-made",
+ "Alkol": "Alcohol"
+};
+function profileChoiceLabel(value){
+ const raw=String(value??'');if(raw.startsWith('custom:'))return raw.slice(7);
+ if(!en())return raw;
+ if(profileChoiceEnglish[raw])return profileChoiceEnglish[raw];
+ if(typeof FoodLists!=='undefined'){for(const c of FoodLists.allCatalogs()){const key=c.group==='country'?c.tr+' mutfağı':c.id==='mediterranean'?'Akdeniz tipi beslenme':c.tr;if(raw===key)return c.group==='country'?c.en+' cuisine':c.id==='mediterranean'?'Mediterranean diet':c.en;}}
+ return raw;
+}
+function profileReportValue(value){return String(value).split(/( · |, )/).map(profileChoiceLabel).join('');}
+function organizeSelect(select){
+ if(select.id==='pf-basic-main-sex')return;
+ const selected=select.value,collator=new Intl.Collator(en()?'en':'tr',{sensitivity:'base',numeric:true});
+ const children=[...select.children];
+ const blanks=children.filter(x=>x.tagName==='OPTION'&&x.value==='');for(const blank of blanks){blank.hidden=true;blank.disabled=true;}
+ const own=children.filter(x=>x.tagName==='OPTION'&&(x.value==='__custom__'||/kendim ekleyeyim|add my own/i.test(x.textContent||'')));
+ const remaining=children.filter(x=>!blanks.includes(x)&&!own.includes(x));
+ for(const group of remaining.filter(x=>x.tagName==='OPTGROUP'))group.replaceChildren(...[...group.children].sort((a,b)=>collator.compare(a.textContent,b.textContent)));
+ remaining.sort((a,b)=>collator.compare(a.label||a.textContent,b.label||b.textContent));
+ select.replaceChildren(...blanks,...own,...remaining);select.value=selected;
+}
+function organizeLists(root){for(const select of root.querySelectorAll('select'))organizeSelect(select);}
+function recordName(topic,record){if(topic.id==='family')return profileChoiceLabel(familyPerson(record));const a=record.answers||{};return [a.name,a.description,a.condition].map(answerText).find(Boolean)||'';}
+function emptyRecord(record){return !Object.values(record.answers||{}).some(v=>Array.isArray(v)?v.length>0:v!==undefined&&v!==null&&String(v).trim()!=='');}
+
+function textChoice(q,topic,wrap,a,id,update){
+ let values=fieldLists[topic.id+'.'+q.id];if(!values)return false;
+ if(topic.id==='nutritionPreferences'&&q.id==='preferences'&&typeof FoodLists!=='undefined'){const catalogs=FoodLists.allCatalogs();values=[...new Set([...catalogs.map(c=>c.group==='country'?c.tr+' mutfağı':c.id==='mediterranean'?'Akdeniz tipi beslenme':c.tr),...values])];}
+ if(topic.id+'.'+q.id!=='tests.name'){const choices={...a,[q.id]:Array.isArray(a[q.id])?[...a[q.id]]:a[q.id]?[a[q.id]]:[]};multiDropdown({...q,options:values.map(v=>[v,v,profileChoiceLabel(v)]),exclusiveValues:['Devam eden etki yok','İmplant yok','Belirli bir hedefim yok','Özel beslenme tercihim yok','Kaçındığım yiyecek yok']},wrap,choices,id,value=>{choices[q.id]=value;update(value);});return true;}
+ const select=node('select',null,wrap);select.id=id;
+ const blank=node('option',say('Seç','Select'),select);blank.value='';
+ for(const value of values){const option=node('option',profileChoiceLabel(value),select);option.value=value;}
+ const custom=node('option',say('Kendim ekleyeyim','Add my own'),select);custom.value='__custom__';
+ const input=node('input',null,wrap,'profile-custom-input');input.id=id+'-custom';input.type='text';input.setAttribute('aria-label',say('Kendi kaydın','Your entry'));
+ const own=a[q.id]&&!values.includes(a[q.id]);select.value=own?'__custom__':a[q.id]||'';input.value=own?a[q.id]:'';input.hidden=!own;
+ select.addEventListener('change',()=>{const own=select.value==='__custom__';input.hidden=!own;if(!own)update(select.value);else{update(input.value);input.focus?.();}});input.addEventListener('input',()=>update(input.value));
+ const selected=node('div',null,wrap,'profile-selected-choices');
+ const paint=()=>{selected.replaceChildren();if(!a[q.id])return;const row=node('div',null,selected,'profile-choice-row');node('span',profileChoiceLabel(a[q.id]),row);trashButton(row,say('Kaldır','Remove'),()=>{update('');input.value='';select.value='';paint();});};
+ select.addEventListener('change',()=>{if(select.value!=='__custom__')paint();});
+ searchableChoice(select,id,name=>{input.hidden=true;select.value='';update(name);paint();});input.hidden=true;paint();return true;
+}
+function multiDropdown(q,wrap,a,id,update){
+ const select=node('select',null,wrap);select.id=id;const blank=node('option',say('Seçenek ekle','Add a choice'),select);blank.value='';
+ const isExclusive=value=>['none',...(q.exclusiveValues||[])].includes(value);
+ const options=(q.options||[]).filter(o=>!['unknown','later'].includes(o[0]));for(const o of options){const x=node('option',o[en()?2:1],select);x.value=o[0];}
+ const custom=node('option',say('Kendim ekleyeyim','Add my own'),select);custom.value='__custom__';
+ const customRow=node('div',null,wrap,'profile-custom-choice-entry');customRow.hidden=true;
+ const customInput=node('input',null,customRow,'profile-custom-input');customInput.id=id+'-custom';customInput.hidden=true;customInput.setAttribute('aria-label',say('Kendi seçeneğin','Your choice'));
+ const add=button(say('Ekle','Add'),customRow,()=>{const value=customInput.value.trim();if(!value)return;update([...new Set([...(a[q.id]||[]).filter(v=>!isExclusive(v)),'custom:'+value])]);customInput.value='';customInput.hidden=true;add.hidden=true;customRow.hidden=true;paint();});add.hidden=true;
+ const selected=node('div',null,wrap,'profile-selected-choices');
+ const paint=()=>{selected.replaceChildren();for(const value of Array.isArray(a[q.id])?a[q.id]:[]){const option=options.find(o=>o[0]===value);const title=option?option[en()?2:1]:String(value).replace(/^custom:/,'');const row=node('div',null,selected,'profile-choice-row');const name=node('span',title,row);name.title=title;const remove=trashButton(row,say('Seçimi sil: ','Delete choice: ')+title,()=>{update(a[q.id].filter(x=>x!==value));paint();});remove.setAttribute('aria-label',say('Kaldır: ','Remove: ')+title);}};
+ const hideCustom=()=>{customInput.hidden=true;add.hidden=true;customRow.hidden=true;};
+ select.addEventListener('profile-choice-open',hideCustom);
+ select.addEventListener('change',()=>{hideCustom();if(select.value==='__custom__'){if(q.onCustom){q.onCustom();select.value='';return;}customInput.hidden=false;add.hidden=false;customRow.hidden=false;customInput.focus?.();select.value='';return;}if(!select.value)return;const value=select.value;update(isExclusive(value)?[value]:[...new Set([...(a[q.id]||[]).filter(v=>!isExclusive(v)&&!['unknown','later'].includes(v)),value])]);select.value='';paint();});
+ const customChoice=name=>{if(q.onCustom){q.onCustom(name);return;}const existing=Array.isArray(a[q.id])?a[q.id]:[];const duplicate=existing.some(v=>String(v).replace(/^custom:/,'').toLocaleLowerCase('tr')===name.toLocaleLowerCase('tr'));if(!duplicate)update([...existing.filter(v=>!isExclusive(v)),'custom:'+name]);paint();};
+ if(q.onCustom)customChoice.empty=()=>q.onCustom();
+ searchableChoice(select,id,customChoice);paint();
+}
+
+function topicName(topic){const label=topic.label||window.ClinicalProfileWizard.topics.find(t=>t.id===topic.id)?.label;return say(label?.tr||'Bu bölüm',label?.en||'This section');}
+function optionalProfileQuestion(q){
+ const label=(q.tr+' '+q.en).toLocaleLowerCase('tr');
+ return q.optional===true||['note','notes','details','sexNote','recoveryDetail','reasonDetail','injuryDetail'].includes(q.id)||/isteğe bağlı|istersen|ister misin|eklemek istedi|biliniyorsa|varsa|if you wish|optional|if known/.test(label);
+}
+function fields(topic,parent,record){
+ const container=node('div',null,parent,'profile-fields');
+ const a=record ? record.answers : ((draft.clinicalWizard.topics[topic.id] ||= {}).answers ||= {});
+ const conditions=[];
+ for(const q of topic.questions||[]){
+  if(q.hiddenInput)continue;
+  if(topic.id==='sleep'&&['track','recordTimes'].includes(q.id))continue;
+  if(topic.id==='restrictions'){
+   const relevant={waterTarget:'water',calorieTarget:'nutrition',exerciseTarget:'activity',glucoseGoal:'glucose'}[q.id];
+   if(relevant&&!draft.modulePreferences[relevant])continue;
+  }
+  const wrap=node('div',null,container,'profile-field');
+  decorateQuestion(wrap,()=>a[q.id],()=>record?recordName(topic,record)||topicName(topic):topicName(topic),!!q.when,!optionalProfileQuestion(q)&&(()=>!record||!emptyRecord(record)));
+  const check=()=>{wrap.hidden=!!q.when&&!q.when(topic.id==='sleep'?{...a,track:'yes'}:a);};conditions.push(check);conditionChecks.push(check);
+  const basicLabels={name:['Ad Soyad','Full name'],birth:['Doğum tarihi','Date of birth'],sex:['Cinsiyet','Sex'],height:['Boy (cm)','Height (cm)'],weight:['Kilo (kg)','Weight (kg)'],sexNote:['Açıklama','Note']};
+  const shortLabel=topic.id==='basic'?basicLabels[q.id]:['medications','supplementProducts'].includes(topic.id)?({strength:['Güç / Gramaj','Strength'],dose:['Kullanım miktarı','Intake amount']})[q.id]:null;
+  const label=node('label',shortLabel?say(...shortLabel):en()?q.en:q.tr,wrap);
+  const id='pf-'+topic.id+'-'+(record?.id||'main')+'-'+q.id;
+  label.htmlFor=id;
+  if(topic.id==='nutritionPreferences'&&q.id==='avoid'){const badge=node('span',null,label,'food-avoid-badge profile-avoid-legend');badge.setAttribute('aria-label',say('Kaçınma rozeti','Avoidance badge'));node('i',null,badge,'ph-fill ph-prohibit');}
+  const update=value=>{a[q.id]=value;mark(topic.id);conditions.forEach(fn=>fn());parent.dispatchEvent(new CustomEvent('profile-answer-changed',{bubbles:true,detail:{topic:topic.id,question:q.id}}));};
+  if(q.type==='medLink'){
+   const paint=()=>{wrap.querySelector('.profile-linked-products')?.remove();const list=node('div',null,wrap,'profile-linked-products');list.id=id;list.setAttribute('role','group');list.setAttribute('aria-label',label.textContent);
+    const meds=profileProducts(DataManager.getProfile());
+    if(!Array.isArray(a[q.id]))a[q.id]=meds.filter(m=>draft.clinicalWizard.topics.medications?.entries?.some(r=>r.id===m.wizardSourceId&&r.links?.includes(topic.id))||m.relatedTopics?.includes(topic.id)).map(m=>m.wizardSourceId||m.name);
+    if(!meds.length)node('p',say('Henüz ürün eklenmedi.','No products added yet.'),list,'profile-hint');
+    multiDropdown({...q,options:[['none',say('Yok / Kullanmıyorum','None / I do not use any'),say('Yok / Kullanmıyorum','None / I do not use any')],...meds.map(m=>[m.wizardSourceId||m.name,m.name,m.name])],onCustom:name=>{window.MedicationEditor?.open(null,{topic:topic.id,initialName:name||''});}},list,a,id+'-select',update);
+   };
+   productPainters.push(()=>{paint();organizeLists(wrap);});paint();
+  }else if(q.type==='multi'){
+   multiDropdown(q,wrap,a,id,update);
+  }else{
+   if(q.type==='text'&&textChoice(q,topic,wrap,a,id,update))continue;
+   const input=node(q.type==='single'?'select':'input',null,wrap);input.id=id;input.setAttribute('aria-label',label.textContent);
+   if(q.type==='single'){
+    const blank=node('option',say('Seç','Select'),input);blank.value='';
+    (q.options||[]).filter(o=>!['unknown','later'].includes(o[0])).forEach(o=>{const x=node('option',o[en()?2:1],input);x.value=o[0];});
+    const extensible=!['sex','status','track','recordTimes','fluidPlan','glucoseGoal','calorieContext'].includes(q.id)&&!q.options.some(o=>o[0]==='yes')&&q.options.length>2;
+    if(extensible&&!q.options.some(o=>o[0]==='other')){const option=node('option',say('Kendim ekleyeyim','Add my own'),input);option.value='other';}
+    if(extensible){
+     const option=[...input.options].find(x=>x.value==='other');if(option)option.textContent=say('Kendim ekleyeyim','Add my own');
+     const selected=node('div',null,wrap,'profile-selected-choices');
+     const paint=()=>{selected.replaceChildren();const value=a[q.id];if(!value)return;const title=value==='other'?a[q.id+'Custom']:[...input.options].find(o=>o.value===value)?.textContent||value;if(!title)return;const row=node('div',null,selected,'profile-choice-row');node('span',title,row);trashButton(row,say('Kaldır','Remove'),()=>{a[q.id+'Custom']='';input.value='';update('');paint();});};
+     input.addEventListener('change',()=>{a[q.id]=input.value;paint();});
+     searchableChoice(input,id,name=>{a[q.id+'Custom']=name;input.value='other';update('other');paint();});
+     wrap.insertBefore(input.parentElement===wrap?wrap.querySelector('.profile-searchable-choice'):input.parentElement,selected);paint();
+    }
+    // Existing unanswered/unknown records remain intact until explicitly changed.
+    if(a[q.id] && ![...input.options].some(o=>o.value===a[q.id])){const old=node('option',say('Seçilmedi','Unselected'),input);old.value=a[q.id];}
+   }else {input.type=['text','date','number','time'].includes(q.type)?q.type:'text';if(q.type==='number'){input.min='0';input.step='any';input.inputMode='decimal';}}
+   input.value=a[q.id]??'';
+   input.addEventListener(q.type==='single'?'change':'input',()=>update(input.value));
+  }
+ }
+ conditions.forEach(fn=>fn());
+ if(topic.id==='basic'){
+  const waistLabel=node('label',say('Bel çevresi (cm)','Waist circumference (cm)'),container,'profile-field');decorateQuestion(waistLabel,()=>a.waist,'',false,false);
+  const waist=node('input',null,waistLabel);waist.id='pf-basic-main-waist';waist.type='number';waist.min='1';waist.step='any';waist.inputMode='decimal';waist.value=a.waist??'';
+  waist.addEventListener('input',()=>{a.waist=waist.value;mark('basic');});
+  const fatLabel=node('div',null,container,'profile-field');node('span',say('Tahmini yağ oranı · RFM','Estimated body fat · RFM'),fatLabel);const fat=node('output',null,fatLabel);fat.id='pf-basic-main-fat-estimate';
+  const refreshFat=()=>{const result=window.BodyTracker?.estimateFat(a.waist,draft);fat.textContent=result?.value>0?'≈ '+result.value.toLocaleString(en()?'en-GB':'tr-TR')+' %':'—';};conditionChecks.push(refreshFat);refreshFat();
+  const label=node('label',say('Kilo ölçüm tarihi','Weight measurement date'),container,'profile-field');decorateQuestion(label,()=>draft.clinicalWizard.topics.basic.weightRecordedDate??a.weightDate,'',false,false);
+  const input=node('input',null,label);input.id='pf-basic-main-weight-date';input.type='date';
+  const now=new Date(),today=now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0')+'-'+String(now.getDate()).padStart(2,'0');
+  input.value=draft.clinicalWizard.topics.basic.weightRecordedDate||a.weightDate||today;
+  draft.clinicalWizard.topics.basic.weightRecordedDate=input.value;
+  input.addEventListener('input',()=>{draft.clinicalWizard.topics.basic.weightRecordedDate=input.value;mark('basic');});
+ }
+}
+
+function familyPerson(record){const value=record.answers?.relative;const raw=Array.isArray(value)?value.length===1?value[0]:'':value;return String(raw||'').replace(/^custom:/,'');}
+function renderFamily(topic,parent){
+ const body=section(say('Aile öyküsü','Family history'),parent,false,'topic-family');
+ const list=node('div',null,body,'profile-family-list');
+ const family=()=>draft.clinicalWizard.topics.family ||= {};
+ const records=()=>family().entries ||= [];
+ const personPicker=(parent,onChoose)=>{
+  const wrap=node('div',null,parent,'profile-person-picker');const label=node('label',say('Aile bireyi seç','Choose family member'),wrap);
+  const select=node('select',null,wrap);select.setAttribute('aria-label',label.textContent);
+  const blank=node('option',say('Aile bireyi seç','Choose family member'),select);blank.value='';
+  const own=node('option',say('Kendim ekleyeyim','Add my own'),select);own.value='__custom__';
+  for(const name of fieldLists['family.relative']){const option=node('option',profileChoiceLabel(name),select);option.value=name;}
+  const entry=node('div',null,wrap,'profile-custom-choice-entry');entry.hidden=true;
+  const custom=node('input',null,entry,'profile-custom-input');custom.hidden=true;custom.setAttribute('aria-label',say('Aile bireyinin adı / yakınlığı','Family member name or relationship'));custom.placeholder=say('Ad / Yakınlık','Name / Relationship');
+  const add=button(say('Ekle','Add'),entry,()=>{const name=custom.value.trim();if(!name)return;onChoose(name);custom.value='';custom.hidden=true;add.hidden=true;entry.hidden=true;select.value='';});add.hidden=true;
+  const hideCustom=()=>{entry.hidden=true;custom.hidden=true;add.hidden=true;};select.addEventListener('profile-choice-open',hideCustom);select.addEventListener('change',()=>{hideCustom();if(select.value==='__custom__'){entry.hidden=false;custom.hidden=false;add.hidden=false;custom.focus?.();return;}if(select.value){onChoose(select.value);select.value='';}});organizeSelect(select);select.id='profile-family-person-'+(++accordionSequence);searchableChoice(select,select.id,name=>onChoose(name));return wrap;
+ };
+ const openRecord=id=>{const el=document.getElementById('profile-entry-family-'+id);if(el){el.open=true;el.scrollIntoView({block:'start',behavior:'smooth'});}};
+ const paint=()=>{
+  list.replaceChildren();if(!records().length)node('p',say('Henüz aile bireyi eklenmedi.','No family members added yet.'),list,'profile-hint');
+  for(const rec of records()){
+   rec.answers ||= {};const person=profileChoiceLabel(familyPerson(rec));
+   const box=section('',list,false);const card=box.parentElement;card.id='profile-entry-family-'+rec.id;
+   const heading=card.children[0];heading.className='profile-record-heading glk-orange-divider glk-orange-divider--summary';node('span',person||say('Aile bireyini netleştir','Clarify family member'),heading,'profile-record-title');
+   if(person)trashButton(heading,say('Aile bireyini sil: ','Delete family member: ')+person,()=>{UIEnhancer.showConfirm(say('“'+person+'” aile öyküsü kartı kaldırılsın mı?','Remove family history card for “'+person+'”?'),()=>{family().entries=records().filter(r=>r.id!==rec.id);mark('family');paint();},say('Aile öyküsünü kaldır','Remove family history'),say('Kaldır','Remove'));});
+   if(!person){
+    node('p',say('Önceki kayıtta birden fazla yakın seçilmiş: ','Multiple relatives were selected in this earlier record: ')+answerText(rec.answers.relative),box,'profile-hint');
+    node('p',say('Durumları kime ait olduğu bilinmeden Anne ve Baba kartlarına kopyalamıyoruz. Bu kaydın hangi kişiye ait olduğunu seç.','Conditions will not be copied to multiple people without knowing who they apply to. Choose the person this record belongs to.'),box,'profile-hint');
+    if(hasAnswer(rec.answers.condition))node('p',say('Önceki durumlar: ','Previously entered conditions: ')+answerText(rec.answers.condition),box,'profile-hint');
+    personPicker(box,name=>{rec.previousRelatives ||= Array.isArray(rec.answers.relative)?[...rec.answers.relative]:rec.answers.relative;rec.answers.relative=name;mark('family');paint();openRecord(rec.id);});continue;
+   }
+   node('p',say('Aşağıdaki bilgiler yalnızca ','The information below applies only to ')+person+say(' için geçerlidir.','.'),box,'profile-family-owner');
+   const questions=topic.questions.filter(q=>q.id!=='relative').map(q=>q.id==='condition'?{...q,tr:person+' için sağlık durumları',en:'Health conditions for '+person}:q.id==='age'?{...q,type:'text',tr:'Tanı yaşı / ek bilgi (hangi durum için olduğunu belirt)',en:'Age at diagnosis / details (specify the condition)'}:q);
+   fields({...topic,questions},box,rec);organizeLists(box);
+  }
+ };
+ paint();
+ const pickerHost=node('div',null,body);pickerHost.hidden=true;
+ const picker=personPicker(pickerHost,name=>{
+  let rec=records().find(r=>normalizeActivity(familyPerson(r))===normalizeActivity(name));
+  if(!rec){rec={id:'family-'+Date.now()+'-'+Math.random().toString(36).slice(2,7),answers:{relative:name,condition:[]}};records().push(rec);mark('family');paint();}
+  pickerHost.hidden=true;openRecord(rec.id);
+ });
+ button(say('+ Aile bireyi ekle','+ Add family member'),body,()=>{pickerHost.hidden=false;picker.scrollIntoView({block:'nearest',behavior:'smooth'});});
+}
+
+function topicSection(topic,parent){
+ if(topic.id==='family')return renderFamily(topic,parent);
+ const body=section(en()?topic.label.en:topic.label.tr,parent,false,'topic-'+topic.id);
+ if(topic.children){topic.children.forEach(t=>topicSection(t,body));return;}
+ if(!topic.repeat){fields(topic,body);return;}
+ const list=node('div',null,body);
+ const paint=()=>{
+  list.replaceChildren();
+  const records=draft.clinicalWizard.topics[topic.id]?.entries||[];
+  if(!records.length)node('p',topic.id==='allergies'?say('Kayıtlı alerji yok.','No allergies recorded.'):say('Henüz kayıt yok.','No entries yet.'),list,'profile-hint');
+  records.forEach(rec=>{
+   rec.answers ||= {};
+   const title=()=>recordName(topic,rec)||say('Kayıt bilgilerini gir','Enter record details');
+   const box=section('',list,false);box.parentElement.id='profile-entry-'+topic.id+'-'+rec.id;
+   const heading=box.parentElement.children[0];heading.className='profile-record-heading glk-orange-divider glk-orange-divider--summary';const titleSpan=node('span',title(),heading,'profile-record-title');
+   const remove=trashButton(heading,say('Kaydı sil: ','Delete record: ')+title(),()=>{UIEnhancer.showConfirm(say('“'+title()+'” profil kaydı kaldırılsın mı?','Remove profile record “'+title()+'”?'),()=>{draft.clinicalWizard.topics[topic.id].entries=records.filter(r=>r!==rec);mark(topic.id);paint();},say('Profil kaydını kaldır','Remove profile record'),say('Kaldır','Remove'));});
+   remove.hidden=!recordName(topic,rec);
+   const repaintTitle=()=>{titleSpan.textContent=title();remove.hidden=!recordName(topic,rec);remove.title=say('Kaydı sil: ','Delete record: ')+title();remove.setAttribute('aria-label',remove.title);};
+   fields(topic,box,rec);box.addEventListener('profile-answer-changed',repaintTitle);organizeLists(box);
+  });
+ };
+ paint();button(topic.id==='allergies'?say('+ Ekle alerji veya reaksiyon','+ Add allergy or reaction'):topic.id==='history'?say('+ EKLE AMELİYAT/KAZA/TEDAVİ','+ ADD SURGERY/INJURY/TREATMENT'):say('+ Kayıt ekle','+ Add entry'),body,()=>{const t=draft.clinicalWizard.topics[topic.id] ||= {};t.entries ||= [];let rec=t.entries.find(emptyRecord);if(!rec){rec={id:'profile-'+Date.now()+'-'+Math.random().toString(36).slice(2,7),answers:{}};t.entries.push(rec);mark(topic.id);}paint();const entry=document.getElementById('profile-entry-'+topic.id+'-'+rec.id);entry.open=true;entry.scrollIntoView({block:'start',behavior:'smooth'});});
+}
+function medicineList(parent){
+ const list=node('div',null,parent,'profile-medicine-list');
+ const paint=()=>{list.replaceChildren();profileProducts(DataManager.getProfile()).forEach((m,i)=>{const row=node('div',null,list,'profile-medicine-row');button([m.name,m.strengthText,m._profilePending?say('Bilgileri kontrol et','Review details'):''].filter(Boolean).join(' · '),row,()=>window.MedicationEditor?.open(m));trashButton(row,say('Ürünü sil: ','Delete product: ')+m.name,()=>window.MedicationEditor?.remove(m.name));});};
+ productPainters.push(paint);paint();button(say('+ Vitamin/İlaç ekle','+ Add vitamin/medicine'),parent,()=>window.MedicationEditor?.open());
+ const dialog=document.getElementById('medicineEditorDialog');
+ if(dialog){if(dialog._profileListPaint)dialog.removeEventListener('close',dialog._profileListPaint);dialog._profileListPaint=paint;dialog.addEventListener('close',paint);}
+}
+
+function summaryProfile(){
+ const latest=DataManager.getProfile(),topics={...(latest.clinicalWizard?.topics||{}),...draft.clinicalWizard.topics};
+ if(latest.clinicalWizard?.topics?.medications)topics.medications=latest.clinicalWizard.topics.medications;
+ return {...latest,clinicalWizard:{...(latest.clinicalWizard||{}),topics},modulePreferences:draft.modulePreferences,moduleReminderPause:draft.moduleReminderPause};
+}
+function renderSummary(parent){
+ const body=section(say('Profil özeti','Profile summary'),parent,false,'summary');
+ const report=node('div',null,body,'profile-summary-report');report.id='profileSummaryReport';
+ const card=(title,rows,parent=report)=>{
+  const article=node('article',null,parent,'profile-summary-card');node('h4',title,article);const dl=node('dl',null,article,'profile-summary-rows');
+  for(const [label,value] of rows){const row=node('div',null,dl,'profile-summary-row');node('dt',label,row);node('dd',String(value),row);}return article;
+ };
+ refreshSummary=()=>{
+  report.replaceChildren();const profile=summaryProfile();
+  const head=node('div',null,report,'profile-summary-heading glk-orange-divider glk-orange-divider--heading');node('h3',say('KİŞİSEL PROFİL RAPORU','PERSONAL PROFILE REPORT'),head);
+  const state=node('p',changed.size?say('Ekrandaki yanıtlar • Kaydedilmemiş değişiklikler var','Current answers • Unsaved changes'):say('Kaydedilmiş profil bilgileri','Saved profile information'),head,'profile-summary-save-state');
+  state.setAttribute('role','status');
+  const cards=window.ClinicalProfileWizard.reportCards(profile,en()).filter(c=>!['medications','supplementProducts','purpose','conditionsIntro'].includes(c.id));
+  for(const data of cards){
+   const rows=data.parts.map(part=>{const i=part.indexOf(': ');return i<0?[say('Bilgi','Information'),part]:[part.slice(0,i),profileReportValue(part.slice(i+2))];});
+   if(data.id==='basic'){const a=profile.clinicalWizard.topics.basic.answers;const result=window.BodyTracker?.estimateFat(a.waist,profile);rows.push([say('Bel çevresi','Waist circumference'),a.waist?a.waist+' cm':'—'],[say('Tahmini yağ oranı · RFM','Estimated body fat · RFM'),result?.value>0?'≈ '+result.value+' %':'—']);}
+   if(rows.length)card(profileReportValue(data.title),rows);
+  }
+  const preferences=profile.clinicalWizard.topics.nutritionPreferences?.answers||{};
+  const foodRows=[];for(const [key,tr,english] of [['preferences','Beslenme tercihleri','Food preferences'],['avoid','Kaçınılan yiyecekler','Foods avoided']])if(hasAnswer(preferences[key]))foodRows.push([say(tr,english),answerText(preferences[key])]);
+  if(hasAnswer(preferences.calorieContext)){const contexts={usual:say('Yok (gebelik / emzirme yok)','None (neither pregnant nor breastfeeding)'),pregnant:say('Gebelik','Pregnancy'),breastfeeding:say('Emzirme','Breastfeeding')};foodRows.push([say('Kalori hesabını etkileyen dönem','Calorie estimation context'),contexts[preferences.calorieContext]||preferences.calorieContext]);}
+  if(foodRows.length)card(say('Beslenme tercihleri','Food preferences'),foodRows);
+  const products=profileProducts(profile);
+  if(products.length){
+   const group=node('section',null,report,'profile-summary-product-group');node('h3',say('Vitamin/İlaçlar','Vitamins/Medicines'),group,'glk-orange-divider glk-orange-divider--heading-tight');
+   const frequencies={daily:say('Her gün','Daily'),days:say('Belirli günler','Selected days'),occasional:say('Ara sıra','Occasionally'),needed:say('Gerektiğinde','As needed')};
+   for(const product of products){const rows=[];
+    for(const [tr,english,value] of [['Güç / gramaj','Strength',product.strengthText],['Kullanım miktarı','Intake amount',product.intakeAmount],['Kullanım periyodu','Frequency',frequencies[product.frequency]||product.frequency],['Saatler','Times',(product.intakeTimes||[]).join(', ')||product.time]])if(value)rows.push([say(tr,english),value]);
+    if(product.scheduleDays?.length)rows.push([say('Kullanım günleri','Scheduled days'),product.scheduleDays.map(day=>say(['Pazar','Pazartesi','Salı','Çarşamba','Perşembe','Cuma','Cumartesi'][day],['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'][day])).join(', ')]);
+    if(product.displayAreas?.length)rows.push([say('Göründüğü modüller','Visible in modules'),product.displayAreas.map(id=>{const m=modules.find(m=>m[0]===id);return m?say(m[1],m[2]):id;}).join(', ')]);
+    if(product._profilePending)rows.push([say('Durum','Status'),say('Kullanım bilgileri kontrol edilmeli','Usage details need review')]);
+    card(product.name,rows.length?rows:[[say('Ürün','Product'),product.name]],group);
+   }
+  }
+  if(!cards.length&&!foodRows.length&&!products.length)node('p',say('Henüz profil sorularına yanıt girilmedi.','No profile questions have been answered yet.'),report,'profile-hint');
+  card(say('Takip tercihleri','Tracking preferences'),modules.map(([id,tr,english])=>[say(tr,english),isActive(id,profile)?say('Aktif','Active'):profile.moduleReminderPause?.[id]?say('Pasif • hatırlatmalar durduruldu','Inactive • reminders paused'):say('Pasif','Inactive')]));
+ };
+ refreshSummary();
+}
+
+function render(){
+ refreshSuggestions=()=>{};refreshSummary=()=>{};conditionChecks=[];productPainters=[];completionFields=[];completionSections=[];
+ const root=document.getElementById('profilePageContent');root.replaceChildren();
+ node('p',say('ÖLÇÜMLERİNİZİ TAKİP İÇİN BİLGİLERİNİZİ EKSİKSİZ DOLDURUNUZ','PLEASE COMPLETE YOUR INFORMATION TO TRACK YOUR MEASUREMENTS'),root,'profile-completion-message');
+ const status=node('p','',root,'profile-status');status.id='profilePageStatus';status.setAttribute('role','status');
+ const topics=window.ClinicalProfileWizard.topics;
+ topicSection(topics.find(t=>t.id==='basic'),root);
+ const settings=section(say('Tercih ve Takiplerim','My Preferences and Tracking'),root,false,'settings');
+ let trackingCard;
+ function renderSettings(){
+  settings.replaceChildren();
+  if(draft.modulePreferences.sleep){const sleep=topics.find(t=>t.id==='sleep');const body=section(say('Uyku takibi','Sleep tracking'),settings,false,'topic-sleep');fields(sleep,body);}
+  if(draft.modulePreferences.activity)renderActivitySettings(settings,topics);
+  renderGoalSettings(settings,topics);
+  if(draft.modulePreferences.nutrition) fields({id:'nutritionPreferences',questions:[{id:'preferences',tr:'Beslenme tercihlerin',en:'Food preferences',type:'text'},{id:'avoid',tr:'Kaçındığın yiyecekler',en:'Foods you avoid',type:'text'}]},section(say('Beslenme tercihleri','Food preferences'),settings,false,'topic-nutritionPreferences'));
+  if(trackingCard)settings.append(trackingCard);
+ }
+ renderSettings();
+ const health=section(say('Sağlık bilgilerim','My health information'),root,false,'health');
+ renderConditions(health,topics);
+ topics.filter(t=>!['basic','purpose','sleep','dailyActivity','sport','restrictions','medications','supplementProducts','allergyIntro','conditionsIntro','conditions'].includes(t.id)).forEach(t=>topicSection(t,health));
+ const meds=section(say('Vitamin/İlaçlarım','My vitamins/medicines'),root,false,'medicines');medicineList(meds);
+ const tracking=section(say('Takip Modülleri','Tracking Modules'),settings,false,'tracking');trackingCard=tracking.parentElement;
+ modules.forEach(([id,tr,english,icon])=>{
+  const row=node('div',null,tracking,'profile-module-choice');const label=node('label',null,row,'profile-switch');
+  const glyph=node('i',null,label);glyph.className='ph-fill ph-'+icon;glyph.setAttribute('aria-hidden','true');node('span',say(tr,english),label);
+  const input=node('input',null,label);input.type='checkbox';input.setAttribute('role','switch');input.checked=draft.modulePreferences[id];
+  const state=node('small',null,row);const pause=node('label',null,row,'profile-check profile-pause');const check=node('input',null,pause);check.type='checkbox';check.checked=draft.moduleReminderPause[id]===true;node('span',say('Hatırlatmaları da durdur','Also pause reminders'),pause);
+  const paint=()=>{state.textContent=input.checked?say('Aktif','Active'):say('Pasif • geçmiş kayıtlar korunur','Inactive • history preserved');pause.hidden=input.checked;};
+  input.addEventListener('change',()=>{draft.modulePreferences[id]=input.checked;mark('preferences');paint();renderSettings();organizeLists(settings);refreshCompletion();});check.addEventListener('change',()=>{draft.moduleReminderPause[id]=check.checked;mark('preferences');});paint();
+ });
+ settings.parentElement.remove();root.append(settings.parentElement);
+ organizeLists(root);conditionChecks.forEach(fn=>fn());renderSummary(root);refreshCompletion();
+}
+function refreshCompletion(){
+ const root=document.getElementById('profilePageContent');
+ const visibleIn=(wrap,section)=>{let found=false;for(let el=wrap;el;el=el.parentElement){if(el.hidden)return false;if(el===section)found=true;if(el===root)return found;}return false;};
+ for(const {section,badge} of completionSections){
+  const questions=completionFields.filter(item=>(typeof item.counted!=='function'||item.counted())&&visibleIn(item.wrap,section));
+  const missing=questions.filter(item=>!hasAnswer(item.getValue())).length;
+  badge.hidden=questions.length===0;badge.textContent=missing?String(missing):'✓';
+  badge.classList.toggle('profile-completion-done',missing===0);
+  badge.setAttribute('aria-label',missing?say(missing+' alan eksik',missing+' missing fields'):say('Bölüm tamamlandı','Section complete'));
+ }
+}
+function basicMissingCount(profile){
+ const a=createDraft(profile).clinicalWizard.topics.basic?.answers||{};
+ return ['name','birth','sex','height','weight'].filter(key=>!hasAnswer(a[key])).length;
+}
+function refreshProfileLanguage(){
+ const root=document.getElementById('profilePageContent');
+ if(document.getElementById('profileOverlay')?.style.display==='flex'&&draft){const opened=[...root.querySelectorAll('details[id][open]')].map(d=>d.id);const scroll=root.parentElement.scrollTop;render();for(const id of opened){const el=document.getElementById(id);if(el)el.open=true;}root.parentElement.scrollTop=scroll;}
+ refreshTrackingUI();
+}
+function showProfileHelp(){
+ const dialog=document.getElementById('profileHelpDialog');if(!dialog)return;
+ document.getElementById('profileHelpText').textContent=say('Bilgilerini istediğin bölümden düzenle. Boş bıraktığın alanlar yanıtlanmamış kalır.','Edit any section. Blank fields remain unanswered.');
+ document.getElementById('profileHelpCheck').textContent=say('✓ Yanıt girildiğini gösterir. Değişiklikler otomatik kaydedilir. X ile çıkarken son değişiklikler de kaydedilir.','✓ Indicates an entered answer. Changes are saved automatically. Closing with X also saves your latest changes.');
+ dialog.showModal();
+}
+function openInitialProfile(){
+ if(!basicMissingCount(DataManager.getProfile()))return;
+ const onboarding=document.getElementById('onboardingModal');
+ if(onboarding&&onboarding.style.display==='flex')return;
+ open('topic-basic');
+}
+function open(target){if(profileAutosaveTimer)clearTimeout(profileAutosaveTimer);profileDraftBaseline=DataManager.getProfileSnapshot?.()||null;draft=createDraft(DataManager.getProfile());changed=new Set();render();document.getElementById('profileOverlay').style.display='flex';if(target){const el=document.getElementById('profile-'+target);if(el){for(let section=el;section;section=section.parentElement)if(section.tagName==='DETAILS')section.open=true;el.scrollIntoView({block:'start'});}}}
+function save(options={}){
+ const automatic=options.auto===true;if(profileAutosaveTimer)clearTimeout(profileAutosaveTimer);
+ if(!automatic)for(const topic of window.ClinicalProfileWizard.topics.filter(t=>t.repeat)){const data=draft.clinicalWizard.topics[topic.id];if(data?.entries?.some(emptyRecord)){data.entries=data.entries.filter(rec=>!emptyRecord(rec));changed.add(topic.id);}}
+ const root=document.getElementById('profilePageContent');
+ refreshSuggestions();
+ const invalid=[...root.querySelectorAll('input')].find(x=>!x.closest('[hidden]')&&!x.checkValidity());if(invalid){for(let el=invalid.parentElement;el;el=el.parentElement)if(el.tagName==='DETAILS')el.open=true;if(!automatic)invalid.reportValidity();return false;}
+ const topics=draft.clinicalWizard.topics,b=topics.basic?.answers||{},r=topics.restrictions?.answers||{};
+ let error='';
+ if(changed.has('basic')&&b.height!==undefined&&b.height!==''&&(Number(b.height)<30||Number(b.height)>300))error=say('Geçersiz boy değeri.','Invalid height.');
+ if(changed.has('basic')&&b.weight!==undefined&&b.weight!==''&&Number(b.weight)<=0)error=say('Kilo sıfırdan büyük olmalı.','Weight must be greater than zero.');
+ if(changed.has('basic')&&b.birth&&b.birth>new Date().toLocaleDateString('en-CA'))error=say('Doğum tarihi gelecekte olamaz.','Date of birth cannot be in the future.');
+ if(changed.has('restrictions')&&['waterTarget','calorieTarget','exerciseTarget'].some(k=>r[k]!==undefined&&r[k]!==''&&!(Number(r[k])>0)))error=say('Hedefler sıfırdan büyük olmalı.','Targets must be greater than zero.');
+ const status=document.getElementById('profilePageStatus');if(error){status.textContent=error;if(!automatic)status.scrollIntoView({block:'nearest'});return false;}
+ try{
+  let profile=buildProfile(DataManager.getProfile(),draft,changed);
+  const oldActivities=localStorage.getItem('activityList');
+  let activityChanged=false;
+  try{
+   if(changed.has('dailyActivity')){let list;try{list=JSON.parse(oldActivities||'[]');}catch(_){list=[];}if(!Array.isArray(list))list=[];
+    for(const id of profile.clinicalWizard.topics.dailyActivity?.answers?.catalogueIds||[]){const item=window.ActivityCatalog?.[id];if(item&&!list.includes(item.tr))list.push(item.tr);}
+    for(const item of profile.clinicalWizard.topics.dailyActivity?.answers?.customActivities||[])if(item.name&&!list.includes(item.name))list.push(item.name);
+    localStorage.setItem('activityList',JSON.stringify(list));activityChanged=true;
+   }
+   profile=DataManager.saveProfile(profile,profileDraftBaseline);
+  }catch(error){if(activityChanged){if(oldActivities===null)localStorage.removeItem('activityList');else localStorage.setItem('activityList',oldActivities);}throw error;}
+  if(typeof renderActivityButtons==='function')renderActivityButtons();
+  const opened=[...root.querySelectorAll('details[id][open]')].map(x=>x.id);const scroller=root.parentElement,scrollTop=scroller.scrollTop;
+  profileDraftBaseline=DataManager.getProfileSnapshot?.()||null;
+  if(automatic){draft.modulePreferences={...(profile.modulePreferences||{})};draft.moduleReminderPause={...(profile.moduleReminderPause||{})};draft.goalPreferences={...(profile.goalPreferences||{})};changed.clear();}else{draft=createDraft(profile);changed.clear();render();for(const id of opened){const el=document.getElementById(id);if(el)el.open=true;}scroller.scrollTop=scrollTop;}
+  if(typeof loadProfile==='function')loadProfile();
+  if(typeof FoodLibraryManager!=='undefined')FoodLibraryManager.renderGrid(document.getElementById('foodSearchInput')?.value||'');
+  window.SleepTracker?.render();window.MedicationModule?.render();
+  if(typeof updateHeaderStats==='function')updateHeaderStats();
+  if(typeof schedulePostMealReminder==='function')schedulePostMealReminder();
+  applyModules();document.getElementById('profilePageStatus').textContent=automatic?say('Otomatik kaydedildi.','Saved automatically.'):say('Profil kaydedildi.','Profile saved.');return true;
+ }catch(error){status.textContent=error?.code==='PROFILE_CONFLICT'?say('Bu profil alanı başka bir sekmede değiştirildi. Bu ekrandaki değişiklik kaydedilmedi; diğer sekmedeki değer korundu. Güncel profili yeniden yükleyip değişikliğini tekrar gir.','Another tab changed this profile field. This screen’s change was not saved; the other tab’s value is preserved. Reload the profile, then re-enter your change if needed.'):say('Profil kaydedilemedi. Değişikliklerin bu ekranda korunuyor.','Could not save. Your changes remain on this screen.');console.error(error);return false;}
+}
+
+let trackingReady=false,trackingUndo=null,trackingNoticeTimer=null;
+const moduleColors={sleep:'#a5b4fc',water:'#22d3ee',nutrition:'#fb923c',activity:'#facc15',body:'#ca8a04',glucose:'#2dd4bf',pressure:'#fb7185',symptom:'#eabf59',medication:'#c4b5fd'};
+function setModuleActive(id,active,options={}){
+ if(!modules.some(m=>m[0]===id))return false;
+ const previousActive=isActive(id);
+ let profile={...DataManager.getProfile(),modulePreferences:{...(DataManager.getProfile().modulePreferences||{}),[id]:!!active}};
+ try{profile=DataManager.saveProfile(profile);}catch(error){if(typeof showToast==='function')showToast(say('Takip tercihi kaydedilemedi.','Tracking preference could not be saved.'),'error');return false;}
+ if(draft)draft.modulePreferences[id]=!!active;
+ window.SleepTracker?.render();window.MedicationModule?.render();
+ if(typeof updateHeaderStats==='function')updateHeaderStats();
+ if(typeof schedulePostMealReminder==='function')schedulePostMealReminder();
+ applyModules();refreshSummary();
+ if(trackingReady&&options.notify!==false&&previousActive!==!!active)showTrackingFeedback(id,previousActive,!!active);
+ return true;
+}
+function trackingButton(id,parent){
+ const b=button('',parent,event=>{event.preventDefault();event.stopPropagation();const key=b.dataset.trackingToggle;setModuleActive(key,!isActive(key));},'tracking-toggle');
+ b.dataset.trackingToggle=id;paintTrackingButton(b);return b;
+}
+function paintTrackingButton(b){
+ const id=b.dataset.trackingToggle,active=isActive(id);b.replaceChildren();
+ node('span',active?say('TAKİP AKTİF','TRACKING ACTIVE'):say('TAKİP PASİF','TRACKING INACTIVE'),b);const icon=node('i',null,b,active?'ph-fill ph-toggle-right':'ph-fill ph-toggle-left');icon.setAttribute('aria-hidden','true');
+ b.classList.toggle('tracking-toggle-off',!active);b.setAttribute('aria-pressed',String(active));b.setAttribute('aria-label',(modules.find(m=>m[0]===id)?.[en()?2:1]||id)+' · '+(active?say('Takip aktif · Pasife al','Tracking active · Deactivate'):say('Takip pasif · Aktifleştir','Tracking inactive · Activate')));
+}
+function attachTrackingToggle(close,id){
+ if(!close||!id)return;const head=close.parentElement;head.classList.add('tracking-modal-heading');
+ let b=head.querySelector('.tracking-toggle');if(!b){b=trackingButton(id);head.appendChild(b);}b.dataset.trackingToggle=id;paintTrackingButton(b);
+}
+function openTrackingDetails(id){
+ setPassivePanel(false);
+ const menu=document.getElementById('mainMenuOverlay');if(menu)menu.style.display='none';
+ if(id==='body'){window.BodyTracker?.openDetails();return;}
+ if(id==='sleep'){window.SleepTracker?.openHomeDetails();return;}
+ const module=modules.find(m=>m[0]===id);if(module?.[4]&&typeof window.openTodayModuleDetails==='function')window.openTodayModuleDetails(module[4]);
+}
+function disabledModules(){return modules.filter(([id,,,,home,container])=>(home||container)&&!isActive(id));}
+function renderClosedList(parent){
+ parent.replaceChildren();for(const [id,tr,english,icon] of disabledModules()){
+  const b=button('',parent,()=>openTrackingDetails(id),'closed-tracking-chip');node('i',null,b,'ph-fill ph-'+icon);b.dataset.module=id;b.setAttribute('aria-label',say(tr,english)+' · '+say('Pasif takip','Inactive tracking'));
+ }
+}
+
+function setPassivePanel(open){
+ const panel=document.getElementById('passiveTrackingPanel'),tab=document.getElementById('passiveTrackingTab');if(!panel||!tab)return;
+ const next=!!open&&disabledModules().length>0;panel.hidden=!next;tab.setAttribute('aria-expanded',String(next));
+ if(next){renderClosedList(document.getElementById('passiveTrackingList'));document.getElementById('passiveTrackingList').querySelector('button')?.focus();}
+}
+function showClosedTracking(){
+ const menu=document.getElementById('mainMenuOverlay');if(menu)menu.style.display='none';setPassivePanel(true);
+}
+function showTrackingHint(head){
+ if(!trackingReady)return;let seen=false;try{seen=localStorage.getItem('trackingControlsHintSeen')==='1';}catch(_){}
+ if(seen)return;const parent=head.parentElement;if(parent.querySelector('.tracking-first-hint'))return;
+ const hint=node('div',null,null,'tracking-first-hint');node('span',say('Pasife almak geçmiş kayıtlarını silmez; hatırlatmalar ayrı yönetilir.','Deactivation keeps past records; reminders are managed separately.'),hint);
+ button(say('Anladım','Got it'),hint,()=>{try{localStorage.setItem('trackingControlsHintSeen','1');}catch(_){}for(const item of document.querySelectorAll('.tracking-first-hint'))item.remove();},'tracking-hint-dismiss');parent.insertBefore(hint,head.nextSibling);
+}
+function undoTrackingChange(){
+ const prior=trackingUndo;if(!prior)return false;
+ if(!setModuleActive(prior.id,prior.previous,{notify:false}))return false;
+ trackingUndo=null;document.getElementById('trackingChangeNotice')?.remove();if(trackingNoticeTimer)clearTimeout(trackingNoticeTimer);return true;
+}
+function showTrackingFeedback(id,previous,active){
+ trackingUndo={id,previous};
+}
+function refreshTrackingUI(){
+ if(!trackingReady)return;
+ const dock=document.getElementById('passiveTrackingDock');if(dock)dock.hidden=disabledModules().length===0;
+ if(!disabledModules().length)setPassivePanel(false);
+ const panel=document.getElementById('passiveTrackingPanel');if(panel&&!panel.hidden)renderClosedList(document.getElementById('passiveTrackingList'));
+ const menuLabel=document.getElementById('closedTrackingMenuLabel');if(menuLabel)menuLabel.textContent=say('Pasif takipler','Inactive tracking')+' · '+disabledModules().length;
+ for(const b of document.querySelectorAll('[data-tracking-toggle]'))paintTrackingButton(b);
+}
+
+function initTrackingUI(){
+
+ const nav=document.getElementById('mainBottomNav');if(nav){
+  const dock=node('aside',null,document.body,'passive-tracking-dock no-print');dock.id='passiveTrackingDock';dock.hidden=true;
+  const tab=button(say('PASİF TAKİPLER','INACTIVE TRACKING'),dock,()=>setPassivePanel(document.getElementById('passiveTrackingPanel').hidden),'passive-tracking-tab');tab.id='passiveTrackingTab';tab.setAttribute('aria-controls','passiveTrackingPanel');tab.setAttribute('aria-expanded','false');
+  const panel=node('section',null,dock,'passive-tracking-panel');panel.id='passiveTrackingPanel';panel.hidden=true;panel.setAttribute('aria-label',say('Pasif takipler','Inactive tracking'));
+  const list=node('div',null,panel,'closed-tracking-list');list.id='passiveTrackingList';
+  const measureNav=()=>document.documentElement.style.setProperty('--bottom-nav-height',Math.ceil(nav.getBoundingClientRect().height)+'px');measureNav();window.addEventListener('resize',measureNav,{passive:true});if(typeof ResizeObserver==='function')new ResizeObserver(measureNav).observe(nav);
+  document.addEventListener('click',event=>{if(!dock.contains(event.target)&&!event.target.closest('.closed-tracking-menu'))setPassivePanel(false);});document.addEventListener('keydown',event=>{if(event.key==='Escape'&&!panel.hidden){setPassivePanel(false);tab.focus();}});
+ }
+ const menu=document.getElementById('btnOpenProfile')?.parentElement;
+ if(menu){const b=button('',menu,showClosedTracking,'closed-tracking-menu');node('i',null,b,'ph-bold ph-power');const label=node('span',say('Pasif takipler','Inactive tracking'),b);label.id='closedTrackingMenuLabel';}
+ const header=document.getElementById('appHeader');if(header){
+  let compact=false;const measure=()=>document.documentElement.style.setProperty('--app-header-height',Math.ceil(header.getBoundingClientRect().height)+'px');
+  const scroll=()=>{if(window.scrollY>64)compact=true;else if(window.scrollY<16)compact=false;header.classList.toggle('app-header-compact',compact);measure();};
+  window.addEventListener('scroll',scroll,{passive:true});window.addEventListener('resize',measure,{passive:true});if(typeof ResizeObserver==='function')new ResizeObserver(measure).observe(header);scroll();
+ }
+ window.addEventListener('storage',event=>{if(event.key==='userProfile'||event.key===null){DataManager.init();applyModules();}});
+ trackingReady=true;
+}
+function applyModules(view=currentView){
+ currentView=view;
+ const water=document.getElementById('waterTrackingPanel');if(water)water.style.display=view==='lifestyle'?'':'none';
+ for(const [id,tr,english,icon,homeId,containerId] of modules){
+  const active=isActive(id);if(id==='body'){window.BodyTracker?.previewFat();const toggle=document.getElementById('bodyTracking');if(toggle)toggle.textContent=active?say('TAKİP AKTİF','TRACKING ACTIVE'):say('TAKİP PASİF','TRACKING INACTIVE');}const home=homeId&&document.getElementById(homeId);if(home)home.classList.toggle('profile-home-hidden',!active);
+  const container=containerId&&document.getElementById(containerId);if(!container)continue;
+  const passive=!active&&view!=='edit';container.classList.toggle('profile-module-passive',passive);
+  let compact=container.querySelector(':scope > .tracking-passive-header');
+  if(passive&&!compact){
+   compact=node('div',null,container,'tracking-passive-header');compact.style.setProperty('--tracking-color',moduleColors[id]||'#94a3b8');
+   const inspect=button('',compact,()=>openTrackingDetails(id),'tracking-passive-inspect');node('i',null,inspect,'ph-fill ph-'+icon);const text=node('span',null,inspect);node('strong',say(tr,english),text);node('small',say('Takip pasif','Tracking inactive'),text);container.prepend(compact);
+  }
+  if(compact)compact.hidden=!passive;
+  const details=container.querySelector('details');
+  if(details){if(passive)details.open=false;details.classList.toggle('tracking-compact-details',passive);for(const child of details.children){if(child.tagName==='SUMMARY')continue;child.inert=passive;child.classList.toggle('profile-disabled-content',passive);}}
+ }
+ refreshTrackingUI();
+}
+
+window.ProfilePage={refreshLanguage:refreshProfileLanguage,profileChoiceLabel,optionalProfileQuestion,open,save,openInitialProfile,basicMissingCount,refreshCompletion,isActive,applyModules,reminderPaused,createDraft,buildProfile,recommendations,ageYears,catalogueGroups,profileProducts,refreshProducts,productSaved,organizeSelect,recordName,hasAnswer,familyPerson,setModuleActive,attachTrackingToggle,openTrackingDetails,disabledModules,undoTrackingChange,setPassivePanel};
+function init(){initTrackingUI();document.getElementById('profilePageContent')?.addEventListener('profile-answer-changed',refreshCompletion);document.getElementById('profilePageHelp')?.addEventListener('click',showProfileHelp);document.getElementById('profileHelpClose')?.addEventListener('click',()=>document.getElementById('profileHelpDialog').close());if(window.ClinicalProfileWizard)window.ClinicalProfileWizard.openSleepSetup=()=>open('tracking');applyModules();
+ const close=document.getElementById('btnCloseProfile');if(close)close.onclick=()=>{if(changed?.size&&!save({auto:true}))return;document.getElementById('profileOverlay').style.display='none';};
+ openInitialProfile();
+ // Re-apply passive styling when daily modules rebuild their controls.
+ for(const [, , , , , id] of modules){const el=id&&document.getElementById(id);if(el)new MutationObserver(()=>applyModules()).observe(el,{childList:true});}
+}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
+})();

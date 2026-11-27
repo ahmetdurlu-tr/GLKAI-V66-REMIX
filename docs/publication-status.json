@@ -1,0 +1,23 @@
+{
+  "version": "66.333",
+  "intendedUse": "personal diary and user-set reminders",
+  "technicalScopeReview": "implemented and verified",
+  "playPublished": false,
+  "androidPackageBuilt": false,
+  "legalCertificationIssued": false,
+  "pending": [
+    "publisher identity and contact",
+    "public HTTPS privacy URL",
+    "Android package/permissions/device tests",
+    "Play declarations and review",
+    "final market scope determination"
+  ],
+  "tests": "15/15 PASS",
+  "browserChecks": [
+    "personal diary labels and zero-target display",
+    "external sharing preview with profile unchecked and open disabled until copy",
+    "generated comparison report without clinical panels; overlay controls corrected",
+    "TR/EN privacy notice served"
+  ],
+  "retiredPromotionalMedia": "removed from active source; retained in verified V66.330 backup"
+}

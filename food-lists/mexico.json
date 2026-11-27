@@ -1,0 +1,566 @@
+{
+  "version": 7,
+  "id": "mexico",
+  "items": [
+    {
+      "id": "mexico__tacos_al_pastor",
+      "tr": "Al pastor taco",
+      "en": "Al pastor taco",
+      "localName": "Tacos al pastor",
+      "unit": "gr",
+      "calories": 205,
+      "calorieSource": {
+        "tr": "Hazır yemeğin 100 gramı için yaklaşık başlangıç değeri. Tarif ve hazırlama yöntemine göre değişir.",
+        "en": "Approximate starting value per 100 g of prepared food. Varies by recipe and preparation.",
+        "url": null
+      },
+      "calorieMethod": "generic_estimate"
+    },
+    {
+      "id": "mexico__pozole_rojo",
+      "tr": "Kırmızı pozole",
+      "en": "Red pozole",
+      "localName": "Pozole rojo",
+      "unit": "gr",
+      "calories": 90,
+      "calorieSource": {
+        "tr": "Hazır yemeğin 100 gramı için yaklaşık başlangıç değeri. Tarif ve hazırlama yöntemine göre değişir.",
+        "en": "Approximate starting value per 100 g of prepared food. Varies by recipe and preparation.",
+        "url": null
+      },
+      "calorieMethod": "generic_estimate"
+    },
+    {
+      "id": "mexico__enchiladas_verdes",
+      "tr": "Yeşil soslu tavuklu enchilada",
+      "en": "Chicken enchiladas with green salsa",
+      "localName": "Enchiladas verdes de pollo",
+      "unit": "gr",
+      "calories": 165,
+      "calorieSource": {
+        "tr": "Hazır yemeğin 100 gramı için yaklaşık başlangıç değeri. Tarif ve hazırlama yöntemine göre değişir.",
+        "en": "Approximate starting value per 100 g of prepared food. Varies by recipe and preparation.",
+        "url": null
+      },
+      "calorieMethod": "generic_estimate"
+    },
+    {
+      "id": "mexico__chilaquiles_rojos",
+      "tr": "Kırmızı soslu chilaquiles",
+      "en": "Red chilaquiles",
+      "localName": "Chilaquiles rojos",
+      "unit": "gr",
+      "calories": 170,
+      "calorieSource": {
+        "tr": "Hazır yemeğin 100 gramı için yaklaşık başlangıç değeri. Tarif ve hazırlama yöntemine göre değişir.",
+        "en": "Approximate starting value per 100 g of prepared food. Varies by recipe and preparation.",
+        "url": null
+      },
+      "calorieMethod": "generic_estimate"
+    },
+    {
+      "id": "mexico__tamales_de_pollo",
+      "tr": "Tavuklu tamal",
+      "en": "Chicken tamale",
+      "localName": "Tamal de pollo",
+      "unit": "gr",
+      "calories": 190,
+      "calorieSource": {
+        "tr": "Hazır yemeğin 100 gramı için yaklaşık başlangıç değeri. Tarif ve hazırlama yöntemine göre değişir.",
+        "en": "Approximate starting value per 100 g of prepared food. Varies by recipe and preparation.",
+        "url": null
+      },
+      "calorieMethod": "generic_estimate"
+    },
+    {
+      "id": "mexico__mole_poblano",
+      "tr": "Mole poblano soslu tavuk",
+      "en": "Chicken with mole poblano",
+      "localName": "Pollo con mole poblano",
+      "unit": "gr",
+      "calories": 175,
+      "calorieSource": {
+        "tr": "Hazır yemeğin 100 gramı için yaklaşık başlangıç değeri. Tarif ve hazırlama yöntemine göre değişir.",
+        "en": "Approximate starting value per 100 g of prepared food. Varies by recipe and preparation.",
+        "url": null
+      },
+      "calorieMethod": "generic_estimate"
+    },
+    {
+      "id": "mexico__elote_asado",
+      "tr": "Izgara mısır",
+      "en": "Grilled corn on the cob",
+      "localName": "Elote asado",
+      "unit": "gr",
+      "calories": 100,
+      "calorieSource": {
+        "tr": "Hazır yemeğin 100 gramı için yaklaşık başlangıç değeri. Tarif ve hazırlama yöntemine göre değişir.",
+        "en": "Approximate starting value per 100 g of prepared food. Varies by recipe and preparation.",
+        "url": null
+      },
+      "calorieMethod": "generic_estimate"
+    },
+    {
+      "id": "mexico__frijoles_de_la_olla",
+      "tr": "Haşlanmış Meksika fasulyesi",
+      "en": "Mexican stewed beans",
+      "localName": "Frijoles de la olla",
+      "unit": "gr",
+      "calories": 125,
+      "calorieSource": {
+        "tr": "Hazır yemeğin 100 gramı için yaklaşık başlangıç değeri. Tarif ve hazırlama yöntemine göre değişir.",
+        "en": "Approximate starting value per 100 g of prepared food. Varies by recipe and preparation.",
+        "url": null
+      },
+      "calorieMethod": "generic_estimate"
+    },
+    {
+      "id": "mexico__guacamole",
+      "tr": "Guakamole",
+      "en": "Guacamole",
+      "localName": "Guacamole",
+      "unit": "gr",
+      "calories": 155,
+      "calorieSource": {
+        "tr": "Hazır yemeğin 100 gramı için yaklaşık başlangıç değeri. Tarif ve hazırlama yöntemine göre değişir.",
+        "en": "Approximate starting value per 100 g of prepared food. Varies by recipe and preparation.",
+        "url": null
+      },
+      "calorieMethod": "generic_estimate"
+    },
+    {
+      "id": "mexico__quesadilla",
+      "tr": "Peynirli quesadilla",
+      "en": "Cheese quesadilla",
+      "localName": "Quesadilla de queso",
+      "unit": "gr",
+      "calories": 290,
+      "calorieSource": {
+        "tr": "Hazır yemeğin 100 gramı için yaklaşık başlangıç değeri. Tarif ve hazırlama yöntemine göre değişir.",
+        "en": "Approximate starting value per 100 g of prepared food. Varies by recipe and preparation.",
+        "url": null
+      },
+      "calorieMethod": "generic_estimate"
+    },
+    {
+      "id": "mexico__arroz_rojo",
+      "tr": "Domatesli Meksika pilavı",
+      "en": "Mexican tomato rice",
+      "localName": "Arroz rojo",
+      "unit": "gr",
+      "calories": 150,
+      "calorieSource": {
+        "tr": "Hazır yemeğin 100 gramı için yaklaşık başlangıç değeri. Tarif ve hazırlama yöntemine göre değişir.",
+        "en": "Approximate starting value per 100 g of prepared food. Varies by recipe and preparation.",
+        "url": null
+      },
+      "calorieMethod": "generic_estimate"
+    },
+    {
+      "id": "mexico__sopa_de_tortilla",
+      "tr": "Tortilla çorbası",
+      "en": "Tortilla soup",
+      "localName": "Sopa de tortilla",
+      "unit": "gr",
+      "calories": 75,
+      "calorieSource": {
+        "tr": "Hazır yemeğin 100 gramı için yaklaşık başlangıç değeri. Tarif ve hazırlama yöntemine göre değişir.",
+        "en": "Approximate starting value per 100 g of prepared food. Varies by recipe and preparation.",
+        "url": null
+      },
+      "calorieMethod": "generic_estimate"
+    },
+    {
+      "id": "mexico__birria",
+      "tr": "Dana etli birria",
+      "en": "Beef birria",
+      "localName": "Birria de res",
+      "unit": "gr",
+      "calories": 145,
+      "calorieSource": {
+        "tr": "Hazır yemeğin 100 gramı için yaklaşık başlangıç değeri. Tarif ve hazırlama yöntemine göre değişir.",
+        "en": "Approximate starting value per 100 g of prepared food. Varies by recipe and preparation.",
+        "url": null
+      },
+      "calorieMethod": "generic_estimate"
+    },
+    {
+      "id": "mexico__cochinita_pibil",
+      "tr": "Yucatán usulü domuz eti",
+      "en": "Yucatán-style pulled pork",
+      "localName": "Cochinita pibil",
+      "unit": "gr",
+      "calories": 210,
+      "calorieSource": {
+        "tr": "Hazır yemeğin 100 gramı için yaklaşık başlangıç değeri. Tarif ve hazırlama yöntemine göre değişir.",
+        "en": "Approximate starting value per 100 g of prepared food. Varies by recipe and preparation.",
+        "url": null
+      },
+      "calorieMethod": "generic_estimate"
+    },
+    {
+      "id": "mexico__barbacoa",
+      "tr": "Meksika usulü ağır pişmiş kuzu",
+      "en": "Slow-cooked Mexican lamb",
+      "localName": "Barbacoa de borrego",
+      "unit": "gr",
+      "calories": 215,
+      "calorieSource": {
+        "tr": "Hazır yemeğin 100 gramı için yaklaşık başlangıç değeri. Tarif ve hazırlama yöntemine göre değişir.",
+        "en": "Approximate starting value per 100 g of prepared food. Varies by recipe and preparation.",
+        "url": null
+      },
+      "calorieMethod": "generic_estimate"
+    },
+    {
+      "id": "mexico__carnitas",
+      "tr": "Ağır pişmiş domuz eti (carnitas)",
+      "en": "Pork carnitas",
+      "localName": "Carnitas",
+      "unit": "gr",
+      "calories": 270,
+      "calorieSource": {
+        "tr": "Hazır yemeğin 100 gramı için yaklaşık başlangıç değeri. Tarif ve hazırlama yöntemine göre değişir.",
+        "en": "Approximate starting value per 100 g of prepared food. Varies by recipe and preparation.",
+        "url": null
+      },
+      "calorieMethod": "generic_estimate"
+    },
+    {
+      "id": "mexico__tinga",
+      "tr": "Domatesli chipotle soslu tavuk",
+      "en": "Chicken tinga",
+      "localName": "Tinga de pollo",
+      "unit": "gr",
+      "calories": 135,
+      "calorieSource": {
+        "tr": "Hazır yemeğin 100 gramı için yaklaşık başlangıç değeri. Tarif ve hazırlama yöntemine göre değişir.",
+        "en": "Approximate starting value per 100 g of prepared food. Varies by recipe and preparation.",
+        "url": null
+      },
+      "calorieMethod": "generic_estimate"
+    },
+    {
+      "id": "mexico__chile_relleno",
+      "tr": "Peynir dolgulu poblano biberi",
+      "en": "Cheese-stuffed poblano pepper",
+      "localName": "Chile relleno de queso",
+      "unit": "gr",
+      "calories": 185,
+      "calorieSource": {
+        "tr": "Hazır yemeğin 100 gramı için yaklaşık başlangıç değeri. Tarif ve hazırlama yöntemine göre değişir.",
+        "en": "Approximate starting value per 100 g of prepared food. Varies by recipe and preparation.",
+        "url": null
+      },
+      "calorieMethod": "generic_estimate"
+    },
+    {
+      "id": "mexico__chiles_en_nogada",
+      "tr": "Ceviz soslu dolma biber",
+      "en": "Stuffed poblano in walnut sauce",
+      "localName": "Chiles en nogada",
+      "unit": "gr",
+      "calories": 180,
+      "calorieSource": {
+        "tr": "Hazır yemeğin 100 gramı için yaklaşık başlangıç değeri. Tarif ve hazırlama yöntemine göre değişir.",
+        "en": "Approximate starting value per 100 g of prepared food. Varies by recipe and preparation.",
+        "url": null
+      },
+      "calorieMethod": "generic_estimate"
+    },
+    {
+      "id": "mexico__pescado_veracruz",
+      "tr": "Veracruz usulü balık",
+      "en": "Veracruz-style fish",
+      "localName": "Pescado a la veracruzana",
+      "unit": "gr",
+      "calories": 130,
+      "calorieSource": {
+        "tr": "Hazır yemeğin 100 gramı için yaklaşık başlangıç değeri. Tarif ve hazırlama yöntemine göre değişir.",
+        "en": "Approximate starting value per 100 g of prepared food. Varies by recipe and preparation.",
+        "url": null
+      },
+      "calorieMethod": "generic_estimate"
+    },
+    {
+      "id": "mexico__ceviche",
+      "tr": "Meksika usulü balık ceviche",
+      "en": "Mexican fish ceviche",
+      "localName": "Ceviche de pescado",
+      "unit": "gr",
+      "calories": 90,
+      "calorieSource": {
+        "tr": "Hazır yemeğin 100 gramı için yaklaşık başlangıç değeri. Tarif ve hazırlama yöntemine göre değişir.",
+        "en": "Approximate starting value per 100 g of prepared food. Varies by recipe and preparation.",
+        "url": null
+      },
+      "calorieMethod": "generic_estimate"
+    },
+    {
+      "id": "mexico__aguachile",
+      "tr": "Limonlu acı karides",
+      "en": "Shrimp aguachile",
+      "localName": "Aguachile de camarón",
+      "unit": "gr",
+      "calories": 90,
+      "calorieSource": {
+        "tr": "Hazır yemeğin 100 gramı için yaklaşık başlangıç değeri. Tarif ve hazırlama yöntemine göre değişir.",
+        "en": "Approximate starting value per 100 g of prepared food. Varies by recipe and preparation.",
+        "url": null
+      },
+      "calorieMethod": "generic_estimate"
+    },
+    {
+      "id": "mexico__caldo_tlalpeno",
+      "tr": "Tlalpeño tavuk çorbası",
+      "en": "Tlalpeño chicken soup",
+      "localName": "Caldo tlalpeño",
+      "unit": "gr",
+      "calories": 60,
+      "calorieSource": {
+        "tr": "Hazır yemeğin 100 gramı için yaklaşık başlangıç değeri. Tarif ve hazırlama yöntemine göre değişir.",
+        "en": "Approximate starting value per 100 g of prepared food. Varies by recipe and preparation.",
+        "url": null
+      },
+      "calorieMethod": "generic_estimate"
+    },
+    {
+      "id": "mexico__sopa_fideo",
+      "tr": "Domatesli tel şehriye çorbası",
+      "en": "Mexican tomato noodle soup",
+      "localName": "Sopa de fideo",
+      "unit": "gr",
+      "calories": 60,
+      "calorieSource": {
+        "tr": "Hazır yemeğin 100 gramı için yaklaşık başlangıç değeri. Tarif ve hazırlama yöntemine göre değişir.",
+        "en": "Approximate starting value per 100 g of prepared food. Varies by recipe and preparation.",
+        "url": null
+      },
+      "calorieMethod": "generic_estimate"
+    },
+    {
+      "id": "mexico__calabacitas",
+      "tr": "Mısırla sotelenmiş kabak",
+      "en": "Mexican zucchini and corn",
+      "localName": "Calabacitas con elote",
+      "unit": "gr",
+      "calories": 75,
+      "calorieSource": {
+        "tr": "Hazır yemeğin 100 gramı için yaklaşık başlangıç değeri. Tarif ve hazırlama yöntemine göre değişir.",
+        "en": "Approximate starting value per 100 g of prepared food. Varies by recipe and preparation.",
+        "url": null
+      },
+      "calorieMethod": "generic_estimate"
+    },
+    {
+      "id": "mexico__nopales",
+      "tr": "Nopal kaktüsü salatası",
+      "en": "Cactus paddle salad",
+      "localName": "Ensalada de nopales",
+      "unit": "gr",
+      "calories": 50,
+      "calorieSource": {
+        "tr": "Hazır yemeğin 100 gramı için yaklaşık başlangıç değeri. Tarif ve hazırlama yöntemine göre değişir.",
+        "en": "Approximate starting value per 100 g of prepared food. Varies by recipe and preparation.",
+        "url": null
+      },
+      "calorieMethod": "generic_estimate"
+    },
+    {
+      "id": "mexico__esquites",
+      "tr": "Bardakta baharatlı mısır",
+      "en": "Mexican street corn in a cup",
+      "localName": "Esquites",
+      "unit": "gr",
+      "calories": 135,
+      "calorieSource": {
+        "tr": "Hazır yemeğin 100 gramı için yaklaşık başlangıç değeri. Tarif ve hazırlama yöntemine göre değişir.",
+        "en": "Approximate starting value per 100 g of prepared food. Varies by recipe and preparation.",
+        "url": null
+      },
+      "calorieMethod": "generic_estimate"
+    },
+    {
+      "id": "mexico__frijoles_refritos",
+      "tr": "Ezilmiş kavrulmuş fasulye",
+      "en": "Refried beans",
+      "localName": "Frijoles refritos",
+      "unit": "gr",
+      "calories": 120,
+      "calorieSource": {
+        "tr": "Hazır yemeğin 100 gramı için yaklaşık başlangıç değeri. Tarif ve hazırlama yöntemine göre değişir.",
+        "en": "Approximate starting value per 100 g of prepared food. Varies by recipe and preparation.",
+        "url": null
+      },
+      "calorieMethod": "generic_estimate"
+    },
+    {
+      "id": "mexico__molletes",
+      "tr": "Fasulye ve peynirli açık sandviç",
+      "en": "Bean and cheese molletes",
+      "localName": "Molletes",
+      "unit": "gr",
+      "calories": 235,
+      "calorieSource": {
+        "tr": "Hazır yemeğin 100 gramı için yaklaşık başlangıç değeri. Tarif ve hazırlama yöntemine göre değişir.",
+        "en": "Approximate starting value per 100 g of prepared food. Varies by recipe and preparation.",
+        "url": null
+      },
+      "calorieMethod": "generic_estimate"
+    },
+    {
+      "id": "mexico__huevos_rancheros",
+      "tr": "Tortillalı ranchero yumurtası",
+      "en": "Huevos rancheros",
+      "localName": "Huevos rancheros",
+      "unit": "gr",
+      "calories": 150,
+      "calorieSource": {
+        "tr": "Hazır yemeğin 100 gramı için yaklaşık başlangıç değeri. Tarif ve hazırlama yöntemine göre değişir.",
+        "en": "Approximate starting value per 100 g of prepared food. Varies by recipe and preparation.",
+        "url": null
+      },
+      "calorieMethod": "generic_estimate"
+    },
+    {
+      "id": "mexico__huevos_mexicana",
+      "tr": "Domatesli biberli yumurta",
+      "en": "Mexican-style scrambled eggs",
+      "localName": "Huevos a la mexicana",
+      "unit": "gr",
+      "calories": 145,
+      "calorieSource": {
+        "tr": "Hazır yemeğin 100 gramı için yaklaşık başlangıç değeri. Tarif ve hazırlama yöntemine göre değişir.",
+        "en": "Approximate starting value per 100 g of prepared food. Varies by recipe and preparation.",
+        "url": null
+      },
+      "calorieMethod": "generic_estimate"
+    },
+    {
+      "id": "mexico__tlacoyo",
+      "tr": "Fasulye dolgulu mısır hamuru",
+      "en": "Bean-stuffed tlacoyo",
+      "localName": "Tlacoyo de frijol",
+      "unit": "gr",
+      "calories": 190,
+      "calorieSource": {
+        "tr": "Hazır yemeğin 100 gramı için yaklaşık başlangıç değeri. Tarif ve hazırlama yöntemine göre değişir.",
+        "en": "Approximate starting value per 100 g of prepared food. Varies by recipe and preparation.",
+        "url": null
+      },
+      "calorieMethod": "generic_estimate"
+    },
+    {
+      "id": "mexico__sope",
+      "tr": "Fasulyeli Meksika sopes’i",
+      "en": "Bean sope",
+      "localName": "Sope de frijol",
+      "unit": "gr",
+      "calories": 210,
+      "calorieSource": {
+        "tr": "Hazır yemeğin 100 gramı için yaklaşık başlangıç değeri. Tarif ve hazırlama yöntemine göre değişir.",
+        "en": "Approximate starting value per 100 g of prepared food. Varies by recipe and preparation.",
+        "url": null
+      },
+      "calorieMethod": "generic_estimate"
+    },
+    {
+      "id": "mexico__tostada_tinga",
+      "tr": "Tavuk tingalı tostada",
+      "en": "Chicken tinga tostada",
+      "localName": "Tostada de tinga",
+      "unit": "gr",
+      "calories": 180,
+      "calorieSource": {
+        "tr": "Hazır yemeğin 100 gramı için yaklaşık başlangıç değeri. Tarif ve hazırlama yöntemine göre değişir.",
+        "en": "Approximate starting value per 100 g of prepared food. Varies by recipe and preparation.",
+        "url": null
+      },
+      "calorieMethod": "generic_estimate"
+    },
+    {
+      "id": "mexico__pambazo",
+      "tr": "Patates ve chorizolu pambazo",
+      "en": "Potato and chorizo pambazo",
+      "localName": "Pambazo de papa con chorizo",
+      "unit": "gr",
+      "calories": 235,
+      "calorieSource": {
+        "tr": "Hazır yemeğin 100 gramı için yaklaşık başlangıç değeri. Tarif ve hazırlama yöntemine göre değişir.",
+        "en": "Approximate starting value per 100 g of prepared food. Varies by recipe and preparation.",
+        "url": null
+      },
+      "calorieMethod": "generic_estimate"
+    },
+    {
+      "id": "mexico__torta_ahogada",
+      "tr": "Soslu domuz etli sandviç",
+      "en": "Pork torta ahogada",
+      "localName": "Torta ahogada",
+      "unit": "gr",
+      "calories": 210,
+      "calorieSource": {
+        "tr": "Hazır yemeğin 100 gramı için yaklaşık başlangıç değeri. Tarif ve hazırlama yöntemine göre değişir.",
+        "en": "Approximate starting value per 100 g of prepared food. Varies by recipe and preparation.",
+        "url": null
+      },
+      "calorieMethod": "generic_estimate"
+    },
+    {
+      "id": "mexico__sikil_pak",
+      "tr": "Kabak çekirdekli Yucatán ezmesi",
+      "en": "Yucatán pumpkin seed dip",
+      "localName": "Sikil pak",
+      "unit": "gr",
+      "calories": 295,
+      "calorieSource": {
+        "tr": "Hazır yemeğin 100 gramı için yaklaşık başlangıç değeri. Tarif ve hazırlama yöntemine göre değişir.",
+        "en": "Approximate starting value per 100 g of prepared food. Varies by recipe and preparation.",
+        "url": null
+      },
+      "calorieMethod": "generic_estimate"
+    },
+    {
+      "id": "mexico__arroz_con_leche",
+      "tr": "Meksika usulü sütlaç",
+      "en": "Mexican rice pudding",
+      "localName": "Arroz con leche",
+      "unit": "gr",
+      "calories": 145,
+      "calorieSource": {
+        "tr": "Hazır yemeğin 100 gramı için yaklaşık başlangıç değeri. Tarif ve hazırlama yöntemine göre değişir.",
+        "en": "Approximate starting value per 100 g of prepared food. Varies by recipe and preparation.",
+        "url": null
+      },
+      "calorieMethod": "generic_estimate"
+    },
+    {
+      "id": "mexico__flan",
+      "tr": "Meksika usulü karamelli flan",
+      "en": "Mexican caramel flan",
+      "localName": "Flan de caramelo",
+      "unit": "gr",
+      "calories": 175,
+      "calorieSource": {
+        "tr": "Hazır yemeğin 100 gramı için yaklaşık başlangıç değeri. Tarif ve hazırlama yöntemine göre değişir.",
+        "en": "Approximate starting value per 100 g of prepared food. Varies by recipe and preparation.",
+        "url": null
+      },
+      "calorieMethod": "generic_estimate"
+    },
+    {
+      "id": "mexico__capirotada",
+      "tr": "Meksika usulü ekmek tatlısı",
+      "en": "Mexican bread pudding",
+      "localName": "Capirotada",
+      "unit": "gr",
+      "calories": 265,
+      "calorieSource": {
+        "tr": "Hazır yemeğin 100 gramı için yaklaşık başlangıç değeri. Tarif ve hazırlama yöntemine göre değişir.",
+        "en": "Approximate starting value per 100 g of prepared food. Varies by recipe and preparation.",
+        "url": null
+      },
+      "calorieMethod": "generic_estimate"
+    }
+  ]
+}

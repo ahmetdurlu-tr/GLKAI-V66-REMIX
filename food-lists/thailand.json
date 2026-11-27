@@ -1,0 +1,566 @@
+{
+  "version": 7,
+  "id": "thailand",
+  "items": [
+    {
+      "id": "thailand__pad_thai_shrimp",
+      "tr": "Karidesli Pad Thai",
+      "en": "Shrimp pad Thai",
+      "localName": "ผัดไทยกุ้ง",
+      "unit": "gr",
+      "calories": 165,
+      "calorieSource": {
+        "tr": "Hazır yemeğin 100 gramı için yaklaşık başlangıç değeri. Tarif ve hazırlama yöntemine göre değişir.",
+        "en": "Approximate starting value per 100 g of prepared food. Varies by recipe and preparation.",
+        "url": null
+      },
+      "calorieMethod": "generic_estimate"
+    },
+    {
+      "id": "thailand__tom_yum_goong",
+      "tr": "Karidesli Tom Yum çorbası",
+      "en": "Tom yum shrimp soup",
+      "localName": "ต้มยำกุ้ง",
+      "unit": "gr",
+      "calories": 50,
+      "calorieSource": {
+        "tr": "Hazır yemeğin 100 gramı için yaklaşık başlangıç değeri. Tarif ve hazırlama yöntemine göre değişir.",
+        "en": "Approximate starting value per 100 g of prepared food. Varies by recipe and preparation.",
+        "url": null
+      },
+      "calorieMethod": "generic_estimate"
+    },
+    {
+      "id": "thailand__som_tam",
+      "tr": "Yeşil papaya salatası",
+      "en": "Green papaya salad",
+      "localName": "ส้มตำ",
+      "unit": "gr",
+      "calories": 70,
+      "calorieSource": {
+        "tr": "Hazır yemeğin 100 gramı için yaklaşık başlangıç değeri. Tarif ve hazırlama yöntemine göre değişir.",
+        "en": "Approximate starting value per 100 g of prepared food. Varies by recipe and preparation.",
+        "url": null
+      },
+      "calorieMethod": "generic_estimate"
+    },
+    {
+      "id": "thailand__green_curry_chicken",
+      "tr": "Tavuklu yeşil köri",
+      "en": "Green chicken curry",
+      "localName": "แกงเขียวหวานไก่",
+      "unit": "gr",
+      "calories": 125,
+      "calorieSource": {
+        "tr": "Hazır yemeğin 100 gramı için yaklaşık başlangıç değeri. Tarif ve hazırlama yöntemine göre değişir.",
+        "en": "Approximate starting value per 100 g of prepared food. Varies by recipe and preparation.",
+        "url": null
+      },
+      "calorieMethod": "generic_estimate"
+    },
+    {
+      "id": "thailand__pad_krapow_chicken",
+      "tr": "Tay fesleğenli tavuk",
+      "en": "Thai basil chicken stir-fry",
+      "localName": "ผัดกะเพราไก่",
+      "unit": "gr",
+      "calories": 165,
+      "calorieSource": {
+        "tr": "Hazır yemeğin 100 gramı için yaklaşık başlangıç değeri. Tarif ve hazırlama yöntemine göre değişir.",
+        "en": "Approximate starting value per 100 g of prepared food. Varies by recipe and preparation.",
+        "url": null
+      },
+      "calorieMethod": "generic_estimate"
+    },
+    {
+      "id": "thailand__khao_pad",
+      "tr": "Tay usulü kızarmış pilav",
+      "en": "Thai fried rice",
+      "localName": "ข้าวผัด",
+      "unit": "gr",
+      "calories": 165,
+      "calorieSource": {
+        "tr": "Hazır yemeğin 100 gramı için yaklaşık başlangıç değeri. Tarif ve hazırlama yöntemine göre değişir.",
+        "en": "Approximate starting value per 100 g of prepared food. Varies by recipe and preparation.",
+        "url": null
+      },
+      "calorieMethod": "generic_estimate"
+    },
+    {
+      "id": "thailand__tom_kha_gai",
+      "tr": "Hindistancevizi sütlü tavuk çorbası",
+      "en": "Coconut chicken soup",
+      "localName": "ต้มข่าไก่",
+      "unit": "gr",
+      "calories": 85,
+      "calorieSource": {
+        "tr": "Hazır yemeğin 100 gramı için yaklaşık başlangıç değeri. Tarif ve hazırlama yöntemine göre değişir.",
+        "en": "Approximate starting value per 100 g of prepared food. Varies by recipe and preparation.",
+        "url": null
+      },
+      "calorieMethod": "generic_estimate"
+    },
+    {
+      "id": "thailand__massaman_beef",
+      "tr": "Dana etli Massaman köri",
+      "en": "Beef massaman curry",
+      "localName": "แกงมัสมั่นเนื้อ",
+      "unit": "gr",
+      "calories": 155,
+      "calorieSource": {
+        "tr": "Hazır yemeğin 100 gramı için yaklaşık başlangıç değeri. Tarif ve hazırlama yöntemine göre değişir.",
+        "en": "Approximate starting value per 100 g of prepared food. Varies by recipe and preparation.",
+        "url": null
+      },
+      "calorieMethod": "generic_estimate"
+    },
+    {
+      "id": "thailand__larb_gai",
+      "tr": "Baharatlı tavuk salatası (larb)",
+      "en": "Spicy minced chicken salad",
+      "localName": "ลาบไก่",
+      "unit": "gr",
+      "calories": 135,
+      "calorieSource": {
+        "tr": "Hazır yemeğin 100 gramı için yaklaşık başlangıç değeri. Tarif ve hazırlama yöntemine göre değişir.",
+        "en": "Approximate starting value per 100 g of prepared food. Varies by recipe and preparation.",
+        "url": null
+      },
+      "calorieMethod": "generic_estimate"
+    },
+    {
+      "id": "thailand__mango_sticky_rice",
+      "tr": "Mangolu yapışkan pirinç tatlısı",
+      "en": "Mango sticky rice",
+      "localName": "ข้าวเหนียวมะม่วง",
+      "unit": "gr",
+      "calories": 175,
+      "calorieSource": {
+        "tr": "Hazır yemeğin 100 gramı için yaklaşık başlangıç değeri. Tarif ve hazırlama yöntemine göre değişir.",
+        "en": "Approximate starting value per 100 g of prepared food. Varies by recipe and preparation.",
+        "url": null
+      },
+      "calorieMethod": "generic_estimate"
+    },
+    {
+      "id": "thailand__pad_see_ew",
+      "tr": "Soya soslu geniş pirinç eriştesi",
+      "en": "Stir-fried wide rice noodles",
+      "localName": "ผัดซีอิ๊ว",
+      "unit": "gr",
+      "calories": 155,
+      "calorieSource": {
+        "tr": "Hazır yemeğin 100 gramı için yaklaşık başlangıç değeri. Tarif ve hazırlama yöntemine göre değişir.",
+        "en": "Approximate starting value per 100 g of prepared food. Varies by recipe and preparation.",
+        "url": null
+      },
+      "calorieMethod": "generic_estimate"
+    },
+    {
+      "id": "thailand__jasmine_rice",
+      "tr": "Pişmiş yasemin pirinci",
+      "en": "Cooked jasmine rice",
+      "localName": "ข้าวหอมมะลิหุงสุก",
+      "unit": "gr",
+      "calories": 130,
+      "calorieSource": {
+        "tr": "Hazır yemeğin 100 gramı için yaklaşık başlangıç değeri. Tarif ve hazırlama yöntemine göre değişir.",
+        "en": "Approximate starting value per 100 g of prepared food. Varies by recipe and preparation.",
+        "url": null
+      },
+      "calorieMethod": "generic_estimate"
+    },
+    {
+      "id": "thailand__khao_soi",
+      "tr": "Tavuklu körili erişte çorbası (Khao Soi)",
+      "en": "Northern Thai chicken curry noodles",
+      "localName": "ข้าวซอยไก่",
+      "unit": "gr",
+      "calories": 135,
+      "calorieSource": {
+        "tr": "Hazır yemeğin 100 gramı için yaklaşık başlangıç değeri. Tarif ve hazırlama yöntemine göre değişir.",
+        "en": "Approximate starting value per 100 g of prepared food. Varies by recipe and preparation.",
+        "url": null
+      },
+      "calorieMethod": "generic_estimate"
+    },
+    {
+      "id": "thailand__panang_beef",
+      "tr": "Dana etli Panang köri",
+      "en": "Beef panang curry",
+      "localName": "พะแนงเนื้อ",
+      "unit": "gr",
+      "calories": 160,
+      "calorieSource": {
+        "tr": "Hazır yemeğin 100 gramı için yaklaşık başlangıç değeri. Tarif ve hazırlama yöntemine göre değişir.",
+        "en": "Approximate starting value per 100 g of prepared food. Varies by recipe and preparation.",
+        "url": null
+      },
+      "calorieMethod": "generic_estimate"
+    },
+    {
+      "id": "thailand__red_curry_chicken",
+      "tr": "Tavuklu kırmızı köri",
+      "en": "Thai red chicken curry",
+      "localName": "แกงเผ็ดไก่",
+      "unit": "gr",
+      "calories": 130,
+      "calorieSource": {
+        "tr": "Hazır yemeğin 100 gramı için yaklaşık başlangıç değeri. Tarif ve hazırlama yöntemine göre değişir.",
+        "en": "Approximate starting value per 100 g of prepared food. Varies by recipe and preparation.",
+        "url": null
+      },
+      "calorieMethod": "generic_estimate"
+    },
+    {
+      "id": "thailand__yellow_curry_chicken",
+      "tr": "Tavuklu sarı köri",
+      "en": "Thai yellow chicken curry",
+      "localName": "แกงกะหรี่ไก่",
+      "unit": "gr",
+      "calories": 120,
+      "calorieSource": {
+        "tr": "Hazır yemeğin 100 gramı için yaklaşık başlangıç değeri. Tarif ve hazırlama yöntemine göre değişir.",
+        "en": "Approximate starting value per 100 g of prepared food. Varies by recipe and preparation.",
+        "url": null
+      },
+      "calorieMethod": "generic_estimate"
+    },
+    {
+      "id": "thailand__gaeng_som",
+      "tr": "Balıklı ekşi köri",
+      "en": "Sour fish curry",
+      "localName": "แกงส้มปลา",
+      "unit": "gr",
+      "calories": 65,
+      "calorieSource": {
+        "tr": "Hazır yemeğin 100 gramı için yaklaşık başlangıç değeri. Tarif ve hazırlama yöntemine göre değişir.",
+        "en": "Approximate starting value per 100 g of prepared food. Varies by recipe and preparation.",
+        "url": null
+      },
+      "calorieMethod": "generic_estimate"
+    },
+    {
+      "id": "thailand__gaeng_pa",
+      "tr": "Tavuklu orman körisi",
+      "en": "Chicken jungle curry",
+      "localName": "แกงป่าไก่",
+      "unit": "gr",
+      "calories": 75,
+      "calorieSource": {
+        "tr": "Hazır yemeğin 100 gramı için yaklaşık başlangıç değeri. Tarif ve hazırlama yöntemine göre değişir.",
+        "en": "Approximate starting value per 100 g of prepared food. Varies by recipe and preparation.",
+        "url": null
+      },
+      "calorieMethod": "generic_estimate"
+    },
+    {
+      "id": "thailand__chu_chee_fish",
+      "tr": "Chu Chee körili balık",
+      "en": "Fish in chu chee curry",
+      "localName": "ฉู่ฉี่ปลา",
+      "unit": "gr",
+      "calories": 150,
+      "calorieSource": {
+        "tr": "Hazır yemeğin 100 gramı için yaklaşık başlangıç değeri. Tarif ve hazırlama yöntemine göre değişir.",
+        "en": "Approximate starting value per 100 g of prepared food. Varies by recipe and preparation.",
+        "url": null
+      },
+      "calorieMethod": "generic_estimate"
+    },
+    {
+      "id": "thailand__hor_mok",
+      "tr": "Buharda Tay balıklı köri",
+      "en": "Steamed Thai fish curry custard",
+      "localName": "ห่อหมกปลา",
+      "unit": "gr",
+      "calories": 135,
+      "calorieSource": {
+        "tr": "Hazır yemeğin 100 gramı için yaklaşık başlangıç değeri. Tarif ve hazırlama yöntemine göre değişir.",
+        "en": "Approximate starting value per 100 g of prepared food. Varies by recipe and preparation.",
+        "url": null
+      },
+      "calorieMethod": "generic_estimate"
+    },
+    {
+      "id": "thailand__tod_man_pla",
+      "tr": "Baharatlı Tay balık köftesi",
+      "en": "Thai fish cakes",
+      "localName": "ทอดมันปลา",
+      "unit": "gr",
+      "calories": 190,
+      "calorieSource": {
+        "tr": "Hazır yemeğin 100 gramı için yaklaşık başlangıç değeri. Tarif ve hazırlama yöntemine göre değişir.",
+        "en": "Approximate starting value per 100 g of prepared food. Varies by recipe and preparation.",
+        "url": null
+      },
+      "calorieMethod": "generic_estimate"
+    },
+    {
+      "id": "thailand__gai_yang",
+      "tr": "Isan usulü ızgara tavuk",
+      "en": "Isan grilled chicken",
+      "localName": "ไก่ย่าง",
+      "unit": "gr",
+      "calories": 190,
+      "calorieSource": {
+        "tr": "Hazır yemeğin 100 gramı için yaklaşık başlangıç değeri. Tarif ve hazırlama yöntemine göre değişir.",
+        "en": "Approximate starting value per 100 g of prepared food. Varies by recipe and preparation.",
+        "url": null
+      },
+      "calorieMethod": "generic_estimate"
+    },
+    {
+      "id": "thailand__moo_ping",
+      "tr": "Izgara domuz şiş",
+      "en": "Thai grilled pork skewers",
+      "localName": "หมูปิ้ง",
+      "unit": "gr",
+      "calories": 245,
+      "calorieSource": {
+        "tr": "Hazır yemeğin 100 gramı için yaklaşık başlangıç değeri. Tarif ve hazırlama yöntemine göre değişir.",
+        "en": "Approximate starting value per 100 g of prepared food. Varies by recipe and preparation.",
+        "url": null
+      },
+      "calorieMethod": "generic_estimate"
+    },
+    {
+      "id": "thailand__chicken_satay",
+      "tr": "Tay usulü tavuk satay",
+      "en": "Thai chicken satay",
+      "localName": "สะเต๊ะไก่",
+      "unit": "gr",
+      "calories": 185,
+      "calorieSource": {
+        "tr": "Hazır yemeğin 100 gramı için yaklaşık başlangıç değeri. Tarif ve hazırlama yöntemine göre değişir.",
+        "en": "Approximate starting value per 100 g of prepared food. Varies by recipe and preparation.",
+        "url": null
+      },
+      "calorieMethod": "generic_estimate"
+    },
+    {
+      "id": "thailand__khao_man_gai",
+      "tr": "Tavuklu aromalı pirinç",
+      "en": "Thai chicken rice",
+      "localName": "ข้าวมันไก่",
+      "unit": "gr",
+      "calories": 170,
+      "calorieSource": {
+        "tr": "Hazır yemeğin 100 gramı için yaklaşık başlangıç değeri. Tarif ve hazırlama yöntemine göre değişir.",
+        "en": "Approximate starting value per 100 g of prepared food. Varies by recipe and preparation.",
+        "url": null
+      },
+      "calorieMethod": "generic_estimate"
+    },
+    {
+      "id": "thailand__khao_kha_moo",
+      "tr": "Domuz incikli pilav",
+      "en": "Braised pork leg with rice",
+      "localName": "ข้าวขาหมู",
+      "unit": "gr",
+      "calories": 175,
+      "calorieSource": {
+        "tr": "Hazır yemeğin 100 gramı için yaklaşık başlangıç değeri. Tarif ve hazırlama yöntemine göre değişir.",
+        "en": "Approximate starting value per 100 g of prepared food. Varies by recipe and preparation.",
+        "url": null
+      },
+      "calorieMethod": "generic_estimate"
+    },
+    {
+      "id": "thailand__jok_moo",
+      "tr": "Domuz etli pirinç lapası",
+      "en": "Pork rice porridge",
+      "localName": "โจ๊กหมู",
+      "unit": "gr",
+      "calories": 70,
+      "calorieSource": {
+        "tr": "Hazır yemeğin 100 gramı için yaklaşık başlangıç değeri. Tarif ve hazırlama yöntemine göre değişir.",
+        "en": "Approximate starting value per 100 g of prepared food. Varies by recipe and preparation.",
+        "url": null
+      },
+      "calorieMethod": "generic_estimate"
+    },
+    {
+      "id": "thailand__khao_tom_pla",
+      "tr": "Balıklı pirinç çorbası",
+      "en": "Thai fish rice soup",
+      "localName": "ข้าวต้มปลา",
+      "unit": "gr",
+      "calories": 65,
+      "calorieSource": {
+        "tr": "Hazır yemeğin 100 gramı için yaklaşık başlangıç değeri. Tarif ve hazırlama yöntemine göre değişir.",
+        "en": "Approximate starting value per 100 g of prepared food. Varies by recipe and preparation.",
+        "url": null
+      },
+      "calorieMethod": "generic_estimate"
+    },
+    {
+      "id": "thailand__rad_na",
+      "tr": "Soslu geniş erişte",
+      "en": "Wide rice noodles in gravy",
+      "localName": "ราดหน้า",
+      "unit": "gr",
+      "calories": 120,
+      "calorieSource": {
+        "tr": "Hazır yemeğin 100 gramı için yaklaşık başlangıç değeri. Tarif ve hazırlama yöntemine göre değişir.",
+        "en": "Approximate starting value per 100 g of prepared food. Varies by recipe and preparation.",
+        "url": null
+      },
+      "calorieMethod": "generic_estimate"
+    },
+    {
+      "id": "thailand__pad_kee_mao",
+      "tr": "Acılı Tay eriştesi",
+      "en": "Thai drunken noodles",
+      "localName": "ผัดขี้เมา",
+      "unit": "gr",
+      "calories": 155,
+      "calorieSource": {
+        "tr": "Hazır yemeğin 100 gramı için yaklaşık başlangıç değeri. Tarif ve hazırlama yöntemine göre değişir.",
+        "en": "Approximate starting value per 100 g of prepared food. Varies by recipe and preparation.",
+        "url": null
+      },
+      "calorieMethod": "generic_estimate"
+    },
+    {
+      "id": "thailand__pad_woon_sen",
+      "tr": "Sotelenmiş cam eriştesi",
+      "en": "Thai stir-fried glass noodles",
+      "localName": "ผัดวุ้นเส้น",
+      "unit": "gr",
+      "calories": 130,
+      "calorieSource": {
+        "tr": "Hazır yemeğin 100 gramı için yaklaşık başlangıç değeri. Tarif ve hazırlama yöntemine göre değişir.",
+        "en": "Approximate starting value per 100 g of prepared food. Varies by recipe and preparation.",
+        "url": null
+      },
+      "calorieMethod": "generic_estimate"
+    },
+    {
+      "id": "thailand__yum_woon_sen",
+      "tr": "Cam eriştesi salatası",
+      "en": "Thai glass noodle salad",
+      "localName": "ยำวุ้นเส้น",
+      "unit": "gr",
+      "calories": 95,
+      "calorieSource": {
+        "tr": "Hazır yemeğin 100 gramı için yaklaşık başlangıç değeri. Tarif ve hazırlama yöntemine göre değişir.",
+        "en": "Approximate starting value per 100 g of prepared food. Varies by recipe and preparation.",
+        "url": null
+      },
+      "calorieMethod": "generic_estimate"
+    },
+    {
+      "id": "thailand__nam_tok_neua",
+      "tr": "Isan usulü dana eti salatası",
+      "en": "Isan grilled beef salad",
+      "localName": "น้ำตกเนื้อ",
+      "unit": "gr",
+      "calories": 145,
+      "calorieSource": {
+        "tr": "Hazır yemeğin 100 gramı için yaklaşık başlangıç değeri. Tarif ve hazırlama yöntemine göre değişir.",
+        "en": "Approximate starting value per 100 g of prepared food. Varies by recipe and preparation.",
+        "url": null
+      },
+      "calorieMethod": "generic_estimate"
+    },
+    {
+      "id": "thailand__yam_neua",
+      "tr": "Limonlu Tay dana eti salatası",
+      "en": "Thai lime beef salad",
+      "localName": "ยำเนื้อ",
+      "unit": "gr",
+      "calories": 125,
+      "calorieSource": {
+        "tr": "Hazır yemeğin 100 gramı için yaklaşık başlangıç değeri. Tarif ve hazırlama yöntemine göre değişir.",
+        "en": "Approximate starting value per 100 g of prepared food. Varies by recipe and preparation.",
+        "url": null
+      },
+      "calorieMethod": "generic_estimate"
+    },
+    {
+      "id": "thailand__pad_pak_bung",
+      "tr": "Sotelenmiş su ıspanağı",
+      "en": "Stir-fried water spinach",
+      "localName": "ผัดผักบุ้ง",
+      "unit": "gr",
+      "calories": 80,
+      "calorieSource": {
+        "tr": "Hazır yemeğin 100 gramı için yaklaşık başlangıç değeri. Tarif ve hazırlama yöntemine göre değişir.",
+        "en": "Approximate starting value per 100 g of prepared food. Varies by recipe and preparation.",
+        "url": null
+      },
+      "calorieMethod": "generic_estimate"
+    },
+    {
+      "id": "thailand__kai_jeow",
+      "tr": "Tay usulü omlet",
+      "en": "Thai omelette",
+      "localName": "ไข่เจียว",
+      "unit": "gr",
+      "calories": 220,
+      "calorieSource": {
+        "tr": "Hazır yemeğin 100 gramı için yaklaşık başlangıç değeri. Tarif ve hazırlama yöntemine göre değişir.",
+        "en": "Approximate starting value per 100 g of prepared food. Varies by recipe and preparation.",
+        "url": null
+      },
+      "calorieMethod": "generic_estimate"
+    },
+    {
+      "id": "thailand__sai_ua",
+      "tr": "Kuzey Tay baharatlı domuz sosisi",
+      "en": "Northern Thai pork sausage",
+      "localName": "ไส้อั่ว",
+      "unit": "gr",
+      "calories": 300,
+      "calorieSource": {
+        "tr": "Hazır yemeğin 100 gramı için yaklaşık başlangıç değeri. Tarif ve hazırlama yöntemine göre değişir.",
+        "en": "Approximate starting value per 100 g of prepared food. Varies by recipe and preparation.",
+        "url": null
+      },
+      "calorieMethod": "generic_estimate"
+    },
+    {
+      "id": "thailand__khanom_krok",
+      "tr": "Hindistancevizli küçük pankek",
+      "en": "Thai coconut pancakes",
+      "localName": "ขนมครก",
+      "unit": "gr",
+      "calories": 215,
+      "calorieSource": {
+        "tr": "Hazır yemeğin 100 gramı için yaklaşık başlangıç değeri. Tarif ve hazırlama yöntemine göre değişir.",
+        "en": "Approximate starting value per 100 g of prepared food. Varies by recipe and preparation.",
+        "url": null
+      },
+      "calorieMethod": "generic_estimate"
+    },
+    {
+      "id": "thailand__tub_tim_grob",
+      "tr": "Hindistancevizi sütlü kırmızı kestane tatlısı",
+      "en": "Red rubies in coconut milk",
+      "localName": "ทับทิมกรอบ",
+      "unit": "gr",
+      "calories": 135,
+      "calorieSource": {
+        "tr": "Hazır yemeğin 100 gramı için yaklaşık başlangıç değeri. Tarif ve hazırlama yöntemine göre değişir.",
+        "en": "Approximate starting value per 100 g of prepared food. Varies by recipe and preparation.",
+        "url": null
+      },
+      "calorieMethod": "generic_estimate"
+    },
+    {
+      "id": "thailand__kluai_buat_chi",
+      "tr": "Hindistancevizi sütünde muz",
+      "en": "Bananas in coconut milk",
+      "localName": "กล้วยบวชชี",
+      "unit": "gr",
+      "calories": 125,
+      "calorieSource": {
+        "tr": "Hazır yemeğin 100 gramı için yaklaşık başlangıç değeri. Tarif ve hazırlama yöntemine göre değişir.",
+        "en": "Approximate starting value per 100 g of prepared food. Varies by recipe and preparation.",
+        "url": null
+      },
+      "calorieMethod": "generic_estimate"
+    }
+  ]
+}

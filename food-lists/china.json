@@ -1,0 +1,566 @@
+{
+  "version": 7,
+  "id": "china",
+  "items": [
+    {
+      "id": "china__mapo_tofu",
+      "tr": "Mapo tofu",
+      "en": "Mapo tofu",
+      "localName": "麻婆豆腐",
+      "unit": "gr",
+      "calories": 125,
+      "calorieSource": {
+        "tr": "Hazır yemeğin 100 gramı için yaklaşık başlangıç değeri. Tarif ve hazırlama yöntemine göre değişir.",
+        "en": "Approximate starting value per 100 g of prepared food. Varies by recipe and preparation.",
+        "url": null
+      },
+      "calorieMethod": "generic_estimate"
+    },
+    {
+      "id": "china__gongbao_chicken",
+      "tr": "Kung Pao tavuk",
+      "en": "Kung Pao chicken",
+      "localName": "宫保鸡丁",
+      "unit": "gr",
+      "calories": 165,
+      "calorieSource": {
+        "tr": "Hazır yemeğin 100 gramı için yaklaşık başlangıç değeri. Tarif ve hazırlama yöntemine göre değişir.",
+        "en": "Approximate starting value per 100 g of prepared food. Varies by recipe and preparation.",
+        "url": null
+      },
+      "calorieMethod": "generic_estimate"
+    },
+    {
+      "id": "china__tomato_egg",
+      "tr": "Domatesli yumurta",
+      "en": "Tomato and egg stir-fry",
+      "localName": "番茄炒蛋",
+      "unit": "gr",
+      "calories": 120,
+      "calorieSource": {
+        "tr": "Hazır yemeğin 100 gramı için yaklaşık başlangıç değeri. Tarif ve hazırlama yöntemine göre değişir.",
+        "en": "Approximate starting value per 100 g of prepared food. Varies by recipe and preparation.",
+        "url": null
+      },
+      "calorieMethod": "generic_estimate"
+    },
+    {
+      "id": "china__steamed_jiaozi",
+      "tr": "Buharda pişmiş etli jiaozi",
+      "en": "Steamed meat dumplings",
+      "localName": "蒸饺",
+      "unit": "gr",
+      "calories": 180,
+      "calorieSource": {
+        "tr": "Hazır yemeğin 100 gramı için yaklaşık başlangıç değeri. Tarif ve hazırlama yöntemine göre değişir.",
+        "en": "Approximate starting value per 100 g of prepared food. Varies by recipe and preparation.",
+        "url": null
+      },
+      "calorieMethod": "generic_estimate"
+    },
+    {
+      "id": "china__egg_fried_rice",
+      "tr": "Yumurtalı kızarmış pilav",
+      "en": "Egg fried rice",
+      "localName": "蛋炒饭",
+      "unit": "gr",
+      "calories": 170,
+      "calorieSource": {
+        "tr": "Hazır yemeğin 100 gramı için yaklaşık başlangıç değeri. Tarif ve hazırlama yöntemine göre değişir.",
+        "en": "Approximate starting value per 100 g of prepared food. Varies by recipe and preparation.",
+        "url": null
+      },
+      "calorieMethod": "generic_estimate"
+    },
+    {
+      "id": "china__plain_congee",
+      "tr": "Sade pirinç lapası",
+      "en": "Plain rice congee",
+      "localName": "白粥",
+      "unit": "gr",
+      "calories": 45,
+      "calorieSource": {
+        "tr": "Hazır yemeğin 100 gramı için yaklaşık başlangıç değeri. Tarif ve hazırlama yöntemine göre değişir.",
+        "en": "Approximate starting value per 100 g of prepared food. Varies by recipe and preparation.",
+        "url": null
+      },
+      "calorieMethod": "generic_estimate"
+    },
+    {
+      "id": "china__char_siu",
+      "tr": "Kanton usulü barbekü domuz eti",
+      "en": "Cantonese barbecue pork",
+      "localName": "叉烧",
+      "unit": "gr",
+      "calories": 240,
+      "calorieSource": {
+        "tr": "Hazır yemeğin 100 gramı için yaklaşık başlangıç değeri. Tarif ve hazırlama yöntemine göre değişir.",
+        "en": "Approximate starting value per 100 g of prepared food. Varies by recipe and preparation.",
+        "url": null
+      },
+      "calorieMethod": "generic_estimate"
+    },
+    {
+      "id": "china__wonton_soup",
+      "tr": "Wonton çorbası",
+      "en": "Wonton soup",
+      "localName": "馄饨汤",
+      "unit": "gr",
+      "calories": 65,
+      "calorieSource": {
+        "tr": "Hazır yemeğin 100 gramı için yaklaşık başlangıç değeri. Tarif ve hazırlama yöntemine göre değişir.",
+        "en": "Approximate starting value per 100 g of prepared food. Varies by recipe and preparation.",
+        "url": null
+      },
+      "calorieMethod": "generic_estimate"
+    },
+    {
+      "id": "china__garlic_bok_choy",
+      "tr": "Sarımsaklı Çin lahanası (pak choi)",
+      "en": "Garlic bok choy",
+      "localName": "蒜蓉小白菜",
+      "unit": "gr",
+      "calories": 55,
+      "calorieSource": {
+        "tr": "Hazır yemeğin 100 gramı için yaklaşık başlangıç değeri. Tarif ve hazırlama yöntemine göre değişir.",
+        "en": "Approximate starting value per 100 g of prepared food. Varies by recipe and preparation.",
+        "url": null
+      },
+      "calorieMethod": "generic_estimate"
+    },
+    {
+      "id": "china__hot_sour_soup",
+      "tr": "Acılı ekşili çorba",
+      "en": "Hot and sour soup",
+      "localName": "酸辣汤",
+      "unit": "gr",
+      "calories": 45,
+      "calorieSource": {
+        "tr": "Hazır yemeğin 100 gramı için yaklaşık başlangıç değeri. Tarif ve hazırlama yöntemine göre değişir.",
+        "en": "Approximate starting value per 100 g of prepared food. Varies by recipe and preparation.",
+        "url": null
+      },
+      "calorieMethod": "generic_estimate"
+    },
+    {
+      "id": "china__shrimp_har_gow",
+      "tr": "Karidesli har gow",
+      "en": "Shrimp har gow dumplings",
+      "localName": "虾饺",
+      "unit": "gr",
+      "calories": 165,
+      "calorieSource": {
+        "tr": "Hazır yemeğin 100 gramı için yaklaşık başlangıç değeri. Tarif ve hazırlama yöntemine göre değişir.",
+        "en": "Approximate starting value per 100 g of prepared food. Varies by recipe and preparation.",
+        "url": null
+      },
+      "calorieMethod": "generic_estimate"
+    },
+    {
+      "id": "china__scallion_pancake",
+      "tr": "Taze soğanlı Çin gözlemesi",
+      "en": "Scallion pancake",
+      "localName": "葱油饼",
+      "unit": "gr",
+      "calories": 290,
+      "calorieSource": {
+        "tr": "Hazır yemeğin 100 gramı için yaklaşık başlangıç değeri. Tarif ve hazırlama yöntemine göre değişir.",
+        "en": "Approximate starting value per 100 g of prepared food. Varies by recipe and preparation.",
+        "url": null
+      },
+      "calorieMethod": "generic_estimate"
+    },
+    {
+      "id": "china__peking_duck",
+      "tr": "Pekin ördeği (et ve deri)",
+      "en": "Peking duck (meat and skin)",
+      "localName": "北京烤鸭",
+      "unit": "gr",
+      "calories": 320,
+      "calorieSource": {
+        "tr": "Hazır yemeğin 100 gramı için yaklaşık başlangıç değeri. Tarif ve hazırlama yöntemine göre değişir.",
+        "en": "Approximate starting value per 100 g of prepared food. Varies by recipe and preparation.",
+        "url": null
+      },
+      "calorieMethod": "generic_estimate"
+    },
+    {
+      "id": "china__xiaolongbao",
+      "tr": "Çorba dolgulu Şanghay mantısı",
+      "en": "Shanghai soup dumplings",
+      "localName": "小笼包",
+      "unit": "gr",
+      "calories": 185,
+      "calorieSource": {
+        "tr": "Hazır yemeğin 100 gramı için yaklaşık başlangıç değeri. Tarif ve hazırlama yöntemine göre değişir.",
+        "en": "Approximate starting value per 100 g of prepared food. Varies by recipe and preparation.",
+        "url": null
+      },
+      "calorieMethod": "generic_estimate"
+    },
+    {
+      "id": "china__shaomai",
+      "tr": "Buharda domuz etli siu mai",
+      "en": "Steamed pork siu mai",
+      "localName": "烧卖",
+      "unit": "gr",
+      "calories": 195,
+      "calorieSource": {
+        "tr": "Hazır yemeğin 100 gramı için yaklaşık başlangıç değeri. Tarif ve hazırlama yöntemine göre değişir.",
+        "en": "Approximate starting value per 100 g of prepared food. Varies by recipe and preparation.",
+        "url": null
+      },
+      "calorieMethod": "generic_estimate"
+    },
+    {
+      "id": "china__char_siu_bao",
+      "tr": "Barbekü domuz dolgulu buharda çörek",
+      "en": "Steamed barbecue pork bun",
+      "localName": "叉烧包",
+      "unit": "gr",
+      "calories": 235,
+      "calorieSource": {
+        "tr": "Hazır yemeğin 100 gramı için yaklaşık başlangıç değeri. Tarif ve hazırlama yöntemine göre değişir.",
+        "en": "Approximate starting value per 100 g of prepared food. Varies by recipe and preparation.",
+        "url": null
+      },
+      "calorieMethod": "generic_estimate"
+    },
+    {
+      "id": "china__zongzi",
+      "tr": "Et dolgulu yapışkan pirinç sarması",
+      "en": "Pork sticky rice parcel",
+      "localName": "肉粽",
+      "unit": "gr",
+      "calories": 205,
+      "calorieSource": {
+        "tr": "Hazır yemeğin 100 gramı için yaklaşık başlangıç değeri. Tarif ve hazırlama yöntemine göre değişir.",
+        "en": "Approximate starting value per 100 g of prepared food. Varies by recipe and preparation.",
+        "url": null
+      },
+      "calorieMethod": "generic_estimate"
+    },
+    {
+      "id": "china__dan_dan_noodles",
+      "tr": "Acılı Sichuan eriştesi",
+      "en": "Dan dan noodles",
+      "localName": "担担面",
+      "unit": "gr",
+      "calories": 175,
+      "calorieSource": {
+        "tr": "Hazır yemeğin 100 gramı için yaklaşık başlangıç değeri. Tarif ve hazırlama yöntemine göre değişir.",
+        "en": "Approximate starting value per 100 g of prepared food. Varies by recipe and preparation.",
+        "url": null
+      },
+      "calorieMethod": "generic_estimate"
+    },
+    {
+      "id": "china__zhajiangmian",
+      "tr": "Fasulye soslu Pekin eriştesi",
+      "en": "Beijing noodles with bean sauce",
+      "localName": "炸酱面",
+      "unit": "gr",
+      "calories": 160,
+      "calorieSource": {
+        "tr": "Hazır yemeğin 100 gramı için yaklaşık başlangıç değeri. Tarif ve hazırlama yöntemine göre değişir.",
+        "en": "Approximate starting value per 100 g of prepared food. Varies by recipe and preparation.",
+        "url": null
+      },
+      "calorieMethod": "generic_estimate"
+    },
+    {
+      "id": "china__lanzhou_beef_noodles",
+      "tr": "Lanzhou dana etli erişte çorbası",
+      "en": "Lanzhou beef noodle soup",
+      "localName": "兰州牛肉面",
+      "unit": "gr",
+      "calories": 85,
+      "calorieSource": {
+        "tr": "Hazır yemeğin 100 gramı için yaklaşık başlangıç değeri. Tarif ve hazırlama yöntemine göre değişir.",
+        "en": "Approximate starting value per 100 g of prepared food. Varies by recipe and preparation.",
+        "url": null
+      },
+      "calorieMethod": "generic_estimate"
+    },
+    {
+      "id": "china__chow_mein",
+      "tr": "Sebzeli kızarmış erişte",
+      "en": "Vegetable chow mein",
+      "localName": "蔬菜炒面",
+      "unit": "gr",
+      "calories": 145,
+      "calorieSource": {
+        "tr": "Hazır yemeğin 100 gramı için yaklaşık başlangıç değeri. Tarif ve hazırlama yöntemine göre değişir.",
+        "en": "Approximate starting value per 100 g of prepared food. Varies by recipe and preparation.",
+        "url": null
+      },
+      "calorieMethod": "generic_estimate"
+    },
+    {
+      "id": "china__chow_fun",
+      "tr": "Dana etli geniş pirinç eriştesi",
+      "en": "Beef chow fun",
+      "localName": "干炒牛河",
+      "unit": "gr",
+      "calories": 170,
+      "calorieSource": {
+        "tr": "Hazır yemeğin 100 gramı için yaklaşık başlangıç değeri. Tarif ve hazırlama yöntemine göre değişir.",
+        "en": "Approximate starting value per 100 g of prepared food. Varies by recipe and preparation.",
+        "url": null
+      },
+      "calorieMethod": "generic_estimate"
+    },
+    {
+      "id": "china__claypot_rice",
+      "tr": "Çin sosisiyle güveç pilavı",
+      "en": "Claypot rice with Chinese sausage",
+      "localName": "腊肠煲仔饭",
+      "unit": "gr",
+      "calories": 185,
+      "calorieSource": {
+        "tr": "Hazır yemeğin 100 gramı için yaklaşık başlangıç değeri. Tarif ve hazırlama yöntemine göre değişir.",
+        "en": "Approximate starting value per 100 g of prepared food. Varies by recipe and preparation.",
+        "url": null
+      },
+      "calorieMethod": "generic_estimate"
+    },
+    {
+      "id": "china__lotus_leaf_rice",
+      "tr": "Lotus yaprağında tavuklu pirinç",
+      "en": "Chicken sticky rice in lotus leaf",
+      "localName": "糯米鸡",
+      "unit": "gr",
+      "calories": 190,
+      "calorieSource": {
+        "tr": "Hazır yemeğin 100 gramı için yaklaşık başlangıç değeri. Tarif ve hazırlama yöntemine göre değişir.",
+        "en": "Approximate starting value per 100 g of prepared food. Varies by recipe and preparation.",
+        "url": null
+      },
+      "calorieMethod": "generic_estimate"
+    },
+    {
+      "id": "china__century_egg_congee",
+      "tr": "Yüzyıl yumurtalı domuz etli pirinç lapası",
+      "en": "Century egg and pork congee",
+      "localName": "皮蛋瘦肉粥",
+      "unit": "gr",
+      "calories": 65,
+      "calorieSource": {
+        "tr": "Hazır yemeğin 100 gramı için yaklaşık başlangıç değeri. Tarif ve hazırlama yöntemine göre değişir.",
+        "en": "Approximate starting value per 100 g of prepared food. Varies by recipe and preparation.",
+        "url": null
+      },
+      "calorieMethod": "generic_estimate"
+    },
+    {
+      "id": "china__egg_drop_soup",
+      "tr": "Yumurta şeritli çorba",
+      "en": "Egg drop soup",
+      "localName": "蛋花汤",
+      "unit": "gr",
+      "calories": 40,
+      "calorieSource": {
+        "tr": "Hazır yemeğin 100 gramı için yaklaşık başlangıç değeri. Tarif ve hazırlama yöntemine göre değişir.",
+        "en": "Approximate starting value per 100 g of prepared food. Varies by recipe and preparation.",
+        "url": null
+      },
+      "calorieMethod": "generic_estimate"
+    },
+    {
+      "id": "china__steamed_egg",
+      "tr": "Buharda Çin usulü yumurta",
+      "en": "Chinese steamed egg custard",
+      "localName": "蒸水蛋",
+      "unit": "gr",
+      "calories": 75,
+      "calorieSource": {
+        "tr": "Hazır yemeğin 100 gramı için yaklaşık başlangıç değeri. Tarif ve hazırlama yöntemine göre değişir.",
+        "en": "Approximate starting value per 100 g of prepared food. Varies by recipe and preparation.",
+        "url": null
+      },
+      "calorieMethod": "generic_estimate"
+    },
+    {
+      "id": "china__steamed_fish",
+      "tr": "Zencefilli buharda balık",
+      "en": "Steamed fish with ginger",
+      "localName": "清蒸鱼",
+      "unit": "gr",
+      "calories": 125,
+      "calorieSource": {
+        "tr": "Hazır yemeğin 100 gramı için yaklaşık başlangıç değeri. Tarif ve hazırlama yöntemine göre değişir.",
+        "en": "Approximate starting value per 100 g of prepared food. Varies by recipe and preparation.",
+        "url": null
+      },
+      "calorieMethod": "generic_estimate"
+    },
+    {
+      "id": "china__white_cut_chicken",
+      "tr": "Kanton usulü haşlanmış tavuk",
+      "en": "Cantonese poached chicken",
+      "localName": "白切鸡",
+      "unit": "gr",
+      "calories": 175,
+      "calorieSource": {
+        "tr": "Hazır yemeğin 100 gramı için yaklaşık başlangıç değeri. Tarif ve hazırlama yöntemine göre değişir.",
+        "en": "Approximate starting value per 100 g of prepared food. Varies by recipe and preparation.",
+        "url": null
+      },
+      "calorieMethod": "generic_estimate"
+    },
+    {
+      "id": "china__sweet_sour_pork",
+      "tr": "Tatlı ekşi soslu domuz eti",
+      "en": "Sweet and sour pork",
+      "localName": "咕噜肉",
+      "unit": "gr",
+      "calories": 230,
+      "calorieSource": {
+        "tr": "Hazır yemeğin 100 gramı için yaklaşık başlangıç değeri. Tarif ve hazırlama yöntemine göre değişir.",
+        "en": "Approximate starting value per 100 g of prepared food. Varies by recipe and preparation.",
+        "url": null
+      },
+      "calorieMethod": "generic_estimate"
+    },
+    {
+      "id": "china__hong_shao_rou",
+      "tr": "Soya sosunda ağır pişmiş domuz göbeği",
+      "en": "Red-braised pork belly",
+      "localName": "红烧肉",
+      "unit": "gr",
+      "calories": 345,
+      "calorieSource": {
+        "tr": "Hazır yemeğin 100 gramı için yaklaşık başlangıç değeri. Tarif ve hazırlama yöntemine göre değişir.",
+        "en": "Approximate starting value per 100 g of prepared food. Varies by recipe and preparation.",
+        "url": null
+      },
+      "calorieMethod": "generic_estimate"
+    },
+    {
+      "id": "china__twice_cooked_pork",
+      "tr": "Sichuan usulü iki kez pişmiş domuz eti",
+      "en": "Twice-cooked pork",
+      "localName": "回锅肉",
+      "unit": "gr",
+      "calories": 245,
+      "calorieSource": {
+        "tr": "Hazır yemeğin 100 gramı için yaklaşık başlangıç değeri. Tarif ve hazırlama yöntemine göre değişir.",
+        "en": "Approximate starting value per 100 g of prepared food. Varies by recipe and preparation.",
+        "url": null
+      },
+      "calorieMethod": "generic_estimate"
+    },
+    {
+      "id": "china__yuxiang_eggplant",
+      "tr": "Sarımsak soslu Sichuan patlıcanı",
+      "en": "Sichuan garlic eggplant",
+      "localName": "鱼香茄子",
+      "unit": "gr",
+      "calories": 115,
+      "calorieSource": {
+        "tr": "Hazır yemeğin 100 gramı için yaklaşık başlangıç değeri. Tarif ve hazırlama yöntemine göre değişir.",
+        "en": "Approximate starting value per 100 g of prepared food. Varies by recipe and preparation.",
+        "url": null
+      },
+      "calorieMethod": "generic_estimate"
+    },
+    {
+      "id": "china__dry_fried_green_beans",
+      "tr": "Sichuan usulü kavrulmuş taze fasulye",
+      "en": "Sichuan dry-fried green beans",
+      "localName": "干煸四季豆",
+      "unit": "gr",
+      "calories": 110,
+      "calorieSource": {
+        "tr": "Hazır yemeğin 100 gramı için yaklaşık başlangıç değeri. Tarif ve hazırlama yöntemine göre değişir.",
+        "en": "Approximate starting value per 100 g of prepared food. Varies by recipe and preparation.",
+        "url": null
+      },
+      "calorieMethod": "generic_estimate"
+    },
+    {
+      "id": "china__smashed_cucumber",
+      "tr": "Sarımsaklı ezme salatalık salatası",
+      "en": "Smashed cucumber salad",
+      "localName": "拍黄瓜",
+      "unit": "gr",
+      "calories": 45,
+      "calorieSource": {
+        "tr": "Hazır yemeğin 100 gramı için yaklaşık başlangıç değeri. Tarif ve hazırlama yöntemine göre değişir.",
+        "en": "Approximate starting value per 100 g of prepared food. Varies by recipe and preparation.",
+        "url": null
+      },
+      "calorieMethod": "generic_estimate"
+    },
+    {
+      "id": "china__cold_silken_tofu",
+      "tr": "Soğuk ipeksi tofu salatası",
+      "en": "Chilled silken tofu",
+      "localName": "凉拌豆腐",
+      "unit": "gr",
+      "calories": 80,
+      "calorieSource": {
+        "tr": "Hazır yemeğin 100 gramı için yaklaşık başlangıç değeri. Tarif ve hazırlama yöntemine göre değişir.",
+        "en": "Approximate starting value per 100 g of prepared food. Varies by recipe and preparation.",
+        "url": null
+      },
+      "calorieMethod": "generic_estimate"
+    },
+    {
+      "id": "china__turnip_cake",
+      "tr": "Kızarmış beyaz turp keki",
+      "en": "Pan-fried turnip cake",
+      "localName": "煎萝卜糕",
+      "unit": "gr",
+      "calories": 145,
+      "calorieSource": {
+        "tr": "Hazır yemeğin 100 gramı için yaklaşık başlangıç değeri. Tarif ve hazırlama yöntemine göre değişir.",
+        "en": "Approximate starting value per 100 g of prepared food. Varies by recipe and preparation.",
+        "url": null
+      },
+      "calorieMethod": "generic_estimate"
+    },
+    {
+      "id": "china__sesame_balls",
+      "tr": "Susamlı kızarmış pirinç topları",
+      "en": "Fried sesame balls",
+      "localName": "煎堆",
+      "unit": "gr",
+      "calories": 325,
+      "calorieSource": {
+        "tr": "Hazır yemeğin 100 gramı için yaklaşık başlangıç değeri. Tarif ve hazırlama yöntemine göre değişir.",
+        "en": "Approximate starting value per 100 g of prepared food. Varies by recipe and preparation.",
+        "url": null
+      },
+      "calorieMethod": "generic_estimate"
+    },
+    {
+      "id": "china__red_bean_soup",
+      "tr": "Tatlı kırmızı fasulye çorbası",
+      "en": "Sweet red bean soup",
+      "localName": "红豆汤",
+      "unit": "gr",
+      "calories": 90,
+      "calorieSource": {
+        "tr": "Hazır yemeğin 100 gramı için yaklaşık başlangıç değeri. Tarif ve hazırlama yöntemine göre değişir.",
+        "en": "Approximate starting value per 100 g of prepared food. Varies by recipe and preparation.",
+        "url": null
+      },
+      "calorieMethod": "generic_estimate"
+    },
+    {
+      "id": "china__tangyuan",
+      "tr": "Siyah susam dolgulu pirinç topları",
+      "en": "Black sesame glutinous rice balls",
+      "localName": "芝麻汤圆",
+      "unit": "gr",
+      "calories": 265,
+      "calorieSource": {
+        "tr": "Hazır yemeğin 100 gramı için yaklaşık başlangıç değeri. Tarif ve hazırlama yöntemine göre değişir.",
+        "en": "Approximate starting value per 100 g of prepared food. Varies by recipe and preparation.",
+        "url": null
+      },
+      "calorieMethod": "generic_estimate"
+    }
+  ]
+}
