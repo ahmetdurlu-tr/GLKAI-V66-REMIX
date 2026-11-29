@@ -1,55 +1,746 @@
-/* Shared touch/drag/wheel picker. Original inputs and their stored units stay intact. */
-(()=>{'use strict';
- const say=(tr,en)=>window.GLKOAITestLanguage?.currentLang==='en'?en:tr,pad=n=>String(n).padStart(2,'0'),height=40;
- let dialog,target,state,changed=false,observer;
- // A short hold distinguishes deliberate picker entry from page scrolling.
- window.PickerPress={bind(node,resolve,activate){let pending=null;const cancel=()=>{if(!pending)return;clearTimeout(pending.timer);pending.target.classList?.remove('picker-holding');pending=null;};node.addEventListener('pointerdown',e=>{if(e.button!==0)return;cancel();const target=resolve(e);if(!target)return;pending={target,x:e.clientX,y:e.clientY,id:e.pointerId};target.classList?.add('picker-holding');pending.timer=setTimeout(()=>{const chosen=pending?.target;cancel();if(chosen&&chosen.isConnected!==false)activate(chosen);},280);},true);node.addEventListener('pointermove',e=>{if(pending&&(Math.abs(e.clientX-pending.x)>10||Math.abs(e.clientY-pending.y)>10))cancel();},true);for(const type of ['pointerup','pointercancel','lostpointercapture'])node.addEventListener(type,cancel,true);node.addEventListener('click',e=>{const target=resolve(e);if(!target)return;e.preventDefault();e.stopPropagation();if(e.detail===0)activate(target);},true);window.addEventListener?.('blur',cancel);}};
+/* GLK●AI Frame-Integrated App-Owned Digital Value & Numeric Keypad Instrument.
+   Zero OS/system keyboard popups. Single-tap senior-friendly (54px) touch targets.
+   Original inputs, stored units, min/max/decimal rules, and public API stay intact. */
+(() => {
+    'use strict';
+    const say = (tr, en) => window.GLKOAITestLanguage?.currentLang === 'en' ? en : tr;
+    const isEn = () => window.GLKOAITestLanguage?.currentLang === 'en';
+    const pad = n => String(n).padStart(2, '0');
+    const decSep = () => isEn() ? '.' : ',';
 
+    let dialog, target, state, customSession = null, changed = false, observer;
 
- function compositeInput(input){return input?.type==='text'&&(/^(medicineStrength|medicineAmount)$/.test(input.id||'')||/^pf-.*-(strength|dose)$/.test(input.id||''));}
- function compositeState(input){const raw=String(input.value||''),parts=raw.split(/(\d+(?:[.,]\d+)?)/g),positions=[];parts.forEach((part,i)=>{if(/^\d+(?:[.,]\d+)?$/.test(part))positions.push(i);});const amount=/Amount|dose$/.test(input.id||'');if(!positions.length){parts.splice(0,parts.length,'','0',' '+(raw.trim()||(amount?say('tablet','tablet'):'mg')));positions.push(1);}const composite={parts,positions,selected:0,amount};const n=numericState({value:parts[positions[0]],id:input.id,inputMode:'decimal',dataset:{},getAttribute:k=>k==='step'?'any':null});n.raw=raw;n.composite=composite;return n;}
- function switchPart(index){const c=state.composite,raw=state.raw;c.parts[c.positions[c.selected]]=numberText(state);c.states ||= {};const saved={...state,digits:[...state.digits],fraction:[...state.fraction]};delete saved.composite;c.states[c.selected]=saved;c.selected=index;const n=c.states[index]||numericState({value:c.parts[c.positions[index]],id:target.id,inputMode:'decimal',dataset:{},getAttribute:k=>k==='step'?'any':null});n.raw=raw;n.composite=c;state=n;build();}
+    // Single-tap deliberate trigger (cancels only when user scrolls > 10px).
+    window.PickerPress = {
+        bind(node, resolve, activate) {
+            let down = null;
+            node.addEventListener('pointerdown', e => {
+                if (e.button !== 0) return;
+                const el = resolve(e);
+                if (!el) return;
+                down = { target: el, x: e.clientX, y: e.clientY, moved: false };
+            }, true);
+            node.addEventListener('pointermove', e => {
+                if (!down) return;
+                if (Math.abs(e.clientX - down.x) > 10 || Math.abs(e.clientY - down.y) > 10) down.moved = true;
+            }, true);
+            node.addEventListener('pointercancel', () => { down = null; }, true);
+            node.addEventListener('click', e => {
+                const el = resolve(e);
+                if (!el) return;
+                const wasDrag = down && down.target === el && down.moved;
+                down = null;
+                e.preventDefault();
+                e.stopPropagation();
+                if (wasDrag) return;
+                if (el.isConnected !== false) activate(el);
+            }, true);
+        }
+    };
 
- function numberText(s){const fraction=s.composite?s.fraction.join('').replace(/0+$/,''):s.fraction.join('');return (s.negative?'-':'')+String(Number(s.digits.join('')||'0'))+(fraction?'.'+fraction:'');}
- function compositeTools(){
-  const tools=document.getElementById('universalWheelComposite');tools.replaceChildren();tools.hidden=!state.composite;if(!state.composite)return;const c=state.composite;
-  if(c.positions.length>1)for(let i=0;i<c.positions.length;i++){const part=document.createElement('button');part.type='button';part.textContent=(i+1)+'. '+say('değer','value');part.setAttribute('aria-pressed',String(c.selected===i));part.onclick=()=>switchPart(i);tools.appendChild(part);}
-  const existing=c.parts.at(-1).trim(),units=[...new Set([existing,...(c.amount?['tablet','kapsül','ml','damla','ölçek','püskürtme','paket']:['mg','g','mcg','µg','ml','IU','%']),''])];
-  const setUnit=unit=>{c.parts[c.parts.length-1]=unit?' '+unit:'';changed=true;if(unit==='IU'&&state.digits.length<6){state.digits=state.digits.join('').padStart(6,'0').split('').map(Number);build();}else readout();};
-  if(window.ProfileInputs?.pick){const choose=document.createElement('button');choose.type='button';choose.textContent=existing||say('Birim','Unit');choose.className='medicine-unit-choice';choose.setAttribute('aria-label',say('Birim','Unit'));choose.onclick=()=>window.ProfileInputs.pick(units.map(unit=>({value:unit||'__unitless__',label:unit||say('Birimsiz','No unit')})),{host:dialog,selected:c.parts.at(-1).trim()||'__unitless__',onDone:unit=>{const value=unit==='__unitless__'?'':unit;setUnit(value);choose.textContent=value||say('Birim','Unit');}});tools.appendChild(choose);}
-  else{const unit=document.createElement('select');for(const name of units){const option=document.createElement('option');option.value=name;option.textContent=name;unit.appendChild(option);}unit.value=existing;unit.onchange=()=>setUnit(unit.value);tools.appendChild(unit);}
- }
+    function inferModule(input) {
+        if (!input) return 'default';
+        const id = String(input.id || '');
+        if (/^bp(Sys|Dia|Pulse)/i.test(id) || input.closest?.('#bpDetails, #bpSection')) return 'bp';
+        if (/^glucose/i.test(id) || input.closest?.('#glucoseDetails, #glucoseSection')) return 'glucose';
+        if (/water|fluid/i.test(id) || input.closest?.('#waterDetails, .water-tracking-panel')) return 'water';
+        if (/food|meal|cal|carb|protein|fat|salt|diet|ep-/i.test(id) || input.closest?.('#nutDetails, #foodEditorDialog, #foodDefinitionDialog, #dietPlanDialog')) return 'nutrition';
+        if (/act|exercise/i.test(id) || input.closest?.('#activityContainer, #activityModal')) return 'activity';
+        if (/body|weight|waist|height/i.test(id) || input.closest?.('#bodyContainer, #bodyDetails')) return 'body';
+        if (/sleep/i.test(id) || input.closest?.('#sleepContainer, #sleepDetails')) return 'sleep';
+        if (/med|dose|strength/i.test(id) || input.closest?.('#medicationModule, #medicineEditorDialog, #medicationModal')) return 'medication';
+        if (/sym/i.test(id) || input.closest?.('#symptomContainer, #symptomModal')) return 'symptom';
+        if (/note|remind|alarm/i.test(id) || input.closest?.('#assistantDetails, #noteEditorDialog, #sectionReminderDialog')) return 'reminder';
+        if (input.closest?.('#profileOverlay, #profileWizardDialog')) return 'profile';
+        return 'default';
+    }
 
- function eligible(input){return input?.tagName==='INPUT'&&!/^(medicineStrength|medicineAmount|pf-.*-(strength|dose))$/.test(input.id||'')&&!input.dataset.profileTemporalReady&&(!input.closest('#profileOverlay')||input.dataset.profileWheelRequested==='1')&&!input.disabled&&!input.classList.contains('duration-wheel-source')&&(input.dataset.universalWheel==='1'||compositeInput(input)||['number','date','time','datetime-local','month'].includes(input.type)||(['numeric','decimal'].includes(input.inputMode||input.getAttribute('inputmode'))&&input.type==='text'))&&!input.closest('#universalWheelDialog');}
- function numericState(input){const raw=String(input.value||''),parsed=Number(raw.replace(',','.')),has=raw.trim()!==''&&Number.isFinite(parsed),n=has?parsed:0;const canonical=has?String(Math.abs(n)):'';const precision=canonical.includes('.')?canonical.split('.')[1].length:0;const step=input.getAttribute('step'),fractionStep=step&&step!=='any'&&Number(step)<1?String(step).split('.')[1]?.length||0:0;let places=Math.max(precision,fractionStep);const integerOnly=/(year|age|duration|count|meals|snacks|glucoseValue|bpSys|bpDia|bpPulse)/i.test(input.id||'');if(!has&&!integerOnly&&((input.dataset?.wheelOriginalMode||input.inputMode)==='decimal'||step==='any'))places=/salt/i.test(input.id)?3:/body|weight|height|waist/i.test(input.id)?1:2;const parts=Math.abs(n).toFixed(Math.min(places,12)).split('.');const width=Math.max(parts[0].length,/year/i.test(input.id)?4:input.max?String(Math.floor(Math.abs(Number(input.max)))).length:/water|calorie|Target/i.test(input.id)?4:3);parts[0]=parts[0].padStart(width,'0');const digits=parts[0].split('').map(Number),fraction=(parts[1]||'').split('').map(Number),strictInteger=integerOnly||/count$/i.test(input.id||'')||(step&&step!=='any'&&Number(step)>=1)||((input.dataset?.wheelOriginalMode||input.inputMode)==='numeric');return {kind:'number',raw,negative:n<0,digits,fraction,places,has,baseDigits:digits.length,basePlaces:fraction.length,allowDigit:!/year/i.test(input.id||'')&&!(input.max&&digits.length>=String(Math.floor(Math.abs(Number(input.max)))).length),allowFraction:!strictInteger,extraDigit:0,extraFraction:0};}
- function toggleDigit(s){if(!s.allowDigit)return;if(s.digits.length>s.baseDigits){s.extraDigit=s.digits[0];s.digits=s.digits.slice(-s.baseDigits);}else s.digits.unshift(s.extraDigit||0);}
- function toggleFraction(s){if(!s.allowFraction)return;if(s.fraction.length>s.basePlaces){s.extraFraction=s.fraction.at(-1);s.fraction=s.fraction.slice(0,s.basePlaces);}else s.fraction.push(s.extraFraction||0);}
- function dateState(input,now=new Date()){const raw=String(input.value||''),datePart=raw.split('T')[0],timePart=input.type==='time'?raw:raw.split('T')[1]||'',date=/^(\d{4})-(\d{2})(?:-(\d{2}))?$/.exec(datePart),time=/^(\d{2}):(\d{2})(?::(\d{2}))?/.exec(timePart);return {kind:input.type,raw,yearDigits:String(date?date[1]:now.getFullYear()).padStart(4,'0').split('').map(Number),month:date?Number(date[2]):now.getMonth()+1,day:date&&date[3]?Number(date[3]):now.getDate(),hour:time?Number(time[1]):now.getHours(),minute:time?Number(time[2]):now.getMinutes(),second:time&&time[3]?Number(time[3]):0,seconds:!!time?.[3]||(input.getAttribute('step')&&Number(input.getAttribute('step'))<60)};}
- function serialize(s){if(s.kind==='number'){const value=numberText(s);if(s.composite){const parts=[...s.composite.parts];parts[s.composite.positions[s.composite.selected]]=value;return parts.join('');}return value;}const date=s.yearDigits.join('')+'-'+pad(s.month)+(s.kind==='month'?'':'-'+pad(s.day)),time=pad(s.hour)+':'+pad(s.minute)+(s.seconds?':'+pad(s.second):'');return s.kind==='time'?time:s.kind==='datetime-local'?date+'T'+time:date;}
- function daysInMonth(year,month){return new Date(Date.UTC(Number(year),Number(month),0)).getUTCDate();}
- function validValue(input,value){if(value==='')return null;if(compositeInput(input)){const max=Number(input.getAttribute('maxlength'));return max>0&&value.length>max?say('Değer çok uzun.','Value is too long.'):null;}const min=input.getAttribute('min'),max=input.getAttribute('max');if(input.type==='number'||!['date','time','datetime-local','month'].includes(input.type)){const n=Number(value.replace(',','.'));if(!Number.isFinite(n))return say('Geçerli bir sayı seçin.','Choose a valid number.');if(min!==null&&min!==''&&n<Number(min))return say('En az: ','Minimum: ')+min;if(max!==null&&max!==''&&n>Number(max))return say('En fazla: ','Maximum: ')+max;const step=input.getAttribute('step');if(step&&step!=='any'&&Number(step)>0){const q=(n-(min?Number(min):0))/Number(step);if(Math.abs(q-Math.round(q))>1e-7)return say('Artış aralığı: ','Step: ')+step;}return null;}if(min&&value<min)return say('En erken: ','Earliest: ')+min;if(max&&value>max)return say('En geç: ','Latest: ')+max;if(input.type!=='time'){const d=value.split('T')[0],p=d.split('-').map(Number);if(p[0]<1||p[0]>9999||p[1]<1||p[1]>12||(p[2]&&(p[2]<1||p[2]>daysInMonth(p[0],p[1]))))return say('Geçerli bir tarih seçin.','Choose a valid date.');}return null;}
- function label(input){return input.getAttribute('aria-label')||[...(input.labels||[])].map(l=>l.textContent.trim()).join(' ')||input.closest('label')?.textContent.trim()||input.getAttribute('placeholder')||say('Değer seç','Choose value');}
- function readout(){document.getElementById('universalWheelValue').textContent=serialize(state);document.getElementById('universalWheelError').textContent='';}
- function column(parent,caption,min,max,initial,onChange){const itemHeight=state?.composite?30:height;const box=document.createElement('div');box.className='universal-wheel-cell';const text=document.createElement('span');text.className='universal-wheel-caption';text.textContent=caption;const list=document.createElement('div');list.className='duration-wheel-column universal-wheel-column';list.tabIndex=0;list.setAttribute('role','listbox');list.setAttribute('aria-label',caption);box.append(text,list);parent.appendChild(box);let moved=false,drag=null;
-  for(let v=min;v<=max;v++){const option=document.createElement('div');option.className='duration-wheel-option';option.textContent=max>9?pad(v):String(v);option.setAttribute('role','option');option.addEventListener('click',()=>{if(!moved)list.scrollTo({top:(v-min)*itemHeight,behavior:'smooth'});});list.appendChild(option);}
-  let previous=initial;const select=()=>{const v=Math.min(max,Math.max(min,Math.round(list.scrollTop/itemHeight)+min));if(v!==previous){previous=v;changed=true;onChange(v);}Array.from(list.children).forEach((el,i)=>el.setAttribute('aria-selected',String(i+min===v)));readout();};list.onscroll=select;
-  list.onpointerdown=e=>{if(e.pointerType==='touch'||e.button!==0)return;e.preventDefault();drag={y:e.clientY,top:list.scrollTop};moved=false;list.style.scrollSnapType='none';list.setPointerCapture(e.pointerId);};list.onpointermove=e=>{if(!drag)return;if(Math.abs(e.clientY-drag.y)>3)moved=true;list.scrollTop=drag.top+drag.y-e.clientY;};const finish=()=>{if(!drag)return;drag=null;list.style.scrollSnapType='';list.scrollTo({top:Math.round(list.scrollTop/itemHeight)*itemHeight,behavior:'smooth'});};list.onpointerup=finish;list.onpointercancel=finish;
-  list.onkeydown=e=>{let v=Math.round(list.scrollTop/itemHeight);if(e.key==='ArrowUp')v--;else if(e.key==='ArrowDown')v++;else if(e.key==='Home')v=0;else if(e.key==='End')v=max-min;else return;e.preventDefault();list.scrollTo({top:Math.max(0,Math.min(max-min,v))*itemHeight,behavior:'instant'});};requestAnimationFrame(()=>{list.scrollTop=(initial-min)*itemHeight;select();});return list;
- }
- function build(){if(state.composite){state.digits=state.digits.join('').padStart(state.composite.parts.at(-1).trim()==='IU'?6:4,'0').split('').map(Number);if(!state.fraction.length)state.fraction=[0];}dialog.className='duration-wheel-dialog universal-wheel-dialog'+(state.composite?' temporal-input-surface':'');dialog.setAttribute('data-medicine-picker',state.composite?'1':'0');const actionsEl=dialog.querySelector('.duration-wheel-actions'),applyEl=document.getElementById('universalWheelApply');if(actionsEl)actionsEl.classList.toggle('glk-orange-divider-actions',!state.composite);if(applyEl){applyEl.classList.toggle('glk-orange-divider',!state.composite);applyEl.classList.toggle('glk-orange-divider--corner-br',!state.composite);}compositeTools();const root=document.getElementById('universalWheelColumns');root.replaceChildren();const controls=document.getElementById('universalWheelNumberTools');controls.hidden=state.kind!=='number'||!!state.composite;root.hidden=false;document.getElementById('universalWheelValue').hidden=false;if(state.kind==='number'){let wholeRoot=root,fractionRoot=root;if(state.composite){wholeRoot=document.createElement('div');wholeRoot.className='medicine-number-frame';root.appendChild(wholeRoot);}state.digits.forEach((v,i)=>column(wholeRoot,say('Basamak ','Digit ')+(state.digits.length-i),0,9,v,n=>state.digits[i]=n));if(state.fraction.length){const dot=document.createElement('span');dot.className='universal-wheel-dot';dot.textContent=',';root.appendChild(dot);if(state.composite){fractionRoot=document.createElement('div');fractionRoot.className='medicine-number-frame medicine-fraction-frame';root.appendChild(fractionRoot);}state.fraction.forEach((v,i)=>column(fractionRoot,'1/'+10**(i+1),0,9,v,n=>state.fraction[i]=n));}document.getElementById('universalWheelPrecision').textContent=say('Ondalık: ','Decimals: ')+state.fraction.length;document.getElementById('universalWheelPrecision').hidden=!state.allowFraction;const add=document.getElementById('universalWheelAddDigit');add.hidden=!state.allowDigit;add.textContent=(state.digits.length>state.baseDigits?'− ':'+ ')+say('Basamak','Digit');document.getElementById('universalWheelSign').hidden=target.min!==''&&Number(target.min)>=0;}
-  else{if(state.kind!=='time'){state.yearDigits.forEach((v,i)=>column(root,say('Yıl ','Year ')+(i+1),0,9,v,n=>{state.yearDigits[i]=n;fixDay();}));column(root,say('Ay','Month'),1,12,state.month,n=>{state.month=n;fixDay();});if(state.kind!=='month')drawDay(root);}if(['time','datetime-local'].includes(state.kind)){const timeRoot=document.createElement('div');timeRoot.className='universal-wheel-time';root.appendChild(timeRoot);column(timeRoot,say('Saat','Hour'),0,23,state.hour,n=>state.hour=n);column(timeRoot,say('Dakika','Minute'),0,59,state.minute,n=>state.minute=n);if(state.seconds)column(timeRoot,say('Saniye','Second'),0,59,state.second,n=>state.second=n);}}
-  if(state.composite){const digit=document.getElementById('universalWheelAddDigit'),fraction=document.getElementById('universalWheelPrecision');digit.textContent=state.digits.length>state.baseDigits?'− 0':'+ 0';digit.setAttribute('aria-label',say('Basamak değiştir','Toggle digit'));fraction.textContent=', '+state.fraction.length;fraction.setAttribute('aria-label',say('Ondalık değiştir','Toggle decimal place'));document.getElementById('universalWheelSign').hidden=true;}
-  readout();
- }
- function drawDay(root){const holder=document.createElement('div');holder.id='universalWheelDay';holder.className='universal-wheel-day';root.appendChild(holder);column(holder,say('Gün','Day'),1,daysInMonth(state.yearDigits.join(''),state.month),state.day,n=>state.day=n);}
- function fixDay(){state.day=Math.min(state.day,daysInMonth(state.yearDigits.join(''),state.month));const holder=document.getElementById('universalWheelDay');if(holder){holder.replaceChildren();column(holder,say('Gün','Day'),1,daysInMonth(state.yearDigits.join(''),state.month),state.day,n=>state.day=n);}}
- function apply(value){if(!target?.isConnected){dialog.close();return false;}const error=validValue(target,value);if(error){document.getElementById('universalWheelError').textContent=error;return false;}const input=target;input.value=value;input.dispatchEvent(new Event('input',{bubbles:true}));input.dispatchEvent(new Event('change',{bubbles:true}));dialog.close();return true;}
- function open(input){if(dialog?.open||!eligible(input)||input.closest('[inert]'))return;target=input;changed=false;state=compositeInput(input)?compositeState(input):['date','time','datetime-local','month'].includes(input.type)?dateState(input):numericState(input);document.getElementById('universalWheelTitle').textContent=label(input);document.getElementById('universalWheelApply').textContent=state.composite?say('TAMAM','DONE'):say('UYGULA','APPLY');document.getElementById('universalWheelCancel').textContent=say('VAZGEÇ','CANCEL');document.getElementById('universalWheelClear').textContent=say('TEMİZLE','CLEAR');dialog.showModal();build();}
- function prepare(root=document){const inputs=[...(root.matches?.('input')?[root]:[]),...(root.querySelectorAll?.('input')||[])];for(const input of inputs){if(!eligible(input)||input.dataset.universalWheel==='1')continue;if(input.readOnly)continue;input.dataset.wheelOriginalMode=input.inputMode||input.getAttribute('inputmode')||'';input.dataset.universalWheel='1';input.readOnly=true;if(typeof input.checkValidity==='function'){const check=input.checkValidity.bind(input);input.checkValidity=()=>{const prior=input.readOnly;input.readOnly=false;try{return check();}finally{input.readOnly=prior;}};}input.setAttribute('inputmode','none');input.classList.add('universal-wheel-source');input.setAttribute('aria-haspopup','dialog');}}
- function init(){dialog=document.createElement('dialog');dialog.id='universalWheelDialog';dialog.className='duration-wheel-dialog universal-wheel-dialog';dialog.setAttribute('aria-labelledby','universalWheelTitle');dialog.innerHTML='<h2 id="universalWheelTitle" class="glk-orange-divider glk-orange-divider--heading"></h2><output id="universalWheelValue"></output><div id="universalWheelColumns"></div><div id="universalWheelComposite" hidden></div><div id="universalWheelNumberTools"><button type="button" id="universalWheelAddDigit">+ '+say('Basamak','Digit')+'</button><button type="button" id="universalWheelPrecision"></button><button type="button" id="universalWheelSign">±</button></div><p id="universalWheelError" role="status"></p><div class="duration-wheel-actions"><button type="button" id="universalWheelClear"></button><button type="button" id="universalWheelCancel"></button><button type="button" id="universalWheelApply"></button></div>';document.body.appendChild(dialog);
-  document.getElementById('universalWheelApply').onclick=()=>{let value=!changed&&(state.raw!==''||state.composite)?state.raw:serialize(state);if(state.kind==='number'&&target.type==='text'&&state.raw.includes(','))value=value.replace('.',',');apply(value);};document.getElementById('universalWheelCancel').onclick=()=>dialog.close();document.getElementById('universalWheelClear').onclick=()=>apply('');document.getElementById('universalWheelAddDigit').onclick=()=>{if(!state.allowDigit)return;toggleDigit(state);changed=true;build();};document.getElementById('universalWheelPrecision').onclick=()=>{if(!state.allowFraction)return;toggleFraction(state);changed=true;build();};document.getElementById('universalWheelSign').onclick=()=>{state.negative=!state.negative;changed=true;readout();};
-  document.addEventListener('pointerdown',e=>{if(!dialog.open||!state?.composite||e.target!==dialog)return;const r=dialog.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)document.getElementById('universalWheelApply').onclick();},true);
-  const resolve=e=>{const input=e.target.closest?.('input');if(!eligible(input))return null;if(input.dataset.universalWheel!=='1')prepare(input);return input.dataset.universalWheel==='1'?input:null;};window.PickerPress.bind(document,resolve,open);document.addEventListener('submit',e=>{const invalid=[...(e.target.querySelectorAll?.('input[data-universal-wheel]')||[])].find(input=>!input.disabled&&!input.checkValidity());if(invalid){e.preventDefault();e.stopImmediatePropagation();open(invalid);document.getElementById('universalWheelError').textContent=say('Bu alan için geçerli bir değer seçin.','Choose a valid value for this field.');}},true);document.addEventListener('keydown',e=>{if(['Enter',' '].includes(e.key)&&e.target.dataset?.universalWheel==='1'){e.preventDefault();e.stopPropagation();open(e.target);}},true);prepare();observer=new MutationObserver(changes=>{for(const change of changes)for(const n of change.addedNodes)if(n.nodeType===1&&!dialog.contains(n))prepare(n);});observer.observe(document.body,{childList:true,subtree:true});
- }
- window.UniversalWheel={eligible,numericState,dateState,serialize,validValue,compositeState,daysInMonth,prepare,open,toggleDigit,toggleFraction};if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
+    function moduleIcon(mod) {
+        const map = {
+            bp: 'ph-fill ph-heartbeat',
+            glucose: 'ph-fill ph-drop',
+            water: 'ph-fill ph-drop',
+            nutrition: 'ph-fill ph-fork-knife',
+            activity: 'ph-fill ph-person-simple-run',
+            body: 'ph-fill ph-scales',
+            sleep: 'ph-fill ph-moon-stars',
+            medication: 'ph-fill ph-pill',
+            symptom: 'ph-fill ph-smiley-nervous',
+            reminder: 'ph-fill ph-bell-ringing',
+            profile: 'ph-fill ph-user-circle',
+            default: 'ph-fill ph-hash'
+        };
+        return map[mod] || map.default;
+    }
+
+    function inferUnit(input) {
+        if (!input) return '';
+        const id = String(input.id || '');
+        if (/^(bpSys|bpDia)$/i.test(id)) return 'mmHg';
+        if (/^bpPulse$/i.test(id)) return say('atım/dk', 'bpm');
+        if (/^glucoseValue$/i.test(id)) return 'mg/dL';
+        if (/weight/i.test(id)) return 'kg';
+        if (/height|waist/i.test(id)) return 'cm';
+        if (/water|fluidAmount/i.test(id)) return 'ml';
+        if (/cal/i.test(id)) return 'kcal';
+        if (/salt/i.test(id)) return 'g';
+        if (/carb|protein|fat/i.test(id)) return 'g';
+        if (/duration|exerciseTarget/i.test(id)) return say('dk', 'min');
+        if (/age/i.test(id)) return say('yaş', 'yrs');
+        if (/year|tobaccoYears/i.test(id)) return say('yıl', 'yr');
+        const lbl = label(input);
+        const m = /\(([^()]{1,12})\)/.exec(lbl);
+        return m ? m[1].trim() : '';
+    }
+
+    function compositeInput(input) {
+        return input?.type === 'text' && (/^(medicineStrength|medicineAmount)$/.test(input.id || '') || /^pf-.*-(strength|dose)$/.test(input.id || ''));
+    }
+
+    function compositeState(input) {
+        const raw = String(input.value || '');
+        const parts = raw.split(/(\d+(?:[.,]\d+)?)/g);
+        const positions = [];
+        parts.forEach((part, i) => { if (/^\d+(?:[.,]\d+)?$/.test(part)) positions.push(i); });
+        const amount = /Amount|dose$/.test(input.id || '');
+        if (!positions.length) {
+            parts.splice(0, parts.length, '', '0', ' ' + (raw.trim() || (amount ? say('tablet', 'tablet') : 'mg')));
+            positions.push(1);
+        }
+        const composite = { parts, positions, selected: 0, amount };
+        const st = numericState({ value: parts[positions[0]], id: input.id, inputMode: 'decimal', dataset: {}, getAttribute: k => k === 'step' ? 'any' : null });
+        st.raw = raw;
+        st.composite = composite;
+        st.unit = parts.at(-1).trim();
+        return st;
+    }
+
+    function eligible(input) {
+        return input?.tagName === 'INPUT'
+            && !/^(medicineStrength|medicineAmount|pf-.*-(strength|dose))$/.test(input.id || '')
+            && !input.dataset.profileTemporalReady
+            && (!input.closest('#profileOverlay') || input.dataset.profileWheelRequested === '1')
+            && !input.disabled
+            && !input.classList.contains('duration-wheel-source')
+            && (input.dataset.universalWheel === '1'
+                || compositeInput(input)
+                || ['number', 'date', 'time', 'datetime-local', 'month'].includes(input.type)
+                || (['numeric', 'decimal'].includes(input.inputMode || input.getAttribute('inputmode')) && input.type === 'text'))
+            && !input.closest('#universalWheelDialog')
+            && !input.closest('.glk-instrument-dialog');
+    }
+
+    function numericState(input) {
+        const raw = String(input.value || '');
+        const cleaned = raw.trim().replace(',', '.');
+        const parsed = Number(cleaned);
+        const has = cleaned !== '' && Number.isFinite(parsed);
+        const stepAttr = input.getAttribute?.('step');
+        const integerOnly = /(year|age|duration|count|meals|snacks|glucoseValue|bpSys|bpDia|bpPulse|waterTarget|calorieTarget|fluidAmount)/i.test(input.id || '')
+            || (stepAttr && stepAttr !== 'any' && Number(stepAttr) >= 1)
+            || ((input.dataset?.wheelOriginalMode || input.inputMode) === 'numeric');
+        const allowDecimal = !integerOnly;
+        const maxDecimals = /salt/i.test(input.id || '') ? 3 : /body|weight|height|waist/i.test(input.id || '') ? 1 : 2;
+        const stepVal = stepAttr && stepAttr !== 'any' && Number(stepAttr) > 0
+            ? Number(stepAttr)
+            : (allowDecimal ? (/body|weight|height|waist/i.test(input.id || '') ? 0.5 : 0.1) : (/(waterTarget|calorieTarget|fluidAmount)/i.test(input.id || '') ? 50 : 1));
+        const minAttr = input.getAttribute?.('min');
+        const maxAttr = input.getAttribute?.('max');
+        return {
+            kind: 'number',
+            raw,
+            text: has ? String(parsed) : '',
+            pristine: has,
+            allowDecimal,
+            maxDecimals,
+            step: stepVal,
+            min: minAttr !== null && minAttr !== '' && Number.isFinite(Number(minAttr)) ? Number(minAttr) : null,
+            max: maxAttr !== null && maxAttr !== '' && Number.isFinite(Number(maxAttr)) ? Number(maxAttr) : null,
+            unit: inferUnit(input),
+            module: inferModule(input)
+        };
+    }
+
+    function dateState(input, now = new Date()) {
+        const raw = String(input.value || '');
+        const datePart = raw.split('T')[0];
+        const timePart = input.type === 'time' ? raw : raw.split('T')[1] || '';
+        const date = /^(\d{4})-(\d{2})(?:-(\d{2}))?$/.exec(datePart);
+        const time = /^(\d{2}):(\d{2})(?::(\d{2}))?/.exec(timePart);
+        return {
+            kind: input.type,
+            raw,
+            year: date ? Number(date[1]) : now.getFullYear(),
+            month: date ? Number(date[2]) : now.getMonth() + 1,
+            day: date && date[3] ? Number(date[3]) : now.getDate(),
+            hour: time ? Number(time[1]) : now.getHours(),
+            minute: time ? Number(time[2]) : now.getMinutes(),
+            second: time && time[3] ? Number(time[3]) : 0,
+            seconds: !!time?.[3] || (input.getAttribute('step') && Number(input.getAttribute('step')) < 60),
+            module: inferModule(input)
+        };
+    }
+
+    function daysInMonth(year, month) {
+        return new Date(Date.UTC(Number(year), Number(month), 0)).getUTCDate();
+    }
+
+    function serialize(s) {
+        if (s.kind === 'number') {
+            const val = s.text === '' ? '' : s.text.replace(/\.$/, '');
+            if (s.composite) {
+                const parts = [...s.composite.parts];
+                parts[s.composite.positions[s.composite.selected]] = val || '0';
+                return parts.join('');
+            }
+            return val;
+        }
+        const date = String(s.year).padStart(4, '0') + '-' + pad(s.month) + (s.kind === 'month' ? '' : '-' + pad(s.day));
+        const time = pad(s.hour) + ':' + pad(s.minute) + (s.seconds ? ':' + pad(s.second) : '');
+        return s.kind === 'time' ? time : s.kind === 'datetime-local' ? date + 'T' + time : date;
+    }
+
+    function validValue(input, value) {
+        if (value === '') return null;
+        if (customSession) {
+            const n = Number(String(value).replace(',', '.'));
+            if (!Number.isFinite(n)) return say('Geçerli bir sayı girin.', 'Enter a valid number.');
+            if (customSession.min != null && n < customSession.min) return say('En az: ', 'Minimum: ') + customSession.min;
+            if (customSession.max != null && n > customSession.max) return say('En fazla: ', 'Maximum: ') + customSession.max;
+            return null;
+        }
+        if (compositeInput(input)) {
+            const max = Number(input.getAttribute('maxlength'));
+            return max > 0 && value.length > max ? say('Değer çok uzun.', 'Value is too long.') : null;
+        }
+        const min = input.getAttribute('min'), max = input.getAttribute('max');
+        if (input.type === 'number' || !['date', 'time', 'datetime-local', 'month'].includes(input.type)) {
+            const n = Number(String(value).replace(',', '.'));
+            if (!Number.isFinite(n)) return say('Geçerli bir sayı girin.', 'Enter a valid number.');
+            if (min !== null && min !== '' && n < Number(min)) return say('En az: ', 'Minimum: ') + min;
+            if (max !== null && max !== '' && n > Number(max)) return say('En fazla: ', 'Maximum: ') + max;
+            return null;
+        }
+        if (min && value < min) return say('En erken: ', 'Earliest: ') + min;
+        if (max && value > max) return say('En geç: ', 'Latest: ') + max;
+        if (input.type !== 'time') {
+            const d = value.split('T')[0], p = d.split('-').map(Number);
+            if (p[0] < 1 || p[0] > 9999 || p[1] < 1 || p[1] > 12 || (p[2] && (p[2] < 1 || p[2] > daysInMonth(p[0], p[1])))) {
+                return say('Geçerli bir tarih seçin.', 'Choose a valid date.');
+            }
+        }
+        return null;
+    }
+
+    function label(input) {
+        if (!input) return say('Değer Girişi', 'Enter Value');
+        const id = String(input.id || '');
+        const known = {
+            glucoseValue: ['Kan Şekeri', 'Blood Glucose'],
+            bpSys: ['Büyük Tansiyon', 'Systolic BP'],
+            bpDia: ['Küçük Tansiyon', 'Diastolic BP'],
+            bpPulse: ['Nabız', 'Pulse'],
+            fluidAmount: ['Su Miktarı', 'Water Amount'],
+            bodyWeight: ['Kilo', 'Weight'],
+            bodyWaist: ['Bel Çevresi', 'Waist'],
+            bodyHeight: ['Boy', 'Height'],
+            waterTarget: ['Su Hedefi', 'Water Target'],
+            calorieTarget: ['Kalori Hedefi', 'Calorie Target'],
+            actCalories: ['Aktivite Kalorisi', 'Activity Calories'],
+            actSteps: ['Adım Sayısı', 'Steps'],
+            actDistance: ['Mesafe', 'Distance'],
+            foodCalories: ['Kalori', 'Calories'],
+            foodCarb: ['Karbonhidrat', 'Carbs'],
+            foodProtein: ['Protein', 'Protein'],
+            foodFat: ['Yağ', 'Fat'],
+            foodSalt: ['Tuz', 'Salt']
+        };
+        if (known[id]) return say(known[id][0], known[id][1]);
+        const lang = isEn() ? 'en' : 'tr';
+        const localized = input.getAttribute?.(`data-test-aria-label-${lang}`);
+        if (localized && localized.trim()) return localized.trim();
+        const rawPlaceholder = input.getAttribute?.('placeholder') || '';
+        const cleanPlaceholder = /^[-—–._\s\d,]+$/.test(rawPlaceholder.trim()) ? '' : rawPlaceholder.trim();
+        const explicit = input.getAttribute?.('aria-label')
+            || [...(input.labels || [])].map(l => l.textContent.trim()).join(' ')
+            || input.closest?.('label')?.textContent?.trim()
+            || cleanPlaceholder;
+        const cleaned = (explicit || '').replace(/\s+/g, ' ').trim();
+        return cleaned && !/^[-—–._\s\d,]+$/.test(cleaned) ? cleaned : say('Değer Girişi', 'Enter Value');
+    }
+
+    function formatDisplayNumber(text) {
+        if (!text) return '—';
+        return isEn() ? text : text.replace('.', ',');
+    }
+
+    function updateReadout() {
+        const valEl = document.getElementById('universalWheelValue');
+        const unitEl = document.getElementById('universalWheelUnit');
+        const errEl = document.getElementById('universalWheelError');
+        if (errEl) errEl.textContent = '';
+        if (!valEl) return;
+        if (state.kind === 'number') {
+            valEl.textContent = formatDisplayNumber(state.text);
+            valEl.classList.toggle('is-empty', state.text === '');
+            if (unitEl) {
+                const u = state.composite ? state.composite.parts.at(-1).trim() : (state.unit || '');
+                unitEl.textContent = u;
+                unitEl.hidden = !u;
+            }
+        } else {
+            valEl.textContent = serialize(state);
+            valEl.classList.remove('is-empty');
+            if (unitEl) unitEl.hidden = true;
+        }
+    }
+
+    function nudgeNumber(delta) {
+        let cur = state.text === '' ? (state.min != null && state.min > 0 ? state.min : 0) : Number(state.text.replace(',', '.'));
+        if (!Number.isFinite(cur)) cur = 0;
+        const step = state.step || 1;
+        let next = cur + delta * step;
+        if (state.min != null) next = Math.max(state.min, next);
+        else if (next < 0) next = 0;
+        if (state.max != null) next = Math.min(state.max, next);
+        const places = state.allowDecimal ? (step < 1 ? String(step).split('.')[1]?.length || 1 : 0) : 0;
+        state.text = places > 0 ? String(Number(next.toFixed(places))) : String(Math.round(next));
+        state.pristine = false;
+        changed = true;
+        updateReadout();
+    }
+
+    function attachHoldRepeat(btn, action) {
+        let timer = null, interval = null, firedRepeat = false;
+        const stop = () => {
+            clearTimeout(timer);
+            clearInterval(interval);
+            timer = null;
+            interval = null;
+        };
+        btn.addEventListener('pointerdown', e => {
+            if (e.button !== 0) return;
+            firedRepeat = false;
+            stop();
+            timer = setTimeout(() => {
+                firedRepeat = true;
+                action();
+                interval = setInterval(action, 95);
+            }, 340);
+        });
+        ['pointerup', 'pointercancel', 'pointerleave'].forEach(ev => btn.addEventListener(ev, stop));
+        btn.addEventListener('click', e => {
+            e.preventDefault();
+            if (firedRepeat) { firedRepeat = false; return; }
+            action();
+        });
+    }
+
+    function pressKey(key) {
+        changed = true;
+        if (key === 'clear') {
+            state.text = '';
+            state.pristine = false;
+            updateReadout();
+            return;
+        }
+        if (key === 'back') {
+            if (state.pristine) {
+                state.text = '';
+                state.pristine = false;
+            } else {
+                state.text = state.text.slice(0, -1);
+            }
+            updateReadout();
+            return;
+        }
+        if (key === '.') {
+            if (!state.allowDecimal) return;
+            if (state.pristine || state.text === '') {
+                state.text = '0.';
+                state.pristine = false;
+            } else if (!state.text.includes('.')) {
+                state.text += '.';
+            }
+            updateReadout();
+            return;
+        }
+        // Digit 0-9
+        let next = state.pristine ? key : (state.text === '0' ? key : state.text + key);
+        if (next.includes('.')) {
+            const frac = next.split('.')[1] || '';
+            if (frac.length > (state.maxDecimals || 2)) return;
+        } else if (next.length > 6) {
+            return;
+        }
+        state.text = next;
+        state.pristine = false;
+        updateReadout();
+    }
+
+    function buildCompositeBar() {
+        const bar = document.getElementById('universalWheelComposite');
+        bar.replaceChildren();
+        bar.hidden = !state.composite;
+        if (!state.composite) return;
+        const c = state.composite;
+        if (c.positions.length > 1) {
+            const seg = document.createElement('div');
+            seg.className = 'glk-seg-bar';
+            c.positions.forEach((_, i) => {
+                const b = document.createElement('button');
+                b.type = 'button';
+                b.textContent = (i + 1) + '. ' + say('Değer', 'Value');
+                b.setAttribute('aria-pressed', String(c.selected === i));
+                b.onclick = () => {
+                    c.parts[c.positions[c.selected]] = state.text || '0';
+                    c.selected = i;
+                    state.text = String(Number(String(c.parts[c.positions[i]] || '0').replace(',', '.')) || 0);
+                    state.pristine = true;
+                    build();
+                };
+                seg.appendChild(b);
+            });
+            bar.appendChild(seg);
+        }
+        const existing = c.parts.at(-1).trim();
+        const units = [...new Set([existing, ...(c.amount ? ['tablet', 'kapsül', 'ml', 'damla', 'ölçek'] : ['mg', 'g', 'mcg', 'ml', 'IU', '%'])].filter(Boolean))];
+        const unitSeg = document.createElement('div');
+        unitSeg.className = 'glk-seg-bar glk-unit-seg';
+        units.slice(0, 6).forEach(u => {
+            const b = document.createElement('button');
+            b.type = 'button';
+            b.textContent = u;
+            b.setAttribute('aria-pressed', String(existing === u));
+            b.onclick = () => {
+                c.parts[c.parts.length - 1] = ' ' + u;
+                state.unit = u;
+                changed = true;
+                buildCompositeBar();
+                updateReadout();
+            };
+            unitSeg.appendChild(b);
+        });
+        bar.appendChild(unitSeg);
+    }
+
+    function buildNumericUI(body) {
+        body.replaceChildren();
+        // Unified top digital readout rail: [ − | 128 mmHg | + ]
+        const rail = document.createElement('div');
+        rail.className = 'glk-inst-rail glk-inst-rail--readout';
+
+        const minusBtn = document.createElement('button');
+        minusBtn.type = 'button';
+        minusBtn.className = 'glk-inst-endcap';
+        minusBtn.setAttribute('aria-label', say('Azalt', 'Decrease'));
+        minusBtn.textContent = '−';
+        attachHoldRepeat(minusBtn, () => nudgeNumber(-1));
+
+        const center = document.createElement('div');
+        center.className = 'glk-inst-readout-center';
+        const out = document.createElement('output');
+        out.id = 'universalWheelValue';
+        out.className = 'glk-inst-value';
+        const unit = document.createElement('span');
+        unit.id = 'universalWheelUnit';
+        unit.className = 'glk-inst-unit';
+        center.append(out, unit);
+
+        const plusBtn = document.createElement('button');
+        plusBtn.type = 'button';
+        plusBtn.className = 'glk-inst-endcap';
+        plusBtn.setAttribute('aria-label', say('Artır', 'Increase'));
+        plusBtn.textContent = '+';
+        attachHoldRepeat(plusBtn, () => nudgeNumber(1));
+
+        rail.append(minusBtn, center, plusBtn);
+        body.appendChild(rail);
+
+        // Composite unit selector (if medicine strength/dose)
+        const comp = document.createElement('div');
+        comp.id = 'universalWheelComposite';
+        comp.className = 'glk-inst-composite';
+        comp.hidden = true;
+        body.appendChild(comp);
+        buildCompositeBar();
+
+        // Unified 3x4 hairlined digital keypad matrix (ZERO floating buttons)
+        const matrix = document.createElement('div');
+        matrix.className = 'glk-keypad-matrix';
+        matrix.setAttribute('role', 'group');
+        matrix.setAttribute('aria-label', say('Sayısal tuş takımı', 'Numeric keypad'));
+
+        const bottomLeftKey = state.allowDecimal
+            ? { label: decSep(), action: '.', aria: say('Ondalık ayracı', 'Decimal point') }
+            : { label: 'C', action: 'clear', aria: say('Temizle', 'Clear') };
+
+        const keys = [
+            { label: '1', action: '1' }, { label: '2', action: '2' }, { label: '3', action: '3' },
+            { label: '4', action: '4' }, { label: '5', action: '5' }, { label: '6', action: '6' },
+            { label: '7', action: '7' }, { label: '8', action: '8' }, { label: '9', action: '9' },
+            bottomLeftKey,
+            { label: '0', action: '0' },
+            { label: '⌫', action: 'back', aria: say('Sil', 'Backspace'), isBack: true }
+        ];
+
+        for (const k of keys) {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'glk-keypad-key' + (k.isBack ? ' glk-keypad-key--back' : '') + (k.action === 'clear' ? ' glk-keypad-key--clear' : '');
+            btn.textContent = k.label;
+            if (k.aria) btn.setAttribute('aria-label', k.aria);
+            if (k.isBack) {
+                let holdT = null;
+                btn.addEventListener('pointerdown', () => {
+                    holdT = setTimeout(() => { pressKey('clear'); holdT = null; }, 500);
+                });
+                const clearT = () => { if (holdT) { clearTimeout(holdT); holdT = null; } };
+                ['pointerup', 'pointercancel', 'pointerleave'].forEach(ev => btn.addEventListener(ev, clearT));
+            }
+            btn.addEventListener('click', () => pressKey(k.action));
+            matrix.appendChild(btn);
+        }
+        body.appendChild(matrix);
+        updateReadout();
+    }
+
+    function buildDateFallbackUI(body) {
+        body.replaceChildren();
+        const out = document.createElement('output');
+        out.id = 'universalWheelValue';
+        out.className = 'glk-inst-value glk-inst-value--solo';
+        body.appendChild(out);
+
+        const addRail = (titleText, getVal, stepFn) => {
+            const wrap = document.createElement('div');
+            wrap.className = 'glk-inst-field';
+            const lbl = document.createElement('span');
+            lbl.className = 'glk-inst-label';
+            lbl.textContent = titleText;
+            const rail = document.createElement('div');
+            rail.className = 'glk-inst-rail';
+            const prev = document.createElement('button');
+            prev.type = 'button';
+            prev.className = 'glk-inst-endcap';
+            prev.textContent = '‹';
+            const val = document.createElement('span');
+            val.className = 'glk-inst-rail-val';
+            const next = document.createElement('button');
+            next.type = 'button';
+            next.className = 'glk-inst-endcap';
+            next.textContent = '›';
+            const sync = () => { val.textContent = getVal(); updateReadout(); };
+            attachHoldRepeat(prev, () => { stepFn(-1); changed = true; sync(); });
+            attachHoldRepeat(next, () => { stepFn(1); changed = true; sync(); });
+            rail.append(prev, val, next);
+            wrap.append(lbl, rail);
+            body.appendChild(wrap);
+            sync();
+        };
+
+        if (state.kind !== 'time') {
+            if (state.kind !== 'month') {
+                addRail(say('GÜN', 'DAY'), () => pad(state.day), d => {
+                    const maxD = daysInMonth(state.year, state.month);
+                    state.day = ((state.day - 1 + d + maxD) % maxD) + 1;
+                });
+            }
+            addRail(say('AY', 'MONTH'), () => new Date(2024, state.month - 1, 1).toLocaleDateString(isEn() ? 'en-GB' : 'tr-TR', { month: 'long' }), d => {
+                state.month = ((state.month - 1 + d + 12) % 12) + 1;
+                state.day = Math.min(state.day, daysInMonth(state.year, state.month));
+            });
+            addRail(say('YIL', 'YEAR'), () => String(state.year), d => {
+                state.year = Math.max(1900, Math.min(2150, state.year + d));
+                state.day = Math.min(state.day, daysInMonth(state.year, state.month));
+            });
+        }
+        if (['time', 'datetime-local'].includes(state.kind)) {
+            addRail(say('SAAT', 'HOUR'), () => pad(state.hour), d => { state.hour = (state.hour + d + 24) % 24; });
+            addRail(say('DAKİKA', 'MINUTE'), () => pad(state.minute), d => { state.minute = (state.minute + d + 60) % 60; });
+        }
+        updateReadout();
+    }
+
+    function build() {
+        const mod = state.module || 'default';
+        dialog.className = 'glk-instrument-dialog glk-instrument-dialog--value';
+        dialog.dataset.glkModule = mod;
+        dialog.setAttribute('data-medicine-picker', state.composite ? '1' : '0');
+        const iconEl = document.getElementById('universalWheelIcon');
+        if (iconEl) iconEl.className = moduleIcon(mod);
+        const body = document.getElementById('universalWheelBody');
+        if (state.kind === 'number') buildNumericUI(body);
+        else buildDateFallbackUI(body);
+    }
+
+    function apply(value) {
+        if (customSession) {
+            const err = validValue(null, value);
+            if (err) { document.getElementById('universalWheelError').textContent = err; return false; }
+            const cb = customSession.onApply;
+            customSession = null;
+            dialog.close();
+            cb?.(value);
+            return true;
+        }
+        if (!target?.isConnected) { dialog.close(); return false; }
+        const error = validValue(target, value);
+        if (error) { document.getElementById('universalWheelError').textContent = error; return false; }
+        const input = target;
+        input.value = value;
+        input.dispatchEvent(new Event('input', { bubbles: true }));
+        input.dispatchEvent(new Event('change', { bubbles: true }));
+        dialog.close();
+        return true;
+    }
+
+    function open(input) {
+        if (dialog?.open || !eligible(input) || input.closest('[inert]')) return;
+        customSession = null;
+        target = input;
+        changed = false;
+        state = compositeInput(input)
+            ? compositeState(input)
+            : ['date', 'time', 'datetime-local', 'month'].includes(input.type)
+                ? dateState(input)
+                : numericState(input);
+        document.getElementById('universalWheelTitle').textContent = label(input);
+        document.getElementById('universalWheelCancel').innerHTML = `<i class="ph-bold ph-x" aria-hidden="true"></i><span>${say('İPTAL', 'CANCEL')}</span>`;
+        document.getElementById('universalWheelApply').innerHTML = `<i class="ph-bold ph-check" aria-hidden="true"></i><span>${say('UYGULA', 'APPLY')}</span>`;
+        dialog.showModal();
+        build();
+    }
+
+    function openCustomNumeric(opts = {}) {
+        if (dialog?.open) dialog.close();
+        target = null;
+        customSession = opts;
+        changed = false;
+        const raw = opts.value === '' || opts.value == null ? '' : String(opts.value).replace(',', '.');
+        const has = raw !== '' && Number.isFinite(Number(raw));
+        state = {
+            kind: 'number',
+            raw,
+            text: has ? String(Number(raw)) : '',
+            pristine: has,
+            allowDecimal: !!opts.allowDecimal,
+            maxDecimals: opts.maxDecimals ?? 1,
+            step: opts.step ?? (opts.allowDecimal ? 0.5 : 1),
+            min: opts.min ?? null,
+            max: opts.max ?? null,
+            unit: opts.unit || '',
+            module: opts.module || 'profile'
+        };
+        document.getElementById('universalWheelTitle').textContent = opts.title || say('Değer Girişi', 'Enter Value');
+        document.getElementById('universalWheelCancel').innerHTML = `<i class="ph-bold ph-x" aria-hidden="true"></i><span>${say('İPTAL', 'CANCEL')}</span>`;
+        document.getElementById('universalWheelApply').innerHTML = `<i class="ph-bold ph-check" aria-hidden="true"></i><span>${say('UYGULA', 'APPLY')}</span>`;
+        dialog.showModal();
+        build();
+    }
+
+    function prepare(root = document) {
+        const inputs = [...(root.matches?.('input') ? [root] : []), ...(root.querySelectorAll?.('input') || [])];
+        for (const input of inputs) {
+            if (!eligible(input) || input.dataset.universalWheel === '1') continue;
+            if (input.readOnly) continue;
+            input.dataset.wheelOriginalMode = input.inputMode || input.getAttribute('inputmode') || '';
+            input.dataset.universalWheel = '1';
+            input.readOnly = true;
+            if (typeof input.checkValidity === 'function') {
+                const check = input.checkValidity.bind(input);
+                input.checkValidity = () => {
+                    const prior = input.readOnly;
+                    input.readOnly = false;
+                    try { return check(); } finally { input.readOnly = prior; }
+                };
+            }
+            input.setAttribute('inputmode', 'none');
+            input.classList.add('universal-wheel-source');
+            input.setAttribute('aria-haspopup', 'dialog');
+        }
+    }
+
+    function init() {
+        dialog = document.createElement('dialog');
+        dialog.id = 'universalWheelDialog';
+        dialog.className = 'glk-instrument-dialog glk-instrument-dialog--value';
+        dialog.setAttribute('aria-labelledby', 'universalWheelTitle');
+        dialog.innerHTML = `
+            <header class="glk-inst-header">
+                <div class="glk-inst-tab">
+                    <i id="universalWheelIcon" class="ph-fill ph-hash" aria-hidden="true"></i>
+                    <h2 id="universalWheelTitle"></h2>
+                </div>
+                <button type="button" id="universalWheelClose" class="glk-inst-close" aria-label="${say('Kapat', 'Close')}"><i class="ph-bold ph-x" aria-hidden="true"></i></button>
+            </header>
+            <div class="glk-inst-body">
+                <div id="universalWheelBody"></div>
+                <p id="universalWheelError" class="glk-inst-error" role="status"></p>
+            </div>
+            <footer class="glk-inst-dock">
+                <button type="button" id="universalWheelCancel" class="glk-dock-btn glk-dock-btn--cancel"></button>
+                <button type="button" id="universalWheelApply" class="glk-dock-btn glk-dock-btn--apply"></button>
+            </footer>
+        `;
+        document.body.appendChild(dialog);
+
+        const closeDialog = () => { customSession = null; dialog.close(); };
+        document.getElementById('universalWheelClose').onclick = closeDialog;
+        document.getElementById('universalWheelCancel').onclick = closeDialog;
+        document.getElementById('universalWheelApply').onclick = () => {
+            let value = !changed && (state.raw !== '' || state.composite) ? state.raw : serialize(state);
+            if (state.kind === 'number' && target?.type === 'text' && state.raw.includes(',')) {
+                value = value.replace('.', ',');
+            }
+            apply(value);
+        };
+        dialog.addEventListener('keydown', e => {
+            if (!dialog.open || state?.kind !== 'number') return;
+            if (/^[0-9]$/.test(e.key)) { e.preventDefault(); pressKey(e.key); }
+            else if (e.key === ',' || e.key === '.') { e.preventDefault(); pressKey('.'); }
+            else if (e.key === 'Backspace') { e.preventDefault(); pressKey('back'); }
+            else if (e.key === 'Enter') { e.preventDefault(); document.getElementById('universalWheelApply').click(); }
+        });
+
+        const resolve = e => {
+            const input = e.target.closest?.('input');
+            if (!eligible(input)) return null;
+            if (input.dataset.universalWheel !== '1') prepare(input);
+            return input.dataset.universalWheel === '1' ? input : null;
+        };
+        window.PickerPress.bind(document, resolve, open);
+
+        document.addEventListener('submit', e => {
+            const invalid = [...(e.target.querySelectorAll?.('input[data-universal-wheel]') || [])].find(input => !input.disabled && !input.checkValidity());
+            if (invalid) {
+                e.preventDefault();
+                e.stopImmediatePropagation();
+                open(invalid);
+                document.getElementById('universalWheelError').textContent = say('Bu alan için geçerli bir değer seçin.', 'Choose a valid value for this field.');
+            }
+        }, true);
+
+        document.addEventListener('keydown', e => {
+            if (['Enter', ' '].includes(e.key) && e.target.dataset?.universalWheel === '1') {
+                e.preventDefault();
+                e.stopPropagation();
+                open(e.target);
+            }
+        }, true);
+
+        prepare();
+        observer = new MutationObserver(changes => {
+            for (const change of changes) {
+                for (const n of change.addedNodes) {
+                    if (n.nodeType === 1 && !dialog.contains(n)) prepare(n);
+                }
+            }
+        });
+        observer.observe(document.body, { childList: true, subtree: true });
+    }
+
+    window.UniversalWheel = { eligible, numericState, dateState, serialize, validValue, compositeState, daysInMonth, prepare, open, openCustomNumeric, inferModule };
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init, { once: true });
+    else init();
 })();

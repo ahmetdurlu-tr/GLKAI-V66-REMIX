@@ -310,7 +310,7 @@ const UIEnhancer = {
     setupBackdropClicks() {
         window.addEventListener('click', (e) => {
             const targetId = e.target.id;
-            const modals = ['medicationModal', 'aiPromptModal', 'infoModal', 'symptomModal', 'activityModal', 'profileOverlay', 'settingsOverlay', 'medColorEditor', 'aiHistoryModal', 'mainMenuOverlay'];
+            const modals = ['medicationModal', 'aiPromptModal', 'infoModal', 'symptomModal', 'activityModal', 'profileOverlay', 'settingsOverlay', 'medColorEditor', 'aiHistoryModal', 'mainMenuOverlay', 'themePickerOverlay'];
             if (modals.includes(targetId)) {
                 if(targetId === 'medColorEditor') closeModal('medColorEditor');
                 else if(targetId === 'activityModal') closeModal('activityModal');
@@ -1074,7 +1074,12 @@ const FoodLibraryManager = {
         const emptyMsg = document.getElementById('emptyStateMsg');
         const addContainer = document.getElementById('addFoodContainer');
         const noMatches = displayList.length === 0;
-        if (addContainer) addContainer.hidden = !(lowerFilter && noMatches);
+        const showInlineAdd = Boolean(lowerFilter && noMatches);
+        if (addContainer) {
+            addContainer.hidden = !showInlineAdd;
+            const searchWrap = addContainer.closest('.search-box-wrapper');
+            if (searchWrap) searchWrap.classList.toggle('has-conditional-add', showInlineAdd);
+        }
         if (emptyMsg) {
             emptyMsg.className = noMatches ? 'block text-center text-slate-500 text-xs py-4' : 'hidden';
             emptyMsg.dataset.testTr = lowerFilter ? 'Yiyecek bulunamadı. İsterseniz yemek ekleyebilirsiniz.' : 'Liste boş. Arayabilir veya liste seçebilirsiniz.';
@@ -1305,19 +1310,31 @@ const FoodLibraryManager = {
             item._pendingFood=true;
             this.pendingFoodDraft={calories:foundCal===null?'':String(foundCal),nutrients:{protein:'',carbohydrate:'',sugar:'',fat:'',salt:''},aiOpen:false,aiService:'gemini',reply:'',source:'user'};
             this.library.unshift(item);
-            input.value='';this.startEditing(item.ad,item.birim,item.bazKalori,parsed);return;
+            input.value='';
+            const ac=document.getElementById('addFoodContainer');if(ac){ac.hidden=true;ac.closest('.search-box-wrapper')?.classList.remove('has-conditional-add');}
+            this.startEditing(item.ad,item.birim,item.bazKalori,parsed);return;
         }
         
         this.saveLib();
         // Input'u temizle ve odaklan
         input.value = '';
+        const ac=document.getElementById('addFoodContainer');if(ac){ac.hidden=true;ac.closest('.search-box-wrapper')?.classList.remove('has-conditional-add');}
         this.startEditing(item.ad, item.birim, item.bazKalori, parsed);
         
         // Başarı mesajı göster
         showToast(`"${parsed.name}" eklendi`, 'success');
     },
     
-    handleSearch(query) { if (this.searchTimer) clearTimeout(this.searchTimer); this.searchTimer = setTimeout(() => this.renderGrid(query), 500); },
+    handleSearchFocus() {
+        const input = document.getElementById('foodSearchInput');
+        if (this.searchTimer) { clearTimeout(this.searchTimer); this.searchTimer = null; }
+        this.renderGrid(input ? input.value : '');
+    },
+    handleSearch(query) {
+        if (this.searchTimer) clearTimeout(this.searchTimer);
+        if (!String(query || '').trim()) { this.renderGrid(''); return; }
+        this.searchTimer = setTimeout(() => this.renderGrid(query), 120);
+    },
     _normalizeJsonSnippet(rawTxt) {
         if (!rawTxt) return '';
         let txt = rawTxt.trim();
@@ -3706,6 +3723,7 @@ function waterCupsFor(name, unit, amount) {
     if (normalizedName !== 'su' && normalizedName !== 'water' && !(typeof FoodLibraryManager !== 'undefined' && FoodLibraryManager.library.some(food => food.ad === name && food.foodIsWater === true))) return 0;
     const normalizedUnit = String(unit || '').trim().toLocaleLowerCase('tr');
     if (normalizedUnit === 'ml') return Number(amount) / WATER_UNIT_ML;
+    if (['l', 'lt', 'litre', 'liter'].includes(normalizedUnit)) return (Number(amount) * 1000) / WATER_UNIT_ML;
     if (normalizedUnit === 'bardak' || normalizedUnit === 'glass') return Number(amount);
     return 0;
 }
@@ -3730,7 +3748,10 @@ function computeDailyNutritionTotals(records) {
 
             const lowerName = name.toLocaleLowerCase('tr');
             const snap = Array.isArray(record.nutritionSnapshots) ? record.nutritionSnapshots.find(x=>x && x.name===name && x.unit===unit) : null;
-            totals.waterCups += snap?.isWater === true ? (unit.toLocaleLowerCase('tr')==='ml' ? amount/WATER_UNIT_ML : (['bardak','glass'].includes(unit.toLocaleLowerCase('tr')) ? amount : 0)) : waterCupsFor(name, unit, amount);
+            const lowerUnit = String(unit || '').trim().toLocaleLowerCase('tr');
+            totals.waterCups += snap?.isWater === true
+                ? (lowerUnit === 'ml' ? amount / WATER_UNIT_ML : (['l', 'lt', 'litre', 'liter'].includes(lowerUnit) ? (amount * 1000) / WATER_UNIT_ML : (['bardak', 'glass'].includes(lowerUnit) ? amount : 0)))
+                : waterCupsFor(name, unit, amount);
 
             if (!match || !Number.isFinite(amount) || amount <= 0) return;
             if (snap && Object.prototype.hasOwnProperty.call(snap,'calories')) {
@@ -4146,11 +4167,46 @@ function renderHomeSummaryIcons(records) {
     }));
 }
 
+const VISUAL_WATER_BAR_SCALE_ML = 2500;
+const VISUAL_CALORIE_BAR_SCALE_KCAL = 2000;
+
+function resolvePositiveTarget(...candidates) {
+    for (const raw of candidates) {
+        if (raw === undefined || raw === null || raw === '') continue;
+        const normalized = typeof raw === 'string' ? raw.replace(',', '.').trim() : raw;
+        const value = Number(normalized);
+        if (Number.isFinite(value) && value > 0) return value;
+    }
+    return 0;
+}
+
+function getNutritionTargets(profile) {
+    const p = profile && typeof profile === 'object' ? profile : {};
+    const restrictions = p.clinicalWizard?.topics?.restrictions?.answers || {};
+    const fluidPlanAmount = restrictions.fluidPlan === 'yes' ? restrictions.fluidAmount : 0;
+    return {
+        waterTarget: resolvePositiveTarget(p.waterTarget, restrictions.waterTarget, fluidPlanAmount),
+        calorieTarget: resolvePositiveTarget(p.calorieTarget, restrictions.calorieTarget),
+        exerciseTarget: resolvePositiveTarget(p.exerciseTarget, restrictions.exerciseTarget)
+    };
+}
+
+function computeProgressBarPercent(amount, target, visualScale = 0) {
+    const value = Number(amount);
+    if (!Number.isFinite(value) || value <= 0) return 0;
+    const goal = Number(target);
+    const scale = Number(visualScale);
+    const denom = Number.isFinite(goal) && goal > 0 ? goal : (Number.isFinite(scale) && scale > 0 ? scale : 0);
+    if (denom <= 0) return 100;
+    const raw = (value / denom) * 100;
+    if (!Number.isFinite(raw) || raw <= 0) return 0;
+    return Math.max(4, Math.min(100, raw));
+}
+
 function updateHeaderStats() {
     window.DurationWheel?.refresh();
     const storedProfile = safeGetProfile();
-    const TARGET_WATER = Number(storedProfile.waterTarget) > 0 ? Number(storedProfile.waterTarget) : 0;
-    const TARGET_CAL = Number(storedProfile.calorieTarget) > 0 ? Number(storedProfile.calorieTarget) : 0;
+    const { waterTarget: TARGET_WATER, calorieTarget: TARGET_CAL, exerciseTarget: activityTarget } = getNutritionTargets(storedProfile);
     const now = new Date();
     const todayKey = `${String(now.getDate()).padStart(2, '0')}.${String(now.getMonth() + 1).padStart(2, '0')}.${now.getFullYear()}`;
     const records = DataManager.getAll();
@@ -4158,19 +4214,20 @@ function updateHeaderStats() {
     const todayTotals = computeDailyNutritionTotals(todayRecords);
     const summaryWater = document.getElementById('todaySummaryWater');
     const summaryCalories = document.getElementById('todaySummaryCalories');
-    if (summaryWater) summaryWater.textContent = TARGET_WATER>0 ? `${todayTotals.waterMl} / ${TARGET_WATER} ml` : `${todayTotals.waterMl} ml`;
-    if (summaryCalories) { summaryCalories.textContent = `≈ ${Math.round(todayTotals.calories)}${TARGET_CAL>0?' / '+TARGET_CAL:''} kcal${todayTotals.unknownCalories ? ' *' : ''}`; summaryCalories.title = todayTotals.unknownCalories ? (window.GLKOAITestLanguage?.currentLang === 'en' ? 'Some calorie values are unknown.' : 'Bazı yiyeceklerin kalorisi bilinmiyor.') : ''; }
-    const setSummaryBar = (id, amount, target) => {
+    if (summaryWater) summaryWater.textContent = TARGET_WATER > 0 ? `${todayTotals.waterMl} / ${TARGET_WATER} ml` : `${todayTotals.waterMl} ml`;
+    if (summaryCalories) { summaryCalories.textContent = `≈ ${Math.round(todayTotals.calories)}${TARGET_CAL > 0 ? ' / ' + TARGET_CAL : ''} kcal${todayTotals.unknownCalories ? ' *' : ''}`; summaryCalories.title = todayTotals.unknownCalories ? (window.GLKOAITestLanguage?.currentLang === 'en' ? 'Some calorie values are unknown.' : 'Bazı yiyeceklerin kalorisi bilinmiyor.') : ''; }
+    const setSummaryBar = (id, amount, target, visualScale = 0) => {
         const bar = document.getElementById(id);
-        const percent = Number(target) > 0 ? Math.max(0, Math.min(100, Number(amount) / Number(target) * 100)) : 0;
+        const percent = computeProgressBarPercent(amount, target, visualScale);
         if (bar) bar.style.width = `${Number.isFinite(percent) ? percent : 0}%`;
     };
-    setSummaryBar('todaySummaryWaterBar', todayTotals.waterMl, TARGET_WATER);
-    setSummaryBar('todaySummaryCaloriesBar', todayTotals.calories, TARGET_CAL);
+    setSummaryBar('todaySummaryWaterBar', todayTotals.waterMl, TARGET_WATER, VISUAL_WATER_BAR_SCALE_ML);
+    setSummaryBar('todaySummaryCaloriesBar', todayTotals.calories, TARGET_CAL, VISUAL_CALORIE_BAR_SCALE_KCAL);
+    const summaryCalBar = document.getElementById('todaySummaryCaloriesBar');
+    if (summaryCalBar) summaryCalBar.classList.toggle('is-exceeded', TARGET_CAL > 0 && todayTotals.calories > TARGET_CAL);
     const english = window.GLKOAITestLanguage?.currentLang === 'en';
     const putSummary = (id, value) => { const el = document.getElementById(id); if (el) el.textContent = value; };
     const activityMinutes = todayRecords.reduce((sum, item) => { const value = Number(item.actDuration || item.duration || 0); return sum + (Number.isFinite(value) && value > 0 ? value : 0); }, 0);
-    const activityTarget = Number(storedProfile.exerciseTarget) || 0;
     putSummary('todaySummaryActivity', `${activityMinutes}${activityTarget > 0 ? ` / ${activityTarget}` : ''} ${english ? 'min' : 'dk'}`);
     setSummaryBar('todaySummaryActivityBar', activityMinutes, activityTarget);
     const latest = predicate => todayRecords.filter(predicate).sort((a, b) => (Number(b.timestamp) || 0) - (Number(a.timestamp) || 0))[0];
@@ -4227,16 +4284,16 @@ function updateHeaderStats() {
 
     // Su Barı Güncelleme
     const currentWaterMl = Math.round(dailyWaterCups * WATER_UNIT_ML);
-    let waterPct = TARGET_WATER>0 ? (currentWaterMl / TARGET_WATER) * 100 : 0; if(waterPct > 100) waterPct = 100;
+    const waterPct = computeProgressBarPercent(currentWaterMl, TARGET_WATER, VISUAL_WATER_BAR_SCALE_ML);
 
     const elWaterVal = document.getElementById('liveWaterVal');
     const elWaterBar = document.getElementById('liveWaterBar');
     
     if(elWaterVal && elWaterBar) {
-        elWaterVal.innerText = TARGET_WATER>0 ? `${currentWaterMl} / ${TARGET_WATER} ml` : `${currentWaterMl} ml`;
+        elWaterVal.innerText = TARGET_WATER > 0 ? `${currentWaterMl} / ${TARGET_WATER} ml` : `${currentWaterMl} ml`;
         elWaterBar.style.width = `${waterPct}%`;
         
-        if (currentWaterMl < (TARGET_WATER * 0.2)) {
+        if (TARGET_WATER > 0 && currentWaterMl > 0 && currentWaterMl < (TARGET_WATER * 0.2)) {
             elWaterBar.className = 'h-full transition-all duration-700 ease-out bg-red-500 shadow-[0_0_10px_rgba(239,68,68,0.5)]';
         } else {
             elWaterBar.className = 'h-full transition-all duration-700 ease-out bg-gradient-to-r from-cyan-400 to-blue-600 shadow-[0_0_10px_rgba(59,130,246,0.5)]';
@@ -4244,15 +4301,15 @@ function updateHeaderStats() {
     }
 
     // Kalori Barı Güncelleme
-    let calPct = TARGET_CAL>0 ? (dailyCalories / TARGET_CAL) * 100 : 0; if(calPct > 100) calPct = 100;
+    const calPct = computeProgressBarPercent(dailyCalories, TARGET_CAL, VISUAL_CALORIE_BAR_SCALE_KCAL);
     const elCalVal = document.getElementById('liveCalVal');
     const elCalBar = document.getElementById('liveCalBar');
     
     if(elCalVal && elCalBar) {
-        elCalVal.innerText = TARGET_CAL>0 ? `${Math.round(dailyCalories)} / ${TARGET_CAL} kcal` : `${Math.round(dailyCalories)} kcal`;
+        elCalVal.innerText = TARGET_CAL > 0 ? `${Math.round(dailyCalories)} / ${TARGET_CAL} kcal` : `${Math.round(dailyCalories)} kcal`;
         elCalBar.style.width = `${calPct}%`;
         
-        if (TARGET_CAL>0 && dailyCalories > TARGET_CAL) { 
+        if (TARGET_CAL > 0 && dailyCalories > TARGET_CAL) { 
             elCalBar.className = 'h-full transition-all duration-700 ease-out bg-red-500 shadow-[0_0_10px_rgba(239,68,68,0.5)]'; 
         } else { 
             elCalBar.className = 'h-full transition-all duration-700 ease-out bg-gradient-to-r from-orange-300 to-orange-600 shadow-[0_0_10px_rgba(249,115,22,0.5)]'; 
@@ -4393,8 +4450,7 @@ function renderList() {
     const groups = {}; filteredData.forEach(item => { if (!groups[item.dateStr]) groups[item.dateStr] = []; groups[item.dateStr].push(item); });
     let html = '';
     const dayProfile = safeGetProfile();
-    const targetWater = Number(dayProfile.waterTarget) > 0 ? Number(dayProfile.waterTarget) : 0;
-    const targetCal = Number(dayProfile.calorieTarget) > 0 ? Number(dayProfile.calorieTarget) : 0;
+    const { waterTarget: targetWater, calorieTarget: targetCal, exerciseTarget: profileExerciseTarget } = getNutritionTargets(dayProfile);
     
     // Tarihleri yeniden eskiye sırala
     const sortedDates = Object.keys(groups).sort((a, b) => {
@@ -4423,7 +4479,7 @@ function renderList() {
         const totalActivityDurationRaw = activityItems.reduce((sum, item) => sum + toNumber(item.duration ?? item.actDuration), 0);
         // Each entry stores the same daily goal: use the most recent saved goal once.
         const recentGoals = activityItems.filter(item => toNumber(item.goal ?? item.actGoal) > 0).slice().sort((a, b) => (Number(b.timestamp) || 0) - (Number(a.timestamp) || 0));
-        const totalActivityGoalRaw = recentGoals.length ? toNumber(recentGoals[0].goal ?? recentGoals[0].actGoal) : Math.max(0, toNumber(dayProfile.exerciseTarget));
+        const totalActivityGoalRaw = recentGoals.length ? toNumber(recentGoals[0].goal ?? recentGoals[0].actGoal) : profileExerciseTarget;
         const activityPctRaw = totalActivityGoalRaw > 0 ? (totalActivityDurationRaw / totalActivityGoalRaw) * 100 : 0;
         const activityPct = Number.isFinite(activityPctRaw) ? clampPct(activityPctRaw) : 0;
         let activityBarColor = 'bg-gradient-to-r from-[#edb015] to-[#f6d067] shadow-[0_0_10px_rgba(237,176,21,0.5)]';
@@ -4435,36 +4491,34 @@ function renderList() {
         const minuteLabel = englishSummary ? 'min' : 'dk';
         const activityInfoText = totalActivityGoalRaw > 0 ? `${Math.round(totalActivityDurationRaw)} ${minuteLabel} | ${englishSummary ? 'Goal' : 'Hedef'} ${Math.round(totalActivityGoalRaw)} ${minuteLabel}` : `${Math.round(totalActivityDurationRaw)} ${minuteLabel}`;
         const showActivityBar = activeFilters.has('activity') && (totalActivityDurationRaw > 0 || activityItems.length > 0);
-        const waterPctRaw = targetWater > 0 ? (totalMl / targetWater) * 100 : (totalMl > 0 ? 100 : 0);
-        const waterPct = Number.isFinite(waterPctRaw) ? clampPct(waterPctRaw) : 0;
-        const calPctRaw = targetCal > 0 ? (totalCaloriesRaw / targetCal) * 100 : (totalCaloriesRaw > 0 ? 100 : 0);
-        const calPct = Number.isFinite(calPctRaw) ? clampPct(calPctRaw) : 0;
-        const waterBarColor = (totalMl > 0 && waterPct < 20) ? 'bg-red-500 shadow-[0_0_10px_rgba(239,68,68,0.5)]' : 'bg-gradient-to-r from-cyan-400 to-blue-600 shadow-[0_0_10px_rgba(59,130,246,0.5)]';
+        const waterPct = computeProgressBarPercent(totalMl, targetWater, VISUAL_WATER_BAR_SCALE_ML);
+        const calPct = computeProgressBarPercent(totalCaloriesRaw, targetCal, VISUAL_CALORIE_BAR_SCALE_KCAL);
+        const waterBarColor = (targetWater > 0 && totalMl > 0 && waterPct < 20) ? 'bg-red-500 shadow-[0_0_10px_rgba(239,68,68,0.5)]' : 'bg-gradient-to-r from-cyan-400 to-blue-600 shadow-[0_0_10px_rgba(59,130,246,0.5)]';
         const calBarColor = (targetCal > 0 && totalCaloriesRaw > targetCal) ? 'bg-red-500 shadow-[0_0_10px_rgba(239,68,68,0.5)]' : 'bg-gradient-to-r from-orange-300 to-orange-600 shadow-[0_0_10px_rgba(249,115,22,0.5)]';
         const waterInfoText = targetWater ? `${englishSummary ? "Consumed" : "Tüketilen"} ${totalMl} ml | ${englishSummary ? "Goal" : "Hedef"} ${targetWater} ml` : `${englishSummary ? "Consumed" : "Tüketilen"} ${totalMl} ml`;
         const calInfoText = (targetCal ? `${englishSummary ? "Consumed" : "Tüketilen"} ${totalCalories} kcal | ${englishSummary ? "Goal" : "Hedef"} ${targetCal} kcal` : `${englishSummary ? "Consumed" : "Tüketilen"} ${totalCalories} kcal`) + (dailyTotals.unknownCalories ? ' *' : '');
         const showWaterBar = targetWater > 0 || totalMl > 0;
         const showCalBar = targetCal > 0 || totalCaloriesRaw > 0;
         const shouldShowBars = showWaterBar || showCalBar || showActivityBar;
-        const activityBarHtml = showActivityBar ? `<div class="relative h-[18px] bg-slate-800 border border-slate-700 rounded-full overflow-hidden">
+        const activityBarHtml = showActivityBar ? `<div class="history-progress-track relative h-[18px] bg-slate-800 border border-slate-700 rounded-full overflow-hidden">
                     <div class="${activityBarColor} absolute inset-y-0 left-0 h-full transition-all duration-700 ease-out" style="width:${activityPct.toFixed(1)}%;"></div>
                     <div class="absolute inset-0 flex items-center justify-between px-3 text-[10px] font-bold pointer-events-none">
-                        <span class="text-[#f6d067] uppercase tracking-wide flex items-center gap-1"><i class="ph-fill ph-person-simple-run text-[11px]"></i> ${englishSummary ? "Activity" : "Aktivite"}</span>
-                        <span class="text-slate-200 font-semibold normal-case whitespace-nowrap">${activityInfoText}</span>
+                        <span class="history-progress-label-activity text-[#f6d067] uppercase tracking-wide flex items-center gap-1"><i class="ph-fill ph-person-simple-run text-[11px]"></i> ${englishSummary ? "Activity" : "Aktivite"}</span>
+                        <span class="history-progress-value text-slate-200 font-semibold normal-case whitespace-nowrap">${activityInfoText}</span>
                     </div>
                 </div>` : '';
-        const waterBarHtml = showWaterBar ? `<div class="relative h-[18px] bg-slate-800 border border-slate-700 rounded-full overflow-hidden">
+        const waterBarHtml = showWaterBar ? `<div class="history-progress-track relative h-[18px] bg-slate-800 border border-slate-700 rounded-full overflow-hidden">
                     <div class="${waterBarColor} absolute inset-y-0 left-0 h-full transition-all duration-700 ease-out" style="width:${waterPct.toFixed(1)}%;"></div>
                     <div class="absolute inset-0 flex items-center justify-between px-3 text-[10px] font-bold pointer-events-none">
-                        <span class="text-cyan-200 uppercase tracking-wide">${englishSummary ? "Water" : "Su"}</span>
-                        <span class="text-slate-200 font-semibold normal-case whitespace-nowrap">${waterInfoText}</span>
+                        <span class="history-progress-label-water text-cyan-200 uppercase tracking-wide">${englishSummary ? "Water" : "Su"}</span>
+                        <span class="history-progress-value text-slate-200 font-semibold normal-case whitespace-nowrap">${waterInfoText}</span>
                     </div>
                 </div>` : '';
-        const calBarHtml = showCalBar ? `<div class="relative h-[18px] bg-slate-800 border border-slate-700 rounded-full overflow-hidden">
+        const calBarHtml = showCalBar ? `<div class="history-progress-track relative h-[18px] bg-slate-800 border border-slate-700 rounded-full overflow-hidden">
                     <div class="${calBarColor} absolute inset-y-0 left-0 h-full transition-all duration-700 ease-out" style="width:${calPct.toFixed(1)}%;"></div>
                     <div class="absolute inset-0 flex items-center justify-between px-3 text-[10px] font-bold pointer-events-none">
-                        <span class="text-orange-200 uppercase tracking-wide">${englishSummary ? "Calories" : "Kalori"}</span>
-                        <span class="text-slate-200 font-semibold normal-case whitespace-nowrap">${calInfoText}</span>
+                        <span class="history-progress-label-calories text-orange-200 uppercase tracking-wide">${englishSummary ? "Calories" : "Kalori"}</span>
+                        <span class="history-progress-value text-slate-200 font-semibold normal-case whitespace-nowrap">${calInfoText}</span>
                     </div>
                 </div>` : '';
         const barsHtml = shouldShowBars ? `<div class="mt-3 flex flex-col gap-2">
@@ -4785,6 +4839,7 @@ function saveIndependentEntry(kind, medicationScope = null) {
             FoodLibraryManager.selectedFoods = {};
             FoodLibraryManager.closePanel();
             FoodLibraryManager.renderGrid();
+            window.CentralMedTracker?.advanceMealSlot();
         } else if (kind === 'activity') {
             selectedActivity = ''; selectedActivityMood = '';
             const tempo=document.getElementById('actTempo');if(tempo)tempo.value='';window.ActivityEnergy?.preview();
@@ -4800,7 +4855,6 @@ function saveIndependentEntry(kind, medicationScope = null) {
         renderList(); updateHeaderStats(); updateHeaderDots(); updateSaveButtonVisibility(); schedulePostMealReminder();
     } catch (error) { console.error('Saved entry refresh failed:', error); }
     showToast(entry.postMealReminderAt ? (english ? 'Saved. Reminder in 2 hours.' : 'Kaydedildi. 2 saat sonra hatırlatma.') : (english ? 'Saved.' : 'Kaydedildi.'), 'success');
-    if (kind === 'nutrition') showNutritionMedicationHint();
 }
 
 const reminderCategories = {
@@ -5239,7 +5293,6 @@ function initIndependentSaveButtons() {
         ['glucoseDetails', 'glucose', 'Kan şekerini kaydet', 'Save blood glucose'],
         ['bpDetails', 'pressure', 'Tansiyonu kaydet', 'Save blood pressure'],
         ['nutDetails', 'nutrition', 'Öğünü Kaydet', 'Save meal'],
-        ['nutDetails', 'medication', 'Seçtiğim İlaç ve Takviyeleri Kaydet', 'Save selected medicines and supplements'],
         ['activityDetails', 'activity', 'Aktiviteyi kaydet', 'Save activity'],
         ['statusDetails', 'symptom', 'Belirtileri kaydet', 'Save symptoms']
     ];
@@ -5257,9 +5310,9 @@ function initIndependentSaveButtons() {
         const medsSection = document.getElementById('nutritionMedsSection');
         if (kind === 'symptom' && document.getElementById('symptomMedsSection')) {
             document.getElementById('symptomMedsSection').before(button);
-        } else if ((kind === 'nutrition' || kind === 'medication') && medsContainer && medsContainer.parentElement) {
+        } else if (kind === 'nutrition' && medsContainer && medsContainer.parentElement) {
             button.classList.add('independent-save-inline');
-            if (kind === 'nutrition' && medsSection) medsSection.before(button);
+            if (medsSection) medsSection.before(button);
             else medsContainer.after(button);
         } else section.appendChild(button);
     });
@@ -5310,6 +5363,7 @@ function setMainView(view, scroll = true) {
     setVisible('assistantContainer', view === 'reminders');
     setVisible('historySection', view === 'history');
     if (view === 'history' && previousView !== view) renderList();
+    if (view === 'home' || view === 'edit') updateHeaderStats();
     const report = document.getElementById('reportSection');
     if (report) report.classList.toggle('hidden', view !== 'analysis');
     if(view === 'analysis')window.HealthReport?.renderDashboard();
@@ -5335,13 +5389,11 @@ function initMainNavigation() {
 }
 document.addEventListener('DOMContentLoaded', initMainNavigation, { once: true });
 function syncNutritionMedicationSaveVisibility() {
-    const button = document.querySelector('[data-independent-save="medication"]');
-    if (!button) return;
+    const legacyButton = document.querySelector('#nutDetails [data-independent-save="medication"]');
+    if (legacyButton) legacyButton.hidden = true;
     const meds = DataManager.getProfile()?.medications;
-    const hasMeds = Array.isArray(meds) && meds.some(med => typeof med?.name === 'string' && med.name.trim());
-    button.hidden = !hasMeds;
+    const hasMeds = Array.isArray(meds) && meds.some(med => typeof med?.name === 'string' && med.name.trim() && window.CentralMedTracker?.shouldShowInContext(med, 'nutrition'));
     document.getElementById('nutritionMedsSection')?.classList.toggle('hidden', !hasMeds);
-    updateMedicationSaveLabels();
 }
 document.addEventListener('DOMContentLoaded', initIndependentSaveButtons, { once: true });
 
@@ -6672,229 +6724,496 @@ function renderMainPageMeds() {
     renderGlucoseEntryMeds(); // Glikoz ekranındaki ilaçları da güncelle
     renderBpEntryMeds(); // Tansiyon ekranındaki ilaçları güncelle
     renderNutritionMeds(); // Beslenme ekranındaki ilaçları güncelle
+    renderActivityMeds(); // Aktivite ekranındaki spor takviyelerini güncelle
     renderSymptomMeds();
     renderActivityButtons(); // Aktiviteleri yükle
 }
 
+const CentralMedTracker = (() => {
+    let undoToastTimer = null;
+    let currentMealSlotId = 1;
+    const say = (tr, en) => window.GLKOAITestLanguage?.currentLang === 'en' ? en : tr;
+    function getTodayDateStr() {
+        const now = new Date();
+        return `${String(now.getDate()).padStart(2, '0')}.${String(now.getMonth() + 1).padStart(2, '0')}.${now.getFullYear()}`;
+    }
+    function getNowTimeStr() {
+        const now = new Date();
+        return `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+    }
+    function advanceMealSlot() {
+        currentMealSlotId += 1;
+        refreshAll();
+    }
+    function getTargetCount(med) {
+        if (!med) return 1;
+        const explicitTarget = Number(med.dailyTarget);
+        if (Number.isInteger(explicitTarget) && explicitTarget >= 1 && explicitTarget <= 12) return explicitTarget;
+        if (med.frequency === 'needed' || med.frequency === 'occasional' || med.usageTiming === 'as_needed') return 0;
+        const times = Array.isArray(med.intakeTimes) ? med.intakeTimes.filter(Boolean) : [];
+        if (times.length > 0) return times.length;
+        const parsed = String(med.time || '').match(/\b(?:[01]\d|2[0-3]):[0-5]\d\b/g);
+        if (parsed && parsed.length > 0) return parsed.length;
+        if (med.usageTiming === 'with_meal') {
+            const plannedMeals = Number(DataManager.getProfile()?.dietPlan?.mainMeals);
+            return Number.isInteger(plannedMeals) && plannedMeals >= 1 && plannedMeals <= 6 ? plannedMeals : 3;
+        }
+        return 1;
+    }
+    function recordContainsMed(record, targetKey) {
+        if (!record || !targetKey) return false;
+        if (Array.isArray(record.medicationIntakes) && record.medicationIntakes.length) {
+            return record.medicationIntakes.some(m => normalizeMedName(m?.name || '') === targetKey);
+        }
+        if (typeof record.drugs === 'string' && record.drugs.trim()) {
+            return record.drugs.split(',').some(raw => {
+                const cleanName = raw.replace(/\s*\([^)]*\)/g, '').replace(/\s*\[[^\]]*\]/g, '').trim();
+                return normalizeMedName(cleanName) === targetKey;
+            });
+        }
+        return false;
+    }
+    function getTodayIntakes(medName) {
+        const targetKey = normalizeMedName(medName);
+        if (!targetKey) return { count: 0, latestRecord: null, records: [] };
+        const todayStr = getTodayDateStr();
+        const records = (DataManager.getAll() || [])
+            .filter(item => item && item.dateStr === todayStr && recordContainsMed(item, targetKey))
+            .sort((a, b) => Number(b.timestamp || 0) - Number(a.timestamp || 0));
+        return { count: records.length, latestRecord: records[0] || null, records };
+    }
+    function getBadgeState(med, context = '') {
+        const target = getTargetCount(med);
+        const info = getTodayIntakes(med?.name || '');
+        const taken = info.count;
+        const label = target > 0 ? `${taken}/${target}` : String(taken);
+        const isTaken = taken > 0;
+        const isComplete = target > 0 ? taken >= target : taken > 0;
+        const takenThisMealSlot = info.records.some(r => r && r.mealSlotId === currentMealSlotId);
+        const isMealScoped = context === 'nutrition' && med?.usageTiming === 'with_meal';
+        const visuallyActive = isMealScoped && !isComplete ? takenThisMealSlot : isTaken;
+        return {
+            taken,
+            target,
+            label,
+            isTaken,
+            isComplete,
+            takenThisMealSlot,
+            visuallyActive,
+            latestRecord: info.latestRecord,
+            records: info.records
+        };
+    }
+    function shouldShowInContext(med, context) {
+        if (!med || !med.name) return false;
+        const areas = Array.isArray(med.displayAreas) ? med.displayAreas : null;
+        const timing = med.usageTiming || 'any';
+        const kind = med.productKind || med.productType || '';
+        if (context === 'glucose') {
+            if (areas) return areas.includes('glucose') || med.isDiabetesMed === true || med.isGlucoseMed === true;
+            return med.isDiabetesMed === true || med.isGlucoseMed === true || timing === 'with_meal';
+        }
+        if (context === 'pressure') {
+            if (areas) return areas.includes('pressure') || med.isBpMed === true;
+            return med.isBpMed === true;
+        }
+        if (context === 'nutrition') {
+            if (timing === 'with_meal') return true;
+            return !areas || areas.includes('nutrition');
+        }
+        if (context === 'activity') {
+            return kind === 'sports' || timing === 'with_activity' || (Array.isArray(areas) && areas.includes('activity'));
+        }
+        if (context === 'symptom') {
+            if (timing === 'as_needed') return true;
+            return !areas || areas.includes('symptom');
+        }
+        return true;
+    }
+    function sortForContext(meds, context) {
+        return meds.slice().sort((a, b) => {
+            if (context === 'nutrition') {
+                const aMeal = a.usageTiming === 'with_meal' ? 0 : 1;
+                const bMeal = b.usageTiming === 'with_meal' ? 0 : 1;
+                if (aMeal !== bMeal) return aMeal - bMeal;
+            }
+            if (context === 'activity') {
+                const aSport = (a.productKind === 'sports' || a.usageTiming === 'with_activity') ? 0 : 1;
+                const bSport = (b.productKind === 'sports' || b.usageTiming === 'with_activity') ? 0 : 1;
+                if (aSport !== bSport) return aSport - bSport;
+            }
+            return String(a.name || '').localeCompare(String(b.name || ''), 'tr');
+        });
+    }
+    function timingShortTag(med) {
+        switch (med?.usageTiming) {
+            case 'with_meal': return say('Öğünle', 'With meal');
+            case 'with_activity': return say('Aktiviteyle', 'With activity');
+            case 'morning_single': return say('Sabah · tek', 'Morning · 1x');
+            case 'evening': return say('Akşam', 'Evening');
+            case 'as_needed': return say('Gerektiğinde', 'As needed');
+            default: {
+                const times = Array.isArray(med?.intakeTimes) ? med.intakeTimes.filter(Boolean) : [];
+                return times.length ? times.slice(0, 2).join(', ') : '';
+            }
+        }
+    }
+    function showUndoToast(message, onUndo) {
+        let bar = document.getElementById('medUndoToast');
+        if (!bar) {
+            bar = document.createElement('div');
+            bar.id = 'medUndoToast';
+            bar.className = 'med-undo-toast no-print';
+            bar.setAttribute('role', 'status');
+            bar.setAttribute('aria-live', 'polite');
+            document.body.appendChild(bar);
+        }
+        if (undoToastTimer) clearTimeout(undoToastTimer);
+        bar.replaceChildren();
+        const text = document.createElement('span');
+        text.className = 'med-undo-toast-text';
+        text.textContent = message;
+        bar.appendChild(text);
+        if (typeof onUndo === 'function') {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'med-undo-toast-btn';
+            btn.textContent = say('GERİ AL', 'UNDO');
+            btn.addEventListener('click', () => {
+                if (undoToastTimer) clearTimeout(undoToastTimer);
+                bar.classList.remove('is-visible');
+                onUndo();
+            });
+            bar.appendChild(btn);
+        }
+        bar.classList.add('is-visible');
+        undoToastTimer = setTimeout(() => {
+            bar.classList.remove('is-visible');
+            undoToastTimer = null;
+        }, 5500);
+    }
+    function refreshAll() {
+        try {
+            if (typeof renderGlucoseEntryMeds === 'function') renderGlucoseEntryMeds();
+            if (typeof renderBpEntryMeds === 'function') renderBpEntryMeds();
+            if (typeof renderNutritionMeds === 'function') renderNutritionMeds();
+            if (typeof renderActivityMeds === 'function') renderActivityMeds();
+            if (typeof renderSymptomMeds === 'function') renderSymptomMeds();
+            if (typeof renderMainPageMeds === 'function') renderMainPageMeds();
+            window.MedicationModule?.render();
+            if (typeof renderList === 'function') renderList();
+            if (typeof updateHeaderStats === 'function') updateHeaderStats();
+            if (typeof updateHeaderDots === 'function') updateHeaderDots();
+        } catch (err) {
+            console.error('CentralMedTracker refresh error:', err);
+        }
+    }
+    function recordTake(medName, opts = {}) {
+        if (document.body.classList.contains('edit-mode-active')) {
+            showToast(say('Önce kayıt düzenlemesini tamamla.', 'Finish editing the record first.'), 'warn');
+            return null;
+        }
+        const profile = DataManager.getProfile();
+        const med = (profile.medications || []).find(m => normalizeMedName(m?.name) === normalizeMedName(medName));
+        if (!med) return null;
+        const dateStr = opts.dateStr || getTodayDateStr();
+        const time = opts.time || getNowTimeStr();
+        const timestamp = Number.isFinite(opts.timestamp) ? opts.timestamp : Date.now();
+        const strength = formatMedicationStrength(med);
+        const amount = String(opts.amount || med.intakeAmount || '').trim();
+        const safeAmount = amount ? ` (${amount.replace(/[,()[\]]/g, ' ')})` : '';
+        const drugs = `${med.name}${strength ? ' (' + strength + ')' : ''}${safeAmount} [${time}]`;
+        let id = Date.now();
+        while (DataManager.getItem(id)) id++;
+        const entry = buildIndependentEntry('medication', { dateStr, time, timestamp, drugs }, {}, id);
+        entry.medicationIntakes = [{ name: med.name, strength, amount }];
+        if (opts.context === 'nutrition' || med.usageTiming === 'with_meal') {
+            entry.mealSlotId = currentMealSlotId;
+        }
+        const previous = DataManager.getAll().slice();
+        try {
+            DataManager.addOrUpdate(entry);
+        } catch (err) {
+            DataManager._data = previous;
+            showToast(say('İlaç kaydı oluşturulamadı.', 'Could not save medicine intake.'), 'error');
+            return null;
+        }
+        refreshAll();
+        const state = getBadgeState(med, opts.context || '');
+        showUndoToast(
+            `${med.name} ${say('alındı', 'taken')} (${state.label})`,
+            () => undoLastTake(med.name, entry.id)
+        );
+        return entry;
+    }
+    function undoLastTake(medName, specificRecordId = null) {
+        const targetKey = normalizeMedName(medName);
+        if (!targetKey) return false;
+        const info = getTodayIntakes(medName);
+        const target = specificRecordId != null
+            ? (DataManager.getItem(specificRecordId) || info.latestRecord)
+            : info.latestRecord;
+        if (!target) return false;
+        const isStandaloneSingle = target.type === 'medication_only' && (
+            (Array.isArray(target.medicationIntakes) && target.medicationIntakes.length <= 1) ||
+            (!Array.isArray(target.medicationIntakes) && String(target.drugs || '').split(',').length <= 1)
+        );
+        if (isStandaloneSingle) {
+            DataManager.delete(target.id);
+        } else {
+            const updated = { ...target };
+            if (Array.isArray(updated.medicationIntakes)) {
+                updated.medicationIntakes = updated.medicationIntakes.filter(m => normalizeMedName(m?.name || '') !== targetKey);
+            }
+            if (typeof updated.drugs === 'string') {
+                const kept = updated.drugs.split(',').map(s => s.trim()).filter(raw => {
+                    const cleanName = raw.replace(/\s*\([^)]*\)/g, '').replace(/\s*\[[^\]]*\]/g, '').trim();
+                    return cleanName && normalizeMedName(cleanName) !== targetKey;
+                });
+                updated.drugs = kept.join(', ');
+            }
+            if (updated.type === 'medication_only' && !updated.drugs && (!updated.medicationIntakes || !updated.medicationIntakes.length)) {
+                DataManager.delete(target.id);
+            } else {
+                DataManager.addOrUpdate(updated);
+            }
+        }
+        refreshAll();
+        showUndoToast(`${medName} ${say('alımı geri alındı', 'intake undone')}`);
+        return true;
+    }
+    function toggleCard(medName, opts = {}) {
+        const profile = DataManager.getProfile();
+        const med = (profile.medications || []).find(m => normalizeMedName(m?.name) === normalizeMedName(medName));
+        if (!med) return;
+        const context = opts.context || '';
+        const state = getBadgeState(med, context);
+        if (context === 'nutrition' && med.usageTiming === 'with_meal' && state.takenThisMealSlot && !state.isComplete) {
+            const slotRec = state.records.find(r => r && r.mealSlotId === currentMealSlotId);
+            undoLastTake(med.name, slotRec ? slotRec.id : null);
+            return;
+        }
+        // Single-dose or already reached daily target: tapping again cleanly undoes last intake!
+        if ((state.target === 1 && state.taken >= 1) || (state.target >= 2 && state.taken >= state.target)) {
+            undoLastTake(med.name);
+        } else {
+            recordTake(med.name, opts);
+        }
+    }
+    function createUnifiedCard(med, context, extraClass = '') {
+        const color = med.color || getMedColor(med.name);
+        const state = getBadgeState(med, context);
+        const strength = formatMedicationStrength(med);
+        const timingText = timingShortTag(med);
+        const metaLine = [strength, timingText].filter(Boolean).join(' · ');
+        const wrap = document.createElement('div');
+        const slotPendingClass = state.isTaken && !state.visuallyActive ? 'med-card--slot-pending' : '';
+        wrap.className = `med-quick-card ${state.visuallyActive ? 'med-card--taken' : 'med-card--pending'} ${state.isComplete ? 'med-card--complete' : ''} ${slotPendingClass} ${extraClass}`.trim();
+        wrap.style.setProperty('--med-color', color);
+        wrap.dataset.name = med.name;
+
+        const mainBtn = document.createElement('button');
+        mainBtn.type = 'button';
+        mainBtn.className = 'med-quick-main';
+        mainBtn.setAttribute('aria-pressed', String(state.visuallyActive));
+        mainBtn.setAttribute('aria-label', `${med.name} (${state.label}) — ${state.isComplete ? say('Geri almak için dokun', 'Tap to undo') : say('Alındı işaretle', 'Mark as taken')}`);
+        mainBtn.innerHTML = `
+            <span class="med-quick-accent" aria-hidden="true"></span>
+            <i class="ph-fill ph-pill med-quick-icon" aria-hidden="true"></i>
+            <span class="med-quick-text">
+                <strong class="med-quick-name">${escapeMedicationText(med.name)}</strong>
+                ${metaLine ? `<small class="med-quick-meta">${escapeMedicationText(metaLine)}</small>` : ''}
+            </span>
+        `;
+        mainBtn.addEventListener('click', () => toggleCard(med.name, { context }));
+
+        const badge = document.createElement('span');
+        badge.className = `med-dose-badge ${state.isComplete ? 'is-complete' : state.isTaken ? 'is-partial' : 'is-pending'}`;
+        badge.textContent = state.label;
+        badge.setAttribute('title', state.target > 0
+            ? say(`Bugün ${state.taken} / ${state.target} doz`, `${state.taken} of ${state.target} doses today`)
+            : say(`Bugün ${state.taken} kez`, `${state.taken} taken today`));
+
+        wrap.append(mainBtn, badge);
+
+        if (state.isTaken) {
+            const undoBtn = document.createElement('button');
+            undoBtn.type = 'button';
+            undoBtn.className = 'med-undo-chip';
+            undoBtn.setAttribute('aria-label', `${med.name}: ${say('Son alımı geri al', 'Undo last intake')}`);
+            undoBtn.title = say('Son alımı geri al', 'Undo last intake');
+            undoBtn.innerHTML = '<i class="ph-bold ph-arrow-counter-clockwise" aria-hidden="true"></i>';
+            undoBtn.addEventListener('click', event => {
+                event.stopPropagation();
+                undoLastTake(med.name);
+            });
+            wrap.appendChild(undoBtn);
+        }
+        return wrap;
+    }
+    return { getTodayDateStr, getTargetCount, getTodayIntakes, getBadgeState, shouldShowInContext, sortForContext, timingShortTag, recordTake, undoLastTake, toggleCard, advanceMealSlot, createUnifiedCard, refreshAll, showUndoToast };
+})();
+window.CentralMedTracker = CentralMedTracker;
+
 function updateMedicationSaveLabels() {
-    for (const [scope, container, medicationClass] of [['pressure', 'bpMedsContainer', 'bp-med-btn'], ['glucose', 'glucoseMedsContainer', 'glucose-med-btn']]) {
-        const button = document.querySelector(`#${scope === 'pressure' ? 'pressure' : 'glucose'}MedicationSave [data-independent-save="medication-${scope}"]`);
-        if (!button) continue;
-        const count = document.querySelectorAll(`#${container} .${medicationClass}.active`).length;
-        button.dataset.testTr = count > 1 ? 'İLAÇLARI KAYDET' : 'İLACI KAYDET';
-        button.dataset.testEn = count > 1 ? 'SAVE MEDICINES' : 'SAVE MEDICINE';
-        button.textContent = window.GLKOAITestLanguage?.currentLang === 'en' ? button.dataset.testEn : button.dataset.testTr;
-    }
-    const nutritionButton = document.querySelector('#nutDetails [data-independent-save="medication"]');
-    if (nutritionButton) {
-        const selected = document.querySelectorAll('.med-btn.btn-active-med, .glucose-med-btn.active, .bp-med-btn.active, .nutrition-med-btn.active, .symptom-med-btn.active');
-        const count = new Set(Array.from(selected, button => normalizeMedName(button.dataset.name || '')).filter(Boolean)).size;
-        nutritionButton.dataset.testTr = count > 1 ? 'İLAÇLARI KAYDET' : 'İLACI KAYDET';
-        nutritionButton.dataset.testEn = count > 1 ? 'SAVE MEDICINES' : 'SAVE MEDICINE';
-        nutritionButton.textContent = window.GLKOAITestLanguage?.currentLang === 'en' ? nutritionButton.dataset.testEn : nutritionButton.dataset.testTr;
-    }
-    const symptomButton = document.getElementById('symptomMedicationSave');
-    if (symptomButton) {
-        const count = document.querySelectorAll('#symptomMedsContainer .symptom-med-btn.active').length;
-        symptomButton.dataset.testTr = count > 1 ? 'İLAÇLARI KAYDET' : 'İLACI KAYDET';
-        symptomButton.dataset.testEn = count > 1 ? 'SAVE MEDICINES' : 'SAVE MEDICINE';
-        symptomButton.textContent = window.GLKOAITestLanguage?.currentLang === 'en' ? symptomButton.dataset.testEn : symptomButton.dataset.testTr;
+    // Legacy save-med buttons removed in favor of one-tap central recording via CentralMedTracker
+    for (const id of ['glucoseMedicationSave', 'pressureMedicationSave', 'symptomMedicationSave']) {
+        const el = document.getElementById(id);
+        if (el) el.hidden = true;
     }
 }
 
-function syncMeasurementMedicationAction(container,scope,hasMeds) {
-    if(!container)return;
-    const id=scope==='glucose'?'glucoseMedicationSave':'pressureMedicationSave';
-    let wrapper=document.getElementById(id);
-    if(!wrapper){
-        wrapper=document.createElement('div');wrapper.id=id;wrapper.className='measurement-medication-action w-full';
-        const note=document.createElement('p');note.className='measurement-medication-note';
-        note.dataset.testTr='Aldığınız ilacı seçip ilaç alımını ayrıca kaydedin.';
-        note.dataset.testEn='Select the medicine you took and save it separately.';
-        note.textContent=window.GLKOAITestLanguage?.currentLang==='en'?note.dataset.testEn:note.dataset.testTr;
-        const button=document.createElement('button');button.type='button';button.className='independent-save-button independent-save-inline';
-        button.dataset.independentSave='medication-'+scope;
-        button.dataset.testTr='SEÇTİĞİM İLACI KAYDET';button.dataset.testEn='SAVE SELECTED MEDICINE';
-        button.textContent=window.GLKOAITestLanguage?.currentLang==='en'?button.dataset.testEn:button.dataset.testTr;
-        button.addEventListener('click',()=>saveIndependentEntry('medication',scope));wrapper.append(note,button);container.after(wrapper);
-    }
-    wrapper.hidden=!hasMeds;
-    updateMedicationSaveLabels();
+function syncMeasurementMedicationAction(container, scope, hasMeds) {
+    const id = scope === 'glucose' ? 'glucoseMedicationSave' : 'pressureMedicationSave';
+    const existing = document.getElementById(id);
+    if (existing) existing.remove();
 }
 
 function renderGlucoseEntryMeds() {
     const container = document.getElementById('glucoseMedsContainer');
     if (!container) return;
-    
     container.innerHTML = '';
     const profile = DataManager.getProfile();
-    // Sadece Diyabet bölümünden eklenen ilaçları filtrele
-    const diabetesMeds = (profile.medications || []).filter(m => m.isDiabetesMed === true || m.isGlucoseMed === true);
-    
-    syncMeasurementMedicationAction(container, 'glucose', diabetesMeds.length > 0);
+    const diabetesMeds = CentralMedTracker.sortForContext(
+        (profile.medications || []).filter(m => CentralMedTracker.shouldShowInContext(m, 'glucose')),
+        'glucose'
+    );
+    syncMeasurementMedicationAction(container, 'glucose', false);
     if (diabetesMeds.length === 0) {
         container.classList.add('hidden');
         return;
     }
-    
     container.classList.remove('hidden');
-    
-    diabetesMeds.forEach(m => {
-        const color = m.color || getMedColor(m.name);
-        const btn = document.createElement('button');
-        btn.className = 'glucose-med-btn w-full flex items-center gap-3 bg-slate-800/40 p-2 rounded-xl border border-slate-700/50 hover:border-emerald-500/30 transition-all text-left group';
-        btn.dataset.name = m.name;
-        btn.dataset.dose = m.dose || '';
-        btn.dataset.strength = formatMedicationStrength(m);
-        btn.dataset.color = color;
-        btn.onclick = function() { toggleGlucoseMed(this); };
-        
-        btn.innerHTML = `
-            <div class="w-1.5 h-8 rounded-full shrink-0 transition-all" style="background-color: ${color}; box-shadow: 0 0 8px ${color}40"></div>
-            <div class="flex flex-col leading-tight">
-                <span class="text-[11px] font-bold text-white">${escapeMedicationText(m.name)}</span>
-                ${formatMedicationStrength(m) ? `<span class="text-[9px] text-slate-500 font-medium">${escapeMedicationText(formatMedicationStrength(m))}</span>` : ''}
-            </div>
-        `;
-        container.appendChild(btn);
-    });
+    container.className = 'med-quick-grid mt-3 pt-3 border-t border-slate-700/50';
+    diabetesMeds.forEach(m => container.appendChild(CentralMedTracker.createUnifiedCard(m, 'glucose', 'glucose-med-card')));
 }
 
 function renderBpEntryMeds() {
     const container = document.getElementById('bpMedsContainer');
     if (!container) return;
-    
     container.innerHTML = '';
     const profile = DataManager.getProfile();
-    // Sadece Tansiyon bölümünden eklenen ilaçları filtrele
-    const bpMeds = (profile.medications || []).filter(m => m.isBpMed === true);
-    
-    syncMeasurementMedicationAction(container, 'pressure', bpMeds.length > 0);
+    const bpMeds = CentralMedTracker.sortForContext(
+        (profile.medications || []).filter(m => CentralMedTracker.shouldShowInContext(m, 'pressure')),
+        'pressure'
+    );
+    syncMeasurementMedicationAction(container, 'pressure', false);
     if (bpMeds.length === 0) {
         container.classList.add('hidden');
         return;
     }
-    
     container.classList.remove('hidden');
-    
-    bpMeds.forEach(m => {
-        const color = m.color || getMedColor(m.name);
-        const btn = document.createElement('button');
-        btn.className = 'bp-med-btn w-full flex items-center gap-3 bg-slate-800/40 p-2 rounded-xl border border-slate-700/50 hover:border-rose-500/30 transition-all text-left group';
-        btn.dataset.name = m.name;
-        btn.dataset.dose = m.dose || '';
-        btn.dataset.strength = formatMedicationStrength(m);
-        btn.dataset.color = color;
-        btn.onclick = function() { toggleBpMed(this); };
-        
-        btn.innerHTML = `
-            <div class="w-1.5 h-8 rounded-full shrink-0 transition-all" style="background-color: ${color}; box-shadow: 0 0 8px ${color}40"></div>
-            <div class="flex flex-col leading-tight">
-                <span class="text-[11px] font-bold text-white">${escapeMedicationText(m.name)}</span>
-                ${formatMedicationStrength(m) ? `<span class="text-[9px] text-slate-500 font-medium">${escapeMedicationText(formatMedicationStrength(m))}</span>` : ''}
-            </div>
-        `;
-        container.appendChild(btn);
-    });
+    container.className = 'med-quick-grid w-full pt-3 border-t border-slate-700/50';
+    bpMeds.forEach(m => container.appendChild(CentralMedTracker.createUnifiedCard(m, 'pressure', 'bp-med-card')));
 }
 
-let nutritionMedicationHintTimer = null;
 function showNutritionMedicationHint() {
-    const container = document.getElementById('nutritionMedsContainer');
-    const hint = document.getElementById('nutritionMedicationHint');
-    if (!hint || !container?.querySelector('.nutrition-med-btn')) return;
-    const details = document.getElementById('nutritionMedsDetails'); if (details) details.open = true;
-    if (nutritionMedicationHintTimer) clearTimeout(nutritionMedicationHintTimer);
-    hint.hidden = false;
-    hint.scrollIntoView?.({ behavior: 'smooth', block: 'nearest' });
-    nutritionMedicationHintTimer = setTimeout(() => { hint.hidden = true; nutritionMedicationHintTimer = null; }, 10000);
+    // Removed confusing auto-popup hint; meal medicines appear live with badges in nutritionMedsSection
 }
 
 function renderNutritionMeds() {
     const container = document.getElementById('nutritionMedsContainer');
+    const section = document.getElementById('nutritionMedsSection');
     if (!container) return;
-    
     container.innerHTML = '';
-    
     const profile = DataManager.getProfile();
-    const userMeds = (profile.medications || []).filter(m => !Array.isArray(m.displayAreas) || m.displayAreas.includes('nutrition'));
+    const userMeds = CentralMedTracker.sortForContext(
+        (profile.medications || []).filter(m => CentralMedTracker.shouldShowInContext(m, 'nutrition')),
+        'nutrition'
+    );
     syncNutritionMedicationSaveVisibility();
-
     if (userMeds.length === 0) {
         container.classList.add('hidden');
+        if (section) section.classList.add('hidden');
         return;
     }
-    
+    if (section) section.classList.remove('hidden');
     container.classList.remove('hidden');
-    container.className = 'flex flex-wrap gap-2 mt-4 pt-2 border-t border-slate-700/30 mb-3';
-    const hintBox = document.createElement('div');
-    hintBox.id = 'nutritionMedicationHint';
-    hintBox.hidden = true;
-    hintBox.setAttribute('role', 'status');
-    hintBox.className = 'nutrition-med-reminder w-full flex items-start gap-2 rounded-xl border border-amber-400/40 bg-amber-500/10 px-3 py-2 mb-1';
-    const hintIcon = document.createElement('i');
-    hintIcon.className = 'ph-fill ph-info text-amber-400 text-lg shrink-0';
-    hintIcon.setAttribute('aria-hidden', 'true');
-    const hint = document.createElement('p');
-    hint.className = 'text-xs text-amber-100 font-semibold leading-relaxed';
-    hint.dataset.testTr = 'Bu öğünle ilişkili aldığınız ilaçları seçin.';
-    hint.dataset.testEn = 'Select medicines taken with this meal.';
-    hint.textContent = window.GLKOAITestLanguage?.currentLang === 'en' ? hint.dataset.testEn : hint.dataset.testTr;
-    hintBox.append(hintIcon, hint);
-    container.appendChild(hintBox);
-    
+    container.className = 'med-quick-grid mt-2 pt-2';
+    let takenTotal = 0, targetTotal = 0;
     userMeds.forEach(med => {
-        if (!med || !med.name) return;
-        
-        const displayName = med.name;
-        const color = med.color || getMedColor(displayName);
-
-        const btn = document.createElement('button');
-        btn.className = 'nutrition-med-btn flex-1 min-w-[22%] flex items-center gap-2 bg-slate-800/40 p-2 rounded-xl border border-slate-700/50 hover:border-blue-500/30 transition-all text-left group';
-        btn.dataset.name = displayName;
-        btn.dataset.dose = med.dose || '';
-        btn.dataset.strength = formatMedicationStrength(med);
-        btn.dataset.color = color;
-        btn.onclick = function() { toggleNutritionMed(this); };
-        
-        btn.innerHTML = `
-            <div class="w-1.5 h-6 rounded-full shrink-0 transition-all" style="background-color: ${color}; box-shadow: 0 0 8px ${color}40"></div>
-            <div class="flex flex-col leading-tight">
-                <span class="text-[10px] font-bold text-white">${escapeMedicationText(displayName)}</span>
-                ${formatMedicationStrength(med) ? `<span class="text-[9px] text-slate-400">${escapeMedicationText(formatMedicationStrength(med))}</span>` : ''}
-            </div>
-        `;
-        container.appendChild(btn);
+        const st = CentralMedTracker.getBadgeState(med);
+        takenTotal += st.taken;
+        targetTotal += st.target;
+        container.appendChild(CentralMedTracker.createUnifiedCard(med, 'nutrition', 'nutrition-med-card'));
     });
+    const summaryLabel = document.querySelector('#nutritionMedsDetails > summary > span');
+    if (summaryLabel) {
+        const en = window.GLKOAITestLanguage?.currentLang === 'en';
+        const baseTr = 'ÖĞÜN İLAÇLARI';
+        const baseEn = 'MEAL MEDICINES';
+        const suffix = targetTotal > 0 ? ` (${takenTotal}/${targetTotal})` : (takenTotal > 0 ? ` (${takenTotal})` : '');
+        summaryLabel.dataset.testTr = baseTr + suffix;
+        summaryLabel.dataset.testEn = baseEn + suffix;
+        summaryLabel.textContent = (en ? baseEn : baseTr) + suffix;
+    }
 }
+
+function renderActivityMeds() {
+    const container = document.getElementById('activityMedsContainer');
+    const section = document.getElementById('activityMedsSection');
+    if (!container) return;
+    container.innerHTML = '';
+    const profile = DataManager.getProfile();
+    const actMeds = CentralMedTracker.sortForContext(
+        (profile.medications || []).filter(m => CentralMedTracker.shouldShowInContext(m, 'activity')),
+        'activity'
+    );
+    if (actMeds.length === 0) {
+        container.classList.add('hidden');
+        if (section) section.classList.add('hidden');
+        return;
+    }
+    if (section) section.classList.remove('hidden');
+    container.classList.remove('hidden');
+    container.className = 'med-quick-grid mt-2 pt-2';
+    let takenTotal = 0, targetTotal = 0;
+    actMeds.forEach(med => {
+        const st = CentralMedTracker.getBadgeState(med, 'activity');
+        takenTotal += st.taken;
+        targetTotal += st.target;
+        container.appendChild(CentralMedTracker.createUnifiedCard(med, 'activity', 'activity-med-card'));
+    });
+    const summaryLabel = document.querySelector('#activityMedsDetails > summary > span');
+    if (summaryLabel) {
+        const en = window.GLKOAITestLanguage?.currentLang === 'en';
+        const baseTr = 'AKTİVİTE TAKVİYELERİ';
+        const baseEn = 'ACTIVITY SUPPLEMENTS';
+        const suffix = targetTotal > 0 ? ` (${takenTotal}/${targetTotal})` : (takenTotal > 0 ? ` (${takenTotal})` : '');
+        summaryLabel.dataset.testTr = baseTr + suffix;
+        summaryLabel.dataset.testEn = baseEn + suffix;
+        summaryLabel.textContent = (en ? baseEn : baseTr) + suffix;
+    }
+}
+
+window.openPrivacyModal = function openPrivacyModal() {
+    const menu = document.getElementById('mainMenuOverlay');
+    if (menu) menu.style.display = 'none';
+    const dialog = document.getElementById('privacyDialog');
+    if (!dialog) return;
+    const isEn = window.GLKOAITestLanguage?.currentLang === 'en';
+    const trBlock = dialog.querySelector('.privacy-lang-tr');
+    const enBlock = dialog.querySelector('.privacy-lang-en');
+    if (trBlock) trBlock.hidden = isEn;
+    if (enBlock) enBlock.hidden = !isEn;
+    const title = document.getElementById('privacyDialogTitle');
+    if (title) title.textContent = isEn ? 'Use and Privacy' : 'Kullanım ve Gizlilik';
+    if (!dialog.open) dialog.showModal();
+};
 
 function renderSymptomMeds() {
     const container = document.getElementById('symptomMedsContainer');
     const section = document.getElementById('symptomMedsSection');
     if (!container || !section) return;
-    const meds = (DataManager.getProfile()?.medications || []).filter(m => typeof m?.name === 'string' && m.name.trim() && (!Array.isArray(m.displayAreas) || m.displayAreas.includes('symptom')));
-    const selected = new Set(Array.from(document.querySelectorAll('.med-btn.btn-active-med, .glucose-med-btn.active, .bp-med-btn.active, .nutrition-med-btn.active, .symptom-med-btn.active'), button => normalizeMedName(button.dataset.name || '')).filter(Boolean));
+    const meds = CentralMedTracker.sortForContext(
+        (DataManager.getProfile()?.medications || []).filter(m => CentralMedTracker.shouldShowInContext(m, 'symptom')),
+        'symptom'
+    );
     section.classList.toggle('hidden', meds.length === 0);
     container.classList.toggle('hidden', meds.length === 0);
     container.replaceChildren();
-    meds.forEach(med => {
-        const button = document.createElement('button');
-        const color = med.color || getMedColor(med.name);
-        button.type = 'button';
-        button.className = 'symptom-med-btn flex-1 min-w-[22%] flex items-center gap-2 bg-slate-800/40 p-2 rounded-xl border border-slate-700/50 transition-all text-left group';
-        button.dataset.name = med.name;
-        button.dataset.dose = med.dose || '';
-        button.dataset.strength = formatMedicationStrength(med);
-        button.dataset.color = color;
-        button.onclick = () => setMedicationSelection(med.name, !button.classList.contains('active'));
-        const bar = document.createElement('div'); bar.className = 'w-1.5 h-6 rounded-full shrink-0'; bar.style.backgroundColor = color;
-        const content = document.createElement('div'); content.className = 'flex flex-col leading-tight';
-        const name = document.createElement('span'); name.className = 'text-[10px] font-bold text-white'; name.textContent = med.name; content.appendChild(name);
-        const strength = formatMedicationStrength(med);
-        if (strength) { const detail = document.createElement('span'); detail.className = 'text-[9px] text-slate-400'; detail.textContent = strength; content.appendChild(detail); }
-        button.append(bar, content); container.appendChild(button);
-        if (selected.has(normalizeMedName(med.name))) applySecondaryMedVisual(button, true);
-    });
+    container.className = 'med-quick-grid mt-2 pt-2';
+    meds.forEach(med => container.appendChild(CentralMedTracker.createUnifiedCard(med, 'symptom', 'symptom-med-card')));
     updateMedicationSaveLabels();
 }
 
@@ -8788,7 +9107,7 @@ window.closeOnboarding = () => OnboardingManager.finish();
 // ==========================================
 
 window.onload = function() {
-    const SW_VERSION = '20261125-66-480';
+    const SW_VERSION = '20261127-66-485';
     try {
         // [UX] GLOBAL TİTREŞİM (Sadece mobil + kullanıcı etkileşimi + izin verilebilirse)
         let vibrateAvailable = false;
@@ -9184,10 +9503,10 @@ document.getElementById('manualAiPasteSubmit')?.addEventListener('click', import
     });
 
     // ==========================================
-    // PWA VE GÜNCELLEME YÖNETİMİ
+    // PWA VE GÜNCELLEME YÖNETİMİ (BÖLÜM B — VERİ GÜVENLİĞİ)
     // ==========================================
     if ('serviceWorker' in navigator) {
-        const hadInitialController = !!navigator.serviceWorker.controller;
+        let hasActiveController = !!navigator.serviceWorker.controller;
         let swRegistration = null;
         let waitingWorker = null;
         let deferredWorker = null;
@@ -9195,6 +9514,8 @@ document.getElementById('manualAiPasteSubmit')?.addEventListener('click', import
         let userApprovedUpdate = false;
         let swReloading = false;
         let lastSwUpdateCheckAt = 0;
+        const SW_RELOAD_GUARD_KEY = 'glk_sw_last_reload_at';
+        const SW_RELOAD_COOLDOWN_MS = 8000;
 
         const isEn = () => window.GLKOAITestLanguage?.currentLang === 'en';
 
@@ -9202,6 +9523,10 @@ document.getElementById('manualAiPasteSubmit')?.addEventListener('click', import
             try {
                 if (document.body.classList.contains('edit-mode-active')) return true;
                 if ((document.getElementById('editingId')?.value || '').trim() !== '') return true;
+
+                // Profil taslak değişiklikleri & Vücut düzenleme durumu
+                if (window.ProfilePage?.hasUnsavedChanges?.()) return true;
+                if (window.BodyTracker?.isEditing?.()) return true;
 
                 // Kan şekeri & Tansiyon girişleri
                 if ((document.getElementById('glucoseValue')?.value || '').trim() !== '') return true;
@@ -9226,16 +9551,16 @@ document.getElementById('manualAiPasteSubmit')?.addEventListener('click', import
                 if (document.querySelectorAll('.med-btn.btn-active-med, .glucose-med-btn.active, .bp-med-btn.active, .nutrition-med-btn.active, .symptom-med-btn.active').length > 0) return true;
                 if (document.querySelectorAll('#medicationModuleBody .medication-product[aria-pressed="true"]').length > 0) return true;
 
-                // Vücut ölçümleri (Kilo/Bel)
-                if (['bodyWeight', 'bodyWaist', 'bodyNote'].some(id => (document.getElementById(id)?.value || '').trim() !== '')) return true;
+                // Vücut ölçümleri (Kilo/Bel) & Uyku notu
+                if (['bodyWeight', 'bodyWaist', 'bodyNote', 'sleepNote'].some(id => (document.getElementById(id)?.value || '').trim() !== '')) return true;
 
                 // Hatırlatma ve not içi düzenleyiciler
                 if (document.querySelector('#oneTimeRemindersArea .reminder-editing, #reminderCardsArea .reminder-editing')) return true;
                 if (typeof AssistantManager !== 'undefined' && (AssistantManager.editingAlarmId !== null || AssistantManager.activeTimeEditId !== null)) return true;
                 if (document.getElementById('recurringReminderCreate')?.open && ['recurringReminderName', 'singleReminderDate', 'recurringReminderTime'].some(id => (document.getElementById(id)?.value || '').trim() !== '')) return true;
 
-                // Açık düzenleme diyalogları ve profil/modal katmanları
-                if (document.querySelector('dialog#foodEditorDialog[open], dialog#foodDefinitionDialog[open], dialog#noteEditorDialog[open], dialog#sectionReminderDialog[open], dialog#medicineEditorDialog[open], dialog#customCuisineDialog[open], dialog#dietPlanDialog[open], dialog#symptomSeverityDialog[open], dialog#healthReportDialog[open], dialog#profileWizardDialog[open], dialog#manualAiPasteDialog[open]')) return true;
+                // Açık veri giriş seçicileri, düzenleme diyalogları ve profil/modal katmanları
+                if (document.querySelector('dialog#universalWheelDialog[open], dialog#durationWheelDialog[open], dialog#profileClockDialog[open], dialog.profile-date-popover[open], dialog.glk-instrument-dialog[open], dialog#foodEditorDialog[open], dialog#foodDefinitionDialog[open], dialog#noteEditorDialog[open], dialog#sectionReminderDialog[open], dialog#medicineEditorDialog[open], dialog#customCuisineDialog[open], dialog#dietPlanDialog[open], dialog#symptomSeverityDialog[open], dialog#healthReportDialog[open], dialog#profileWizardDialog[open], dialog#manualAiPasteDialog[open]')) return true;
                 if (['profileOverlay', 'medicationModal', 'symptomModal', 'activityModal', 'validationModal', 'medColorEditor', 'aiPromptModal'].some(id => {
                     const el = document.getElementById(id);
                     return el && getComputedStyle(el).display !== 'none';
@@ -9261,19 +9586,21 @@ document.getElementById('manualAiPasteSubmit')?.addEventListener('click', import
             banner.setAttribute('role', 'region');
             banner.setAttribute('aria-live', 'polite');
             banner.innerHTML = `
-                <div class="pwa-update-row">
-                    <div class="pwa-update-copy">
-                        <i class="ph-fill ph-sparkle pwa-update-icon" aria-hidden="true"></i>
-                        <span class="pwa-update-title" data-pwa-title></span>
+                <div class="pwa-update-chassis">
+                    <div class="pwa-update-row">
+                        <div class="pwa-update-copy">
+                            <i class="ph-fill ph-arrows-clockwise pwa-update-icon" aria-hidden="true"></i>
+                            <span class="pwa-update-title" data-pwa-title></span>
+                        </div>
+                        <div class="pwa-update-actions">
+                            <button type="button" id="pwaUpdateDeferBtn" class="pwa-update-btn pwa-update-btn-defer"></button>
+                            <button type="button" id="pwaUpdateConfirmBtn" class="pwa-update-btn pwa-update-btn-confirm"></button>
+                        </div>
                     </div>
-                    <div class="pwa-update-actions">
-                        <button type="button" id="pwaUpdateDeferBtn" class="pwa-update-btn pwa-update-btn-defer"></button>
-                        <button type="button" id="pwaUpdateConfirmBtn" class="pwa-update-btn pwa-update-btn-confirm"></button>
+                    <div class="pwa-update-warning" data-pwa-warning hidden>
+                        <i class="ph-fill ph-warning" aria-hidden="true"></i>
+                        <span data-pwa-warning-text></span>
                     </div>
-                </div>
-                <div class="pwa-update-warning" data-pwa-warning hidden>
-                    <i class="ph-fill ph-warning" aria-hidden="true"></i>
-                    <span data-pwa-warning-text></span>
                 </div>
             `;
             const header = document.getElementById('appHeader');
@@ -9285,27 +9612,34 @@ document.getElementById('manualAiPasteSubmit')?.addEventListener('click', import
             }
             window.addEventListener('resize', () => syncPwaBannerHeight(banner), { passive: true });
 
-            banner.querySelector('#pwaUpdateDeferBtn').addEventListener('click', () => {
-                deferredWorker = waitingWorker || swRegistration?.waiting || deferredWorker;
-                if (pendingReloadPrompt) pendingReloadPrompt = false;
-                banner.hidden = true;
-                syncPwaBannerHeight(banner);
-            });
+            banner.querySelector('#pwaUpdateDeferBtn').addEventListener('click', () => deferPendingUpdate());
 
-            banner.querySelector('#pwaUpdateConfirmBtn').addEventListener('click', () => {
-                if (hasUnsavedPwaWork()) {
-                    const msg = isEn()
-                        ? 'You have unsaved changes. Updating now will discard your unsaved entry. Save your entry first or update anyway?'
-                        : 'Kaydedilmemiş verileriniz var. Şimdi güncellerseniz kaydedilmemiş girişleriniz kaybolacaktır. Önce verinizi kaydedebilir veya yine de güncelleyebilirsiniz.';
-                    const title = isEn() ? 'Unsaved Data Warning' : 'Kaydedilmemiş Veri Uyarısı';
-                    const okLabel = isEn() ? 'Update anyway' : 'Yine de güncelle';
-                    UIEnhancer.showConfirm(msg, () => applyPendingUpdate(), title, okLabel, 'bg-indigo-600');
-                } else {
-                    applyPendingUpdate();
-                }
-            });
+            banner.querySelector('#pwaUpdateConfirmBtn').addEventListener('click', () => confirmPendingUpdate());
 
             return banner;
+        };
+
+        const deferPendingUpdate = () => {
+            const banner = document.getElementById('pwaUpdateBanner');
+            deferredWorker = waitingWorker || swRegistration?.waiting || deferredWorker;
+            if (pendingReloadPrompt) pendingReloadPrompt = false;
+            if (banner) {
+                banner.hidden = true;
+                syncPwaBannerHeight(banner);
+            }
+        };
+
+        const confirmPendingUpdate = () => {
+            if (hasUnsavedPwaWork()) {
+                const msg = isEn()
+                    ? 'You have unsaved data. Updating now will discard your unsaved entry. Save your entry first or update anyway?'
+                    : 'Kaydedilmemiş verileriniz var. Şimdi güncellerseniz kaydedilmemiş girişleriniz kaybolacaktır. Önce verinizi kaydedebilir veya yine de güncelleyebilirsiniz.';
+                const title = isEn() ? 'Unsaved Data Warning' : 'Kaydedilmemiş Veri Uyarısı';
+                const okLabel = isEn() ? 'Update anyway' : 'Yine de güncelle';
+                UIEnhancer.showConfirm(msg, () => applyPendingUpdate(), title, okLabel, 'glk-orange-action');
+            } else {
+                applyPendingUpdate();
+            }
         };
 
         const renderUpdateBanner = () => {
@@ -9323,21 +9657,21 @@ document.getElementById('manualAiPasteSubmit')?.addEventListener('click', import
             if (titleEl) {
                 titleEl.textContent = userApprovedUpdate
                     ? (en ? 'Updating app...' : 'Uygulama güncelleniyor...')
-                    : (en ? 'A new version is ready.' : 'Yeni sürüm hazır.');
+                    : (en ? 'New version ready · Your saved data stays safe' : 'Yeni sürüm hazır · Kayıtlı veriniz korunur');
             }
             if (deferBtn) {
-                deferBtn.textContent = en ? 'Later' : 'Ertele';
+                deferBtn.textContent = en ? 'LATER' : 'SONRA';
                 deferBtn.disabled = userApprovedUpdate;
             }
             if (confirmBtn) {
-                confirmBtn.textContent = en ? 'Update' : 'Güncelle';
+                confirmBtn.innerHTML = `<i class="ph-bold ph-check" aria-hidden="true"></i><span>${en ? 'UPDATE' : 'GÜNCELLE'}</span>`;
                 confirmBtn.disabled = userApprovedUpdate;
             }
             if (warnBox && warnText) {
                 warnBox.hidden = !unsaved || userApprovedUpdate;
                 warnText.textContent = en
-                    ? 'You have unsaved data. Save before updating to avoid losing changes.'
-                    : 'Kaydedilmemiş veriniz var. Veri kaybını önlemek için güncellemeden önce kaydedin.';
+                    ? 'You have unsaved entries. Save before updating to avoid losing changes.'
+                    : 'Kaydedilmemiş girişiniz var. Veri kaybını önlemek için önce kaydedin.';
             }
             syncPwaBannerHeight(banner);
         };
@@ -9362,13 +9696,28 @@ document.getElementById('manualAiPasteSubmit')?.addEventListener('click', import
             renderUpdateBanner();
         };
 
+        const canTriggerReloadSafely = () => {
+            try {
+                const last = Number(sessionStorage.getItem(SW_RELOAD_GUARD_KEY) || 0);
+                if (last && Date.now() - last < SW_RELOAD_COOLDOWN_MS) return false;
+                sessionStorage.setItem(SW_RELOAD_GUARD_KEY, String(Date.now()));
+            } catch (_) {}
+            return true;
+        };
+
         const triggerSafeReload = () => {
-            if (swReloading) return;
+            if (swReloading) return false;
+            if (!canTriggerReloadSafely()) {
+                userApprovedUpdate = false;
+                renderUpdateBanner();
+                return false;
+            }
             swReloading = true;
             if (navigator.serviceWorker.controller) {
                 navigator.serviceWorker.controller.postMessage({ type: 'get-cache-name' });
             }
             window.location.reload();
+            return true;
         };
 
         const applyPendingUpdate = () => {
@@ -9438,7 +9787,8 @@ document.getElementById('manualAiPasteSubmit')?.addEventListener('click', import
 
         // Yalnızca kullanıcı onayladığında tek seferlik yenile; onay yoksa asla otomatik yenileme
         navigator.serviceWorker.addEventListener('controllerchange', () => {
-            if (!hadInitialController && !userApprovedUpdate) {
+            if (!hasActiveController && !userApprovedUpdate) {
+                hasActiveController = !!navigator.serviceWorker.controller;
                 if (navigator.serviceWorker.controller) {
                     navigator.serviceWorker.controller.postMessage({ type: 'get-cache-name' });
                 }
@@ -9453,6 +9803,33 @@ document.getElementById('manualAiPasteSubmit')?.addEventListener('click', import
             waitingWorker = null;
             showUpdateBanner();
         });
+
+        window.GLKPwaUpdater = {
+            hasUnsavedWork: hasUnsavedPwaWork,
+            isBannerVisible: () => {
+                const b = document.getElementById('pwaUpdateBanner');
+                return !!(b && !b.hidden);
+            },
+            refreshLanguage: renderUpdateBanner,
+            defer: deferPendingUpdate,
+            confirm: confirmPendingUpdate,
+            simulateUpdate: () => {
+                hasActiveController = true;
+                pendingReloadPrompt = true;
+                deferredWorker = null;
+                userApprovedUpdate = false;
+                showUpdateBanner();
+                return true;
+            },
+            getState: () => ({
+                hasActiveController,
+                hasWaitingWorker: !!(waitingWorker || swRegistration?.waiting),
+                pendingReloadPrompt,
+                userApprovedUpdate,
+                swReloading,
+                unsavedWork: hasUnsavedPwaWork()
+            })
+        };
     }
 
     // Otomatik Yükleme Önerisi (Tarayıcı izin verirse modal açar)
@@ -9468,9 +9845,9 @@ document.getElementById('manualAiPasteSubmit')?.addEventListener('click', import
         div.className = 'fixed inset-0 bg-black/90 z-[9999] flex items-center justify-center p-6 animate-fade-in';
         div.innerHTML = `
             <div class="bg-slate-800 border border-indigo-500/50 p-6 rounded-3xl max-w-sm w-full text-center shadow-2xl relative">
-                <button aria-label="Kapat / Close" data-pwa-close class="absolute top-3 right-3 text-slate-500 hover:text-white"><i class="ph-bold ph-x text-xl"></i></button>
+                <button aria-label="Kapat / Close" data-pwa-close class="absolute top-3 right-3 text-slate-500 hover:text-white min-w-[44px] min-h-[44px] flex items-center justify-center rounded-xl"><i class="ph-bold ph-x text-xl"></i></button>
                 <div class="w-16 h-16 bg-indigo-500/20 rounded-2xl flex items-center justify-center mx-auto mb-4 shadow-lg shadow-indigo-500/20"><i class="ph-fill ph-download-simple text-3xl text-indigo-400"></i></div>
-                <h3 id="pwaInstallTitle" class="text-xl font-black text-white mb-2"><span lang="en" class="block">INSTALL THE APP</span><span lang="tr" class="block text-sm text-indigo-200 mt-1">UYGULAMAYI YÜKLE</span></h3>
+                <h3 id="pwaInstallTitle" class="text-xl font-black text-white mb-3 glk-orange-divider glk-orange-divider--heading"><span lang="en" class="block">INSTALL THE APP</span><span lang="tr" class="block text-sm text-indigo-200 mt-1">UYGULAMAYI YÜKLE</span></h3>
                 <div class="text-slate-400 text-sm mb-6 leading-relaxed space-y-2"><p lang="en">Add the app to your device for a full-screen experience.</p><p lang="tr" class="text-xs">Tam ekran deneyimi için uygulamayı cihazınıza ekleyin.</p></div>
                 <button id="btnPwaInstall" class="w-full py-3.5 rounded-xl bg-gradient-to-r from-indigo-600 to-blue-600 hover:from-indigo-500 hover:to-blue-500 text-white font-black tracking-wide shadow-lg shadow-indigo-900/40 transition-all active:scale-95"><span lang="en" class="block">ADD TO HOME SCREEN</span><span lang="tr" class="block text-xs font-semibold mt-1">ANA EKRANA EKLE</span></button>
             </div>
@@ -9510,3 +9887,163 @@ document.getElementById('manualAiPasteSubmit')?.addEventListener('click', import
     if (typeof showToast === 'function') showToast(window.GLKOAITestLanguage?.currentLang === 'en' ? 'The app could not start. Reload and try again.' : 'Uygulama başlatılamadı. Yenileyip tekrar deneyin.', 'error');
   }
 };
+
+// ==========================================
+// TEMA YÖNETİMİ (AÇIK / KOYU / SİSTEM — DOMContentLoaded ile anında başlar)
+// ==========================================
+(() => {
+    const STORAGE_KEY = 'glk_theme_mode';
+    const VALID_MODES = ['system', 'light', 'dark'];
+    const mediaQuery = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
+    let lastTrigger = null;
+    let initialized = false;
+
+    const isEn = () => window.GLKOAITestLanguage?.currentLang === 'en' || document.documentElement.lang === 'en';
+    const readMode = () => {
+        try {
+            const saved = localStorage.getItem(STORAGE_KEY);
+            return VALID_MODES.includes(saved) ? saved : 'system';
+        } catch (_) {
+            return 'system';
+        }
+    };
+    const resolveTheme = (mode) => {
+        if (mode === 'light' || mode === 'dark') return mode;
+        return mediaQuery && !mediaQuery.matches ? 'light' : 'dark';
+    };
+    const modeLabel = (mode) => {
+        const en = isEn();
+        if (mode === 'light') return en ? 'Light' : 'Açık';
+        if (mode === 'dark') return en ? 'Dark' : 'Koyu';
+        const resolved = resolveTheme('system');
+        return en
+            ? `System (${resolved === 'light' ? 'Light' : 'Dark'})`
+            : `Sistem (${resolved === 'light' ? 'Açık' : 'Koyu'})`;
+    };
+    const modeIconClass = (mode) => {
+        if (mode === 'light') return 'ph-fill ph-sun text-xl';
+        if (mode === 'dark') return 'ph-fill ph-moon-stars text-xl';
+        return 'ph-fill ph-desktop text-xl';
+    };
+
+    const refreshUI = (mode = readMode()) => {
+        const nameEl = document.getElementById('themeCurrentName');
+        if (nameEl) nameEl.textContent = modeLabel(mode);
+        const iconEl = document.getElementById('themeCurrentIcon');
+        if (iconEl) iconEl.className = modeIconClass(mode);
+        document.querySelectorAll('input[name="glkThemeMode"]').forEach(radio => {
+            radio.checked = radio.value === mode;
+            const card = radio.closest('.theme-option-card');
+            if (card) card.classList.toggle('is-selected', radio.checked);
+        });
+    };
+
+    const apply = (mode = readMode(), { persist = false } = {}) => {
+        const normalized = VALID_MODES.includes(mode) ? mode : 'system';
+        if (persist) {
+            try { localStorage.setItem(STORAGE_KEY, normalized); } catch (_) {}
+        }
+        const resolved = resolveTheme(normalized);
+        document.documentElement.dataset.themeMode = normalized;
+        document.documentElement.dataset.theme = resolved;
+        document.documentElement.style.colorScheme = resolved;
+
+        const themeMeta = document.querySelector('meta[name="theme-color"]');
+        if (themeMeta) themeMeta.setAttribute('content', resolved === 'light' ? '#f3f6fb' : '#0f172a');
+
+        if (typeof Chart !== 'undefined' && Chart.defaults) {
+            Chart.defaults.color = resolved === 'light' ? '#334155' : '#cbd5e1';
+            Chart.defaults.borderColor = resolved === 'light' ? 'rgba(15, 23, 42, 0.1)' : 'rgba(148, 163, 184, 0.18)';
+        }
+
+        refreshUI(normalized);
+        window.dispatchEvent(new CustomEvent('glk-theme-change', { detail: { mode: normalized, theme: resolved } }));
+        return resolved;
+    };
+
+    const openPicker = () => {
+        const overlay = document.getElementById('themePickerOverlay');
+        const trigger = document.getElementById('themePickerOpen');
+        if (!overlay) return;
+        lastTrigger = document.activeElement;
+        const mainMenu = document.getElementById('mainMenuOverlay');
+        if (mainMenu) mainMenu.style.display = 'none';
+        refreshUI();
+        overlay.classList.remove('hidden');
+        overlay.classList.add('flex');
+        overlay.style.display = 'flex';
+        trigger?.setAttribute('aria-expanded', 'true');
+        const checked = overlay.querySelector('input[name="glkThemeMode"]:checked') || overlay.querySelector('input[name="glkThemeMode"]');
+        checked?.focus();
+    };
+
+    const closePicker = () => {
+        const overlay = document.getElementById('themePickerOverlay');
+        const trigger = document.getElementById('themePickerOpen');
+        if (!overlay) return;
+        overlay.classList.add('hidden');
+        overlay.classList.remove('flex');
+        overlay.style.display = 'none';
+        trigger?.setAttribute('aria-expanded', 'false');
+        if (lastTrigger?.isConnected) lastTrigger.focus();
+    };
+
+    const init = () => {
+        if (initialized) {
+            refreshUI();
+            return;
+        }
+        initialized = true;
+        apply(readMode(), { persist: false });
+        document.getElementById('themePickerOpen')?.addEventListener('click', openPicker);
+        document.getElementById('themePickerClose')?.addEventListener('click', closePicker);
+        const overlay = document.getElementById('themePickerOverlay');
+        if (overlay) {
+            overlay.addEventListener('click', (e) => {
+                if (e.target === overlay) closePicker();
+            });
+            overlay.addEventListener('keydown', (e) => {
+                if (e.key === 'Escape') {
+                    e.preventDefault();
+                    closePicker();
+                }
+            });
+        }
+        document.querySelectorAll('input[name="glkThemeMode"]').forEach(radio => {
+            radio.addEventListener('change', () => {
+                if (!radio.checked) return;
+                apply(radio.value, { persist: true });
+            });
+        });
+        document.querySelectorAll('input[name="languageTest"]').forEach(radio => {
+            radio.addEventListener('change', () => setTimeout(() => refreshUI(), 0));
+        });
+        if (typeof MutationObserver !== 'undefined') {
+            new MutationObserver(() => refreshUI()).observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] });
+        }
+        if (mediaQuery) {
+            const handleMediaChange = () => {
+                if (readMode() === 'system') apply('system', { persist: false });
+            };
+            if (typeof mediaQuery.addEventListener === 'function') mediaQuery.addEventListener('change', handleMediaChange);
+            else if (typeof mediaQuery.addListener === 'function') mediaQuery.addListener(handleMediaChange);
+        }
+    };
+
+    window.ThemeManager = {
+        init,
+        getMode: readMode,
+        getResolved: () => resolveTheme(readMode()),
+        setMode: (mode) => apply(mode, { persist: true }),
+        refreshUI,
+        openPicker,
+        closePicker
+    };
+
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', init, { once: true });
+    } else {
+        init();
+    }
+})();
+

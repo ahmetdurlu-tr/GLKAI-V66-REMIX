@@ -1,6 +1,6 @@
 {
   "name": "glkai-health-assistant",
-  "version": "66.480.0",
+  "version": "66.482.0",
   "private": true,
   "description": "| GLK●AI | Akıllı Sağlık Asistanı",
   "main": "server.js",

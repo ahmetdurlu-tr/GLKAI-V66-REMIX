@@ -68,6 +68,8 @@
             window.ActivityEnergy?.refreshLanguage();
             document.querySelectorAll('select[data-profile-choice-ready]').forEach(select => select.profileChoiceRefresh?.());
             window.ProfileInputs?.refreshLanguage();
+            window.GLKPwaUpdater?.refreshLanguage?.();
+            window.DurationWheel?.refresh?.();
             window.refreshSectionReminderLanguage?.();
             languageOptions.forEach(function (option) { option.checked = option.value === lang; });
             currentName.textContent = lang === 'tr' ? 'Türkçe' : 'English';

@@ -211,7 +211,8 @@ const HealthReport = (()=>{
  const en=!!english,t=(tr,eng)=>sayReport(en,tr,eng),m=reportModel(a.rows||[],profile||{},start,end),catalog=sectionCatalog(profile||{},m,en);
  const ids=Array.isArray(options.sections)?options.sections:catalog.map(c=>c.id),selected=[...new Set(ids)].map(id=>catalog.find(c=>c.id===id)).filter(Boolean);
  const title=t('HASTA ÖYKÜSÜ - TAKİP VERİLERİ','PATIENT HISTORY - TRACKING DATA'),palette=options.palette==='color'?'color':'mono',layout=options.layout==='mobile'?'mobile':'a4';
- const controls='<div class="dr-toolbar"><button onclick="window.print()">'+esc(t('YAZDIR / PDF KAYDET','PRINT / SAVE PDF'))+'</button></div>';
+ const triggerPrint='try{if(window.parent&&window.parent!==window){window.parent.postMessage({type:\'GLK_REPORT_PRINT\'},\'*\');}else{window.print();}}catch(e){window.print();}';
+ const controls='<div class="dr-toolbar"><button type="button" onclick="'+triggerPrint+'">'+esc(t('YAZDIR / PDF KAYDET','PRINT / SAVE PDF'))+'</button></div>';
  const content=controls+'<main><header class="dr-head"><h1>'+esc(title)+'</h1></header>'+(note?'<section class="dr-panel"><h2>'+esc(t('Hasta öyküsü - Yeni şikayetler','Patient history - New concerns'))+'</h2><div class="dr-note">'+esc(note)+'</div></section>':'')+selected.map(c=>'<section class="dr-report-section" data-section="'+esc(c.id)+'"><h2>'+esc(c.title)+'</h2>'+c.html+'</section>').join('')+'<footer class="dr-footer">'+esc(t('Kullanıcının kaydettiği bilgiler. Eksik günler sıfır değildir. Klinik değerlendirme veya tedavi önerisi üretilmez.','User-entered information. Missing days are not zero. No clinical assessment or treatment recommendation is generated.'))+'</footer></main>';
  return '<!doctype html><html lang="'+(en?'en':'tr')+'"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+esc(title)+'</title><style>'+reportStyle()+reportLayoutStyle()+chartDataStyle()+'</style></head><body class="dr-detailed dr-'+palette+' layout-'+layout+'">'+content+'</body></html>';
  }
@@ -239,7 +240,169 @@ const HealthReport = (()=>{
  function chartStats(c,en){const stats=c.series.map(series=>{const v=series.points.map(p=>num(p.value)).filter(x=>x!==null).sort((a,b)=>a-b);return {label:series.label,values:v.length?[nfmt(avg(v),en),nfmt((v[Math.floor((v.length-1)/2)]+v[Math.floor(v.length/2)])/2,en),nfmt(v[0],en)+'–'+nfmt(v.at(-1),en),String(v.length)]:['—','—','—','0']};});return '<div class="chart-stats"><table aria-label="'+esc(sayReport(en,'Grafik istatistikleri','Chart statistics'))+'"><thead><tr><th>'+esc(c.unit)+'</th>'+stats.map(s=>'<th scope="col">'+esc(s.label)+'</th>').join('')+'</tr></thead><tbody>'+[sayReport(en,'Ortalama','Mean'),sayReport(en,'Medyan','Median'),sayReport(en,'Min–maks','Min–max'),'n'].map((label,i)=>'<tr><th scope="row">'+esc(label)+'</th>'+stats.map(s=>'<td>'+esc(s.values[i])+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>';}
  function chartStatsStyle(){return `.dr-chart .chart-stats{min-height:98px;height:auto!important;margin:6px 0 14px;min-width:0;overflow:visible}.dr-chart .chart-stats table{width:100%;height:auto!important;table-layout:fixed;border-collapse:collapse;font-size:10px!important;line-height:14px!important;margin:0!important}.dr-chart .chart-stats th,.dr-chart .chart-stats td{border:1px solid #64748b55;padding:1px 5px!important;text-align:center!important;vertical-align:middle;overflow-wrap:normal!important;word-break:normal;font-size:10px!important;line-height:14px!important;height:18px!important}.dr-chart .chart-stats thead th{height:22px!important;font-weight:700;background:#64748b14}.dr-chart .chart-stats tr{height:auto!important}.dr-chart .chart-stats th:first-child{width:70px!important;text-align:left!important;white-space:nowrap}.dr-chart .chart-stats tbody th{font-weight:500}.dr-chart>h3{min-height:28px;margin:0;display:flex;align-items:center}.dr-chart>.chart-stats+svg{display:block;clear:both;margin-top:0!important;width:100%;height:auto}.dr-chart .chart-stats td{font-variant-numeric:tabular-nums}@media(max-width:450px){.dr-chart .chart-stats th,.dr-chart .chart-stats td{padding:1px 2px!important;font-size:9px!important;line-height:13px!important}.dr-chart .chart-stats th:first-child{width:55px!important}.dr-chart .chart-stats thead th{height:30px!important}.dr-chart .chart-stats{min-height:106px}}@media print{.dr-chart .chart-stats{break-inside:avoid;min-height:98px}.dr-chart .chart-stats th,.dr-chart .chart-stats td{padding:1px 3px!important}}`;}
  function graphData(c,en,detail=''){const rows=c.series.flatMap(series=>series.points.filter(p=>num(p.value)!==null).map(p=>[p.date,p.time||'—',series.label,nfmt(Number(p.value),en)+' '+c.unit]));return '<details class="chart-data-toggle"><summary><span class="data-closed">'+esc(sayReport(en,'VERİLERİ GÖSTER','SHOW DATA'))+'</span><span class="data-open">'+esc(sayReport(en,'VERİLERİ GİZLE','HIDE DATA'))+'</span><i class="ph-fill ph-toggle-left data-closed" aria-hidden="true"></i><i class="ph-fill ph-toggle-right data-open" aria-hidden="true"></i></summary><div class="chart-data-card"><h4>'+esc(c.title)+'</h4>'+htmlTable([sayReport(en,'Tarih','Date'),sayReport(en,'Saat','Time'),sayReport(en,'Seri','Series'),sayReport(en,'Değer','Value')],rows,en)+detail+'</div></details>';}
- function exportCharts(mode){const en=window.GLKOAITestLanguage?.currentLang==='en',root=document.getElementById('diaryDashboard');if(!root)return;const copy=root.cloneNode(true);copy.querySelectorAll('.chart-data-toggle:not([open])').forEach(el=>el.remove());const title=sayReport(en,'TAKİP GRAFİK VE VERİLERİ','TRACKING CHARTS AND DATA'),text='<!doctype html><html lang="'+(en?'en':'tr')+'"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+title+'</title><style>'+reportStyle()+reportLayoutStyle()+chartDataStyle()+'</style></head><body class="layout-a4 dr-mono"><div class="dr-toolbar"><button onclick="window.print()">'+esc(sayReport(en,'YAZDIR / PDF KAYDET','PRINT / SAVE PDF'))+'</button></div><main><header class="dr-head"><h1>'+esc(title)+'</h1></header>'+copy.innerHTML+'</main></body></html>';if(mode==='html'){const link=document.createElement('a'),url=URL.createObjectURL(new Blob([text],{type:'text/html;charset=utf-8'}));link.href=url;link.download=en?'GLKAI_tracking_charts.html':'GLKAI_takip_grafikleri.html';link.click();setTimeout(()=>URL.revokeObjectURL(url),30000);}else{document.getElementById('comparisonGraphTitle').textContent=title;document.getElementById('comparisonGraphFrame').srcdoc=text;document.getElementById('comparisonGraphDialog').showModal();}}
+ let activePreview={title:'',html:'',filename:'GLKAI_rapor'};
+ function openPreviewDialog(title,html,filename){
+  activePreview={title:title||'',html:html||'',filename:filename||'GLKAI_rapor'};
+  const titleEl=document.getElementById('comparisonGraphTitle');
+  const frame=document.getElementById('comparisonGraphFrame');
+  const viewer=document.getElementById('comparisonGraphDialog');
+  if(titleEl)titleEl.textContent=title;
+  if(frame)frame.srcdoc=String(html||'').replace('</head>','<style>.dr-toolbar{display:none!important}</style></head>');
+  if(viewer&&!viewer.open)viewer.showModal();
+ }
+ function ensurePrintSurface(){
+  let surface=document.getElementById('glkPrintSurface');
+  if(!surface){
+   surface=document.createElement('div');
+   surface.id='glkPrintSurface';
+   surface.className='glk-print-surface';
+   surface.setAttribute('aria-hidden','true');
+   document.body.appendChild(surface);
+  }
+  return surface;
+ }
+ function buildPdfFromHtml(html,title,en){
+  const doc=new DOMParser().parseFromString(html,'text/html');
+  const main=doc.querySelector('main')||doc.body;
+  const content=[];
+  const pushTable=tableEl=>{
+   const rows=[];
+   const headRows=[...tableEl.querySelectorAll('thead tr')];
+   const bodyRows=[...tableEl.querySelectorAll('tbody tr')];
+   const allTr=headRows.length||bodyRows.length?[...headRows,...bodyRows]:[...tableEl.querySelectorAll('tr')];
+   if(!allTr.length)return;
+   let maxCols=0;
+   allTr.forEach(tr=>{const c=tr.querySelectorAll('th,td').length;if(c>maxCols)maxCols=c;});
+   if(!maxCols)return;
+   allTr.forEach((tr,rIdx)=>{
+    const cells=[...tr.querySelectorAll('th,td')].map(cell=>({
+     text:(cell.textContent||'').replace(/\s+/g,' ').trim()||'—',
+     bold:cell.tagName==='TH'||rIdx<headRows.length,
+     fillColor:rIdx<headRows.length?'#edf1f5':null,
+     fontSize:8.5
+    }));
+    while(cells.length<maxCols)cells.push({text:'',fontSize:8.5});
+    rows.push(cells);
+   });
+   content.push({
+    table:{headerRows:headRows.length?headRows.length:0,widths:Array(maxCols).fill('*'),body:rows},
+    layout:{hLineWidth:()=>0.5,vLineWidth:()=>0.5,hLineColor:()=>'#c7d0da',vLineColor:()=>'#c7d0da',paddingLeft:()=>4,paddingRight:()=>4,paddingTop:()=>3,paddingBottom:()=>3},
+    margin:[0,3,0,8]
+   });
+  };
+  const h1=main.querySelector('h1')?.textContent?.trim()||title||'GLK AI';
+  content.push({text:h1,fontSize:15,bold:true,color:'#172638',margin:[0,0,0,10]});
+  const walk=node=>{
+   for(const child of node.children){
+    if(child.classList.contains('dr-toolbar')||child.classList.contains('dr-print-guide'))continue;
+    if(child.matches('header.dr-head'))continue;
+    if(child.matches('h2')){content.push({text:child.textContent.trim(),fontSize:12,bold:true,color:'#172638',margin:[0,10,0,5]});continue;}
+    if(child.matches('h3,h4')){const txt=child.textContent.trim();if(txt)content.push({text:txt,fontSize:10,bold:true,color:'#334155',margin:[0,6,0,3]});continue;}
+    if(child.matches('.dr-note')){content.push({text:child.textContent.trim(),fontSize:9.5,margin:[0,2,0,8]});continue;}
+    if(child.matches('.dr-small, .dr-empty')){const txt=child.textContent.trim();if(txt)content.push({text:txt,fontSize:8.5,color:'#526173',margin:[0,2,0,5]});continue;}
+    if(child.matches('footer.dr-footer')){content.push({text:child.textContent.trim(),fontSize:8,color:'#64748b',margin:[0,10,0,0]});continue;}
+    if(child.matches('table')){pushTable(child);continue;}
+    if(child.matches('svg[role="img"]')){
+     try{
+      const svgStr=new XMLSerializer().serializeToString(child);
+      content.push({svg:svgStr,width:500,margin:[0,4,0,8]});
+     }catch(_){}
+     continue;
+    }
+    if(child.matches('details.chart-data-toggle')&&!child.hasAttribute('open'))continue;
+    if(child.matches('summary'))continue;
+    if(child.children.length)walk(child);
+   }
+  };
+  walk(main);
+  return {
+   pageSize:'A4',
+   pageMargins:[36,36,36,42],
+   content,
+   footer:(curr,total)=>({text:`GLK AI · ${curr} / ${total}`,alignment:'center',fontSize:8,color:'#64748b',margin:[36,0,36,14]})
+  };
+ }
+ function downloadActivePdf(){
+  const en=window.GLKOAITestLanguage?.currentLang==='en';
+  if(!activePreview.html){
+   const root=document.getElementById('diaryDashboard');
+   if(root)exportCharts('previewOnly');
+  }
+  if(!activePreview.html)return false;
+  if(typeof pdfMake!=='undefined'){
+   try{
+    const def=buildPdfFromHtml(activePreview.html,activePreview.title,en);
+    pdfMake.createPdf(def).download(`${activePreview.filename||'GLKAI_report'}.pdf`);
+    if(typeof showToast==='function')showToast(sayReport(en,'PDF raporu indiriliyor…','Downloading PDF report…'),'success');
+    return true;
+   }catch(err){console.error('PDF export failed:',err);}
+  }
+  const link=document.createElement('a'),url=URL.createObjectURL(new Blob([activePreview.html],{type:'text/html;charset=utf-8'}));
+  link.href=url;link.download=`${activePreview.filename||'GLKAI_report'}.html`;document.body.appendChild(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);
+  if(typeof showToast==='function')showToast(sayReport(en,'Rapor HTML olarak indirildi.','Report downloaded as HTML.'),'info');
+  return true;
+ }
+ function printActiveReport(){
+  const en=window.GLKOAITestLanguage?.currentLang==='en';
+  if(!activePreview.html)return;
+  const doc=new DOMParser().parseFromString(activePreview.html,'text/html');
+  const main=doc.querySelector('main');
+  const styleText=[...doc.querySelectorAll('style')].map(s=>s.textContent).join('\n');
+  const surface=ensurePrintSurface();
+  surface.replaceChildren();
+  const styleEl=document.createElement('style');
+  styleEl.textContent=styleText.replace(/\bbody\b/g,'#glkPrintSurface .glk-print-body');
+  const wrap=document.createElement('div');
+  wrap.className='glk-print-body '+(doc.body?.className||'layout-a4 dr-mono');
+  if(main)wrap.innerHTML=main.outerHTML;
+  else wrap.innerHTML=doc.body?.innerHTML||'';
+  wrap.querySelectorAll('.dr-toolbar').forEach(el=>el.remove());
+  surface.append(styleEl,wrap);
+  document.body.classList.add('glk-printing-report');
+  let beforeFired=false,cleaned=false;
+  const cleanup=()=>{
+   if(cleaned)return;
+   cleaned=true;
+   document.body.classList.remove('glk-printing-report');
+   window.removeEventListener('beforeprint',onBefore);
+   window.removeEventListener('afterprint',onAfter);
+  };
+  const onBefore=()=>{beforeFired=true;};
+  const onAfter=()=>{cleanup();};
+  window.addEventListener('beforeprint',onBefore);
+  window.addEventListener('afterprint',onAfter);
+  try{
+   window.print();
+  }catch(_){
+   cleanup();
+   downloadActivePdf();
+   return;
+  }
+  // If browser/WebView/preview iframe silently ignores window.print(), fall back to real PDF download
+  setTimeout(()=>{
+   if(!beforeFired){
+    cleanup();
+    downloadActivePdf();
+   } else {
+    setTimeout(cleanup,1500);
+   }
+  },450);
+ }
+ function exportCharts(mode){
+  const en=window.GLKOAITestLanguage?.currentLang==='en',root=document.getElementById('diaryDashboard');if(!root)return;
+  const copy=root.cloneNode(true);copy.querySelectorAll('.chart-data-toggle:not([open])').forEach(el=>el.remove());
+  const title=sayReport(en,'TAKİP GRAFİK VE VERİLERİ','TRACKING CHARTS AND DATA');
+  const triggerPrint='try{if(window.parent&&window.parent!==window){window.parent.postMessage({type:\'GLK_REPORT_PRINT\'},\'*\');}else{window.print();}}catch(e){window.print();}';
+  const text='<!doctype html><html lang="'+(en?'en':'tr')+'"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+title+'</title><style>'+reportStyle()+reportLayoutStyle()+chartDataStyle()+'</style></head><body class="layout-a4 dr-mono"><div class="dr-toolbar"><button type="button" onclick="'+triggerPrint+'">'+esc(sayReport(en,'YAZDIR / PDF KAYDET','PRINT / SAVE PDF'))+'</button></div><main><header class="dr-head"><h1>'+esc(title)+'</h1></header>'+copy.innerHTML+'</main></body></html>';
+  const fname=en?'GLKAI_tracking_charts':'GLKAI_takip_grafikleri';
+  if(mode==='html'){
+   const link=document.createElement('a'),url=URL.createObjectURL(new Blob([text],{type:'text/html;charset=utf-8'}));link.href=url;link.download=fname+'.html';link.click();setTimeout(()=>URL.revokeObjectURL(url),30000);
+  } else if(mode==='previewOnly'){
+   activePreview={title,html:text,filename:fname};
+  } else {
+   openPreviewDialog(title,text,fname);
+  }
+ }
  function chartDataStyle(){return chartStatsStyle()+`.chart-data-toggle>summary{display:none!important}.chart-data-toggle{margin-top:10px}.chart-data-toggle>summary{list-style:none;cursor:pointer;background:#c2410c;color:white;border-radius:10px 0 10px 0;padding:4px 10px;font-size:10px;font-weight:bold;width:132px;margin-left:auto;text-align:center;white-space:nowrap}.chart-data-toggle .data-open{display:none}.chart-data-toggle[open] .data-open{display:inline}.chart-data-toggle[open] .data-closed{display:none}.chart-data-card{margin-top:10px;padding:10px;border:1px solid #64748b;border-radius:10px;overflow:auto}.dr-dashboard-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}.dr-dashboard-grid>.dr-chart{grid-column:1/-1;min-width:0;width:100%;box-sizing:border-box}@media print{.chart-data-toggle>summary{display:none}.chart-data-toggle:not([open]){display:none}.chart-data-card{overflow:visible}.dr-dashboard-grid{display:block}.dr-chart{break-inside:avoid;margin-bottom:12px}}`;}
  function allRange(){const p=DataManager.getProfile(),dates=DataManager.getAll().map(dayOf).filter(validDay);for(const r of p.sleepDiary||[]){const d=new Date(r.wake);if(Number.isFinite(d.getTime()))dates.push(localISO(d));}dates.push(localISO(new Date()));dates.sort();return [dates[0],dates.at(-1)];}
  function periodComparison(m,en){
@@ -263,10 +426,16 @@ const HealthReport = (()=>{
  function setup(){
   const d=document.getElementById('healthReportDialog');if(!d)return;
   const today=localISO(new Date()),start=localISO(new Date(Date.now()-29*86400000));for(const [id,value] of [['healthReportStart',start],['healthReportEnd',today],['diaryDashboardStart',start],['diaryDashboardEnd',today]]){const el=document.getElementById(id);if(el)el.value=value;}
-  document.getElementById('healthReportCancel').onclick=()=>d.close();document.getElementById('comparisonGraphClose').onclick=()=>document.getElementById('comparisonGraphDialog').close();document.getElementById('comparisonGraphDialog').addEventListener('close',()=>document.getElementById('comparisonGraphFrame').removeAttribute('srcdoc'));
+  document.getElementById('healthReportCancel').onclick=()=>d.close();
+  document.getElementById('comparisonGraphClose').onclick=()=>document.getElementById('comparisonGraphDialog').close();
+  document.getElementById('comparisonGraphPrintBtn')?.addEventListener('click',printActiveReport);
+  document.getElementById('comparisonGraphPdfBtn')?.addEventListener('click',downloadActivePdf);
+  document.getElementById('comparisonGraphDialog').addEventListener('close',()=>document.getElementById('comparisonGraphFrame').removeAttribute('srcdoc'));
+  window.addEventListener('message',event=>{if(event.data&&event.data.type==='GLK_REPORT_PRINT')printActiveReport();});
   document.getElementById('healthReportForm').addEventListener('submit',event=>{event.preventDefault();const en=window.GLKOAITestLanguage?.currentLang==='en',error=document.getElementById('healthReportError'),begin=document.getElementById('healthReportStart').value,finish=document.getElementById('healthReportEnd').value;error.hidden=true;if(!validDay(begin)||!validDay(finish)||begin>finish){error.textContent=sayReport(en,'Geçerli bir tarih aralığı seçin.','Choose a valid date range.');error.hidden=false;return;}
    const options={sections:reportSelection.filter(c=>c.checked).map(c=>c.id),layout:document.getElementById('healthReportLayout').value,palette:document.getElementById('healthReportPalette').value},profile=DataManager.getProfile(),a=analyze(DataManager.getAll(),begin,finish),text=report(profile,a,begin,finish,document.getElementById('healthReportNote').value.trim(),en,options),mode=d.dataset.mode;
-   if(mode==='alternative'||mode==='html'){const link=document.createElement('a'),url=URL.createObjectURL(new Blob([text],{type:'text/html;charset=utf-8'}));link.href=url;link.download=`GLKAI_${begin}_${finish}_${options.layout}_${options.palette}.html`;document.body.appendChild(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);}else{document.getElementById('comparisonGraphTitle').textContent=sayReport(en,'HASTA ÖYKÜSÜ','PATIENT HISTORY');document.getElementById('comparisonGraphFrame').srcdoc=text;const viewer=document.getElementById('comparisonGraphDialog');if(!viewer.open)viewer.showModal();}d.close();
+   const fname=`GLKAI_${begin}_${finish}_${options.layout}_${options.palette}`;
+   if(mode==='alternative'||mode==='html'){const link=document.createElement('a'),url=URL.createObjectURL(new Blob([text],{type:'text/html;charset=utf-8'}));link.href=url;link.download=fname+'.html';document.body.appendChild(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);}else{openPreviewDialog(sayReport(en,'HASTA ÖYKÜSÜ','PATIENT HISTORY'),text,fname);}d.close();
   });
   renderDashboard();
   for(const id of ['diaryDashboardStart','diaryDashboardEnd'])document.getElementById(id)?.addEventListener('change',renderDashboard);
@@ -276,9 +445,9 @@ const HealthReport = (()=>{
  function open(mode='preview'){
   const d=document.getElementById('healthReportDialog'),en=window.GLKOAITestLanguage?.currentLang==='en';d.dataset.mode=mode;const range=allRange();document.getElementById('healthReportStart').value=range[0];document.getElementById('healthReportEnd').value=range[1];selectionCards(true);
   for(const [id,tr,eng] of [['healthReportNote','Yeni şikâyet veya doktora iletmek istediğiniz bilgi','New concern or information for your clinician']])document.getElementById(id).placeholder=sayReport(en,tr,eng);
-  document.getElementById('healthReportTitle').textContent=sayReport(en,'HASTA ÖYKÜSÜ OLUŞTURULUYOR','CREATING PATIENT HISTORY');document.getElementById('healthReportSubmit').textContent=mode==='alternative'||mode==='html'?sayReport(en,'HTML DOSYASINI İNDİR','DOWNLOAD HTML'):sayReport(en,'RAPORU ÖNİZLE','PREVIEW REPORT');document.getElementById('healthReportError').hidden=true;if(!d.open)d.showModal();d.scrollTop=0;
+  document.getElementById('healthReportTitle').textContent=sayReport(en,'HASTA ÖYKÜSÜ OLUŞTURULUYOR','CREATING PATIENT HISTORY');document.getElementById('healthReportSubmit').textContent=mode==='alternative'||mode==='html'?sayReport(en,'RAPOR İNDİR','DOWNLOAD'):sayReport(en,'ÖNİZLE','PREVIEW');document.getElementById('healthReportError').hidden=true;if(!d.open)d.showModal();d.scrollTop=0;
  }
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',setup,{once:true});else setup();
- return {analyze,report,pearson,dayOf,buildTimeline,matchMeals,mealContext,foodComparisons,activityPressurePairs,reportModel,canonicalRows,chartDefinitions,graph,periodComparison,renderDashboard,chooseRange,open,sectionCatalog,exportCharts,graphData,chartStats,showHelp,helpContent};
+ return {analyze,report,pearson,dayOf,buildTimeline,matchMeals,mealContext,foodComparisons,activityPressurePairs,reportModel,canonicalRows,chartDefinitions,graph,periodComparison,renderDashboard,chooseRange,open,sectionCatalog,exportCharts,printActiveReport,downloadActivePdf,graphData,chartStats,showHelp,helpContent};
 })();
 window.HealthReport=HealthReport;

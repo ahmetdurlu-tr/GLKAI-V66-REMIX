@@ -9,6 +9,21 @@
     
     <link rel="manifest" href="manifest.json">
     <meta name="theme-color" content="#0f172a">
+    <script>
+    (function(){
+        try {
+            var saved = localStorage.getItem('glk_theme_mode');
+            var mode = (saved === 'light' || saved === 'dark' || saved === 'system') ? saved : 'system';
+            var prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+            var resolved = mode === 'system' ? (prefersDark ? 'dark' : 'light') : mode;
+            document.documentElement.dataset.themeMode = mode;
+            document.documentElement.dataset.theme = resolved;
+            document.documentElement.style.colorScheme = resolved;
+            var meta = document.querySelector('meta[name="theme-color"]');
+            if (meta) meta.setAttribute('content', resolved === 'light' ? '#f3f6fb' : '#0f172a');
+        } catch (e) {}
+    })();
+    </script>
     <link rel="apple-touch-icon" href="icon-192.png">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -53,31 +68,31 @@
     <script src="./assets/libs/marked.min.js"></script>
     <script src="./assets/libs/sortable.min.js"></script>
     <script src="yemekler.js"></script> 
-    <script src="guide_content.js?v=66.480"></script>
-    <script src="guide-en.js?v=66.480"></script>
-    <script src="app-utils.js?v=66.480"></script>
-    <script src="activity-catalog.js?v=66.480"></script>
-    <script src="activity-catalog-details.js?v=66.480"></script>
-    <script src="activity-energy.js?v=66.480"></script>
-    <script src="app.js?v=66.480"></script>
-    <script src="food-nutrients.js?v=66.480"></script>
-    <script src="language-test.js?v=66.480"></script>
-    <script src="food-lists.js?v=66.480"></script>
-    <script src="diet-plan.js?v=66.480"></script>
+    <script src="guide_content.js?v=66.482"></script>
+    <script src="guide-en.js?v=66.482"></script>
+    <script src="app-utils.js?v=66.482"></script>
+    <script src="activity-catalog.js?v=66.482"></script>
+    <script src="activity-catalog-details.js?v=66.482"></script>
+    <script src="activity-energy.js?v=66.482"></script>
+    <script src="app.js?v=66.501"></script>
+    <script src="food-nutrients.js?v=66.498"></script>
+    <script src="language-test.js?v=66.485"></script>
+    <script src="food-lists.js?v=66.498"></script>
+    <script src="diet-plan.js?v=66.501"></script>
     <script src="custom-cuisine.js"></script>
-    <script src="health-report.js?v=66.480"></script>
-    <script src="alternative-report.js?v=66.480"></script>
-    <script defer src="duration-wheel.js?v=66.480"></script>
-    <script defer src="medication-editor.js?v=66.480"></script>
-    <script defer src="medication-module.js?v=66.480"></script>
-    <script defer src="sleep-tracker.js?v=66.480"></script>
-    <script defer src="profile-wizard.js?v=66.480"></script>
-    <script defer src="universal-wheel.js?v=66.480"></script>
-    <script defer src="body-tracker.js?v=66.480"></script>
-    <script defer src="profile-page.js?v=66.480"></script>
-    <script defer src="profile-inputs.js?v=66.480"></script>
+    <script src="health-report.js?v=66.500"></script>
+    <script src="alternative-report.js?v=66.482"></script>
+    <script defer src="duration-wheel.js?v=66.485"></script>
+    <script defer src="medication-editor.js?v=66.501"></script>
+    <script defer src="medication-module.js?v=66.500"></script>
+    <script defer src="sleep-tracker.js?v=66.482"></script>
+    <script defer src="profile-wizard.js?v=66.494"></script>
+    <script defer src="universal-wheel.js?v=66.485"></script>
+    <script defer src="body-tracker.js?v=66.491"></script>
+    <script defer src="profile-page.js?v=66.501"></script>
+    <script defer src="profile-inputs.js?v=66.493"></script>
 
-    <link rel="stylesheet" href="style.css?v=66.480">
+    <link rel="stylesheet" href="style.css?v=66.501">
     
     <style>
         /* Profilim bölümündeki tüm label'lar için standart font ve hizalama */
@@ -248,7 +263,7 @@
                         </div>
                         <div class="relative h-[14px] bg-slate-900/80 rounded-full overflow-hidden border border-slate-700 shadow-inner">
                             <div id="liveWaterBar" class="h-full bg-cyan-500 w-0 transition-all duration-700 ease-out"></div>
-                            <span id="liveWaterVal" class="absolute inset-0 flex items-center justify-center text-[9px] font-black text-white drop-shadow-sm pointer-events-none">0 / 2500 ml</span>
+                            <span id="liveWaterVal" class="absolute inset-0 flex items-center justify-center text-[9px] font-black text-white drop-shadow-sm pointer-events-none">0 ml</span>
                         </div>
                     </div>
 
@@ -258,7 +273,7 @@
                         </div>
                         <div class="relative h-[14px] bg-slate-900/80 rounded-full overflow-hidden border border-slate-700 shadow-inner">
                             <div id="liveCalBar" class="h-full bg-orange-500 w-0 transition-all duration-700 ease-out"></div>
-                            <span id="liveCalVal" class="absolute inset-0 flex items-center justify-center text-[9px] font-black text-white drop-shadow-sm pointer-events-none">0 / 2000 kcal</span>
+                            <span id="liveCalVal" class="absolute inset-0 flex items-center justify-center text-[9px] font-black text-white drop-shadow-sm pointer-events-none">0 kcal</span>
                         </div>
                     </div>
 
@@ -400,12 +415,20 @@
                         </summary>
                         
                         <div class="p-3 bg-slate-900/50">
-                            <h3 id="foodSelectHeading" class="food-section-heading mb-3" data-test-tr="YEDİKLERİNİ SEÇ / ARA" data-test-en="CHOOSE / SEARCH FOOD">YEDİKLERİNİ SEÇ / ARA</h3>
+                            <h3 id="foodSelectHeading" class="food-section-heading mb-3 flex items-center gap-2"><i class="ph-fill ph-fork-knife text-orange-400 glk-icon-md" aria-hidden="true"></i><span data-test-tr="YEDİKLERİNİ SEÇ / ARA" data-test-en="CHOOSE / SEARCH FOOD">YEDİKLERİNİ SEÇ / ARA</span></h3>
                             <div id="aiGroupLegend" class="ai-group-legend hidden mb-3"></div>
 
                             <div class="search-box-wrapper mb-3">
-                                <i class="ph-bold ph-magnifying-glass"></i>
-                                <input type="text" id="foodSearchInput" autocomplete="off" oninput="FoodLibraryManager.handleSearch(this.value)" class="smart-search-input" placeholder="Yemek ara veya ekle..." data-test-placeholder-tr="Yemek ara veya ekle..." data-test-placeholder-en="Search or add food...">
+                                <div class="search-input-field">
+                                    <i class="ph-bold ph-magnifying-glass" aria-hidden="true"></i>
+                                    <input type="text" id="foodSearchInput" autocomplete="off" onfocus="FoodLibraryManager.handleSearchFocus()" onclick="FoodLibraryManager.handleSearchFocus()" oninput="FoodLibraryManager.handleSearch(this.value)" class="smart-search-input" placeholder="Yemek ara veya ekle..." data-test-placeholder-tr="Yemek ara veya ekle..." data-test-placeholder-en="Search or add food...">
+                                </div>
+                                <div id="addFoodContainer" class="food-inline-add-wrap" hidden>
+                                    <button type="button" onclick="FoodLibraryManager.addFromSearch()" id="addFoodButton" class="food-add-btn" aria-label="Yemek ekle" data-test-aria-label-tr="Yemek ekle" data-test-aria-label-en="Add food" title="Yemek ekle" data-test-title-tr="Yemek ekle" data-test-title-en="Add food">
+                                        <i class="ph-bold ph-plus" aria-hidden="true"></i>
+                                        <span data-test-tr="EKLE" data-test-en="ADD">EKLE</span>
+                                    </button>
+                                </div>
                             </div>
 
                             <div id="foodGridContainer" class="food-grid no-scrollbar mb-4"></div>
@@ -426,19 +449,8 @@
 
                             <dialog id="foodEditorDialog" class="food-editor-dialog" aria-label="Yemek miktarı" data-test-aria-label-tr="Yemek miktarı" data-test-aria-label-en="Food amount"><div id="foodEditorPanel" class="hidden select-none"></div></dialog>
 
-
-                            <!-- YENİ EKLE BUTONU -->
-                            <div id="addFoodContainer" class="mt-4 pt-2 border-t border-slate-700/30" hidden>
-                                <button type="button" onclick="FoodLibraryManager.addFromSearch()" id="addFoodButton" class="w-full food-add-btn">
-                                    <div class="flex items-center justify-center gap-2 py-1">
-                                        <i class="ph-bold ph-plus text-lg text-blue-400"></i>
-                                        <span class="text-[13px] font-bold text-blue-400 uppercase tracking-wide" data-test-tr="Yemek Ekle" data-test-en="Add food">Yemek Ekle</span>
-                                    </div>
-                                </button>
-                            </div>
-
                             <div id="nutritionMedsSection" class="hidden mt-4 p-3 rounded-xl bg-slate-800/60 border border-violet-500/25">
-                                <details id="nutritionMedsDetails" class="nutrition-meds-details"><summary class="nutrition-med-heading text-sm font-bold text-violet-300 glk-orange-divider glk-orange-divider--summary"><span data-test-tr="ÖĞÜN İLAÇLARINI SEÇ" data-test-en="SELECT MEDICINES TAKEN WITH THIS MEAL">ÖĞÜN İLAÇLARINI SEÇ</span><i class="ph-bold ph-caret-down" aria-hidden="true"></i></summary><div id="nutritionMedsContainer" class="hidden"></div></details>
+                                <details id="nutritionMedsDetails" class="nutrition-meds-details" open><summary class="nutrition-med-heading text-sm font-bold text-violet-300 glk-orange-divider glk-orange-divider--summary"><span data-test-tr="ÖĞÜN İLAÇLARI" data-test-en="MEAL MEDICINES">ÖĞÜN İLAÇLARI</span><i class="ph-bold ph-caret-down" aria-hidden="true"></i></summary><div id="nutritionMedsContainer" class="hidden"></div></details>
                             </div>
 
                             <details id="nutritionSettingsDetails" class="food-management mt-4">
@@ -448,7 +460,7 @@
                                 <summary class="food-management-summary glk-orange-divider glk-orange-divider--summary"><i class="ph-bold ph-gear-six" aria-hidden="true"></i><span><strong data-test-tr="MUTFAK VE DİYET" data-test-en="CUISINE AND DIET">MUTFAK VE DİYET</strong><small data-test-tr="Liste seç, düzenle veya oluştur" data-test-en="Choose, manage or create lists">Liste seç, düzenle veya oluştur</small></span><i class="ph-bold ph-caret-down food-management-caret" aria-hidden="true"></i></summary>
                                 <div class="food-management-body">
                             <button type="button" class="food-menu-heading" onclick="FoodLists.open()"><i class="ph-bold ph-list-checks" aria-hidden="true"></i><span><strong data-test-tr="HAZIR LİSTELER" data-test-en="PREMADE LISTS">HAZIR LİSTELER</strong></span><i class="ph-bold ph-caret-right" aria-hidden="true"></i></button>
-                            <details class="food-loaded-panel food-menu-lists"><summary class="glk-orange-divider glk-orange-divider--summary"><i class="ph-bold ph-folder-open" aria-hidden="true"></i><span><strong data-test-tr="YÜKLÜ LİSTELERİM" data-test-en="MY LOADED LISTS">YÜKLÜ LİSTELERİM</strong><small data-test-tr="Gösterilecek listeleri seç" data-test-en="Choose visible lists">Gösterilecek listeleri seç</small></span><i class="ph-bold ph-caret-down" aria-hidden="true"></i></summary><div class="food-menu-list-body"><p data-test-tr="İşaretli listeler yemek seçiminde görünür. Çöp kutusu listeyi kaldırır." data-test-en="Checked lists appear in food selection. The trash icon removes a list.">İşaretli listeler yemek seçiminde görünür. Çöp kutusu listeyi kaldırır.</p><div id="foodLoadedLists"></div><button type="button" class="food-clear-all" onclick="confirmResetFoodLibrary(event)"><i class="ph-bold ph-trash" aria-hidden="true"></i><span data-test-tr="Tüm yemek listesini temizle" data-test-en="Clear all food lists">Tüm yemek listesini temizle</span></button></div></details>
+                            <details class="food-loaded-panel food-menu-lists"><summary class="glk-orange-divider glk-orange-divider--summary"><i class="ph-bold ph-folder-open" aria-hidden="true"></i><span><strong data-test-tr="YÜKLÜ LİSTELERİM" data-test-en="MY LOADED LISTS">YÜKLÜ LİSTELERİM</strong><small id="foodLoadedSummary" data-test-tr="Gösterilecek listeleri seç" data-test-en="Choose visible lists">Gösterilecek listeleri seç</small></span><i class="ph-bold ph-caret-down" aria-hidden="true"></i></summary><div class="food-menu-list-body"><p data-test-tr="İşaretli listeler yemek seçiminde görünür. Çöp kutusu listeyi kaldırır." data-test-en="Checked lists appear in food selection. The trash icon removes a list.">İşaretli listeler yemek seçiminde görünür. Çöp kutusu listeyi kaldırır.</p><div id="foodLoadedLists"></div><button type="button" class="food-clear-all" onclick="confirmResetFoodLibrary(event)"><i class="ph-bold ph-trash" aria-hidden="true"></i><span data-test-tr="Tüm yemek listesini temizle" data-test-en="Clear all food lists">Tüm yemek listesini temizle</span></button></div></details>
                             <button type="button" class="food-menu-heading" onclick="DietPlan.open()"><i class="ph-bold ph-sliders-horizontal" aria-hidden="true"></i><span><strong data-test-tr="DİYET/ÖĞÜN DÜZENİ" data-test-en="DIET/MEAL SCHEDULE">DİYET/ÖĞÜN DÜZENİ</strong><small data-test-tr="Diyet seç · öğün ve hedeflerini düzenle" data-test-en="Choose diets · manage meals and goals">Diyet seç · öğün ve hedeflerini düzenle</small></span><i class="ph-bold ph-caret-right" aria-hidden="true"></i></button>
                             <p id="dietPlanSummary" class="diet-plan-summary"></p>
                                 </div>
@@ -632,7 +644,15 @@
                             </div>
                         </div>
 
-                        
+                        <div id="activityMedsSection" class="hidden mt-4 p-3 rounded-xl bg-slate-800/60 border border-amber-500/25">
+                            <details id="activityMedsDetails" class="nutrition-meds-details" open>
+                                <summary class="nutrition-med-heading text-sm font-bold text-amber-300 glk-orange-divider glk-orange-divider--summary">
+                                    <span data-test-tr="AKTİVİTE TAKVİYELERİ" data-test-en="ACTIVITY SUPPLEMENTS">AKTİVİTE TAKVİYELERİ</span>
+                                    <i class="ph-bold ph-caret-down" aria-hidden="true"></i>
+                                </summary>
+                                <div id="activityMedsContainer" class="hidden"></div>
+                            </details>
+                        </div>
                     </div>
                     </details>
                 </div>
@@ -671,7 +691,7 @@
 
                         </div>
                         <div id="symptomMedsSection" class="hidden mt-4 p-3 rounded-xl bg-slate-800/60 border border-violet-500/25">
-                            <details id="symptomMedsDetails" class="nutrition-meds-details"><summary class="nutrition-med-heading text-sm font-bold text-violet-300 glk-orange-divider glk-orange-divider--summary"><span data-test-tr="ALDIĞIN İLAÇLARI SEÇ" data-test-en="SELECT MEDICINES TAKEN">ALDIĞIN İLAÇLARI SEÇ</span><i class="ph-bold ph-caret-down" aria-hidden="true"></i></summary><div id="symptomMedsContainer" class="hidden"></div><button type="button" id="symptomMedicationSave" data-independent-save="medication-symptom" data-test-tr="İLACI KAYDET" data-test-en="SAVE MEDICINE" class="independent-save-button independent-save-inline" onclick="saveIndependentEntry('medication','symptom')">İLACI KAYDET</button></details>
+                            <details id="symptomMedsDetails" class="nutrition-meds-details"><summary class="nutrition-med-heading text-sm font-bold text-violet-300 glk-orange-divider glk-orange-divider--summary"><span data-test-tr="BELİRTİ İLAÇLARI" data-test-en="SYMPTOM MEDICINES">BELİRTİ İLAÇLARI</span><i class="ph-bold ph-caret-down" aria-hidden="true"></i></summary><div id="symptomMedsContainer" class="hidden"></div></details>
                         </div>
                     </details>
                 </div>
@@ -690,7 +710,7 @@
                     <div class="p-4 bg-slate-900/50 border-t border-slate-700/30">
                         <p class="text-xs text-slate-400 mb-3" data-test-tr="Planlanan hatırlatmalar ana sayfada görünür. Uygulama kapalıyken telefon bildirimi gönderilmez." data-test-en="Scheduled reminders appear on the home page. No device notification is sent while the app is closed.">Planlanan hatırlatmalar ana sayfada görünür. Uygulama kapalıyken telefon bildirimi gönderilmez.</p>
                         <details class="reminder-create-panel mb-4" id="recurringReminderCreate">
-                            <summary><i class="ph-bold ph-plus-circle" aria-hidden="true"></i><span data-test-tr="Yeni hatırlatma oluştur" data-test-en="Create reminder">Yeni hatırlatma oluştur</span></summary>
+                            <summary class="glk-orange-divider glk-orange-divider--summary"><i class="ph-bold ph-plus-circle" aria-hidden="true"></i><span data-test-tr="Yeni hatırlatma oluştur" data-test-en="Create reminder">Yeni hatırlatma oluştur</span></summary>
                             <form id="recurringReminderForm" onsubmit="event.preventDefault(); AssistantManager.createReminderFromForm(this)">
                                 <label for="recurringReminderName" data-test-tr="Ne hatırlatılsın?" data-test-en="What should we remind you about?">Ne hatırlatılsın?</label>
                                 <input id="recurringReminderName" type="text" maxlength="100" required placeholder="Örnek: Tansiyon ölçümü" data-test-placeholder-tr="Örnek: Tansiyon ölçümü" data-test-placeholder-en="Example: Blood pressure measurement">
@@ -720,7 +740,7 @@
                                     </div>
                                 </fieldset>
                                 </div>
-                                <button type="submit" class="reminder-create-submit" data-test-tr="Hatırlatmayı kaydet" data-test-en="Save reminder">Hatırlatmayı kaydet</button>
+                                <button type="submit" class="reminder-create-submit" data-test-tr="Kaydet" data-test-en="Save">Kaydet</button>
                             </form>
                         </details>
                         <button type="button" onclick="AssistantManager.exportToCalendar()" class="reminder-calendar-button mb-4"><i class="ph-bold ph-calendar-plus" aria-hidden="true"></i><span data-test-tr="Takvime Aktar" data-test-en="Export to calendar">Takvime Aktar</span></button>
@@ -740,11 +760,8 @@
             <details id="historyReportsMenu" class="bg-slate-800 border border-slate-700 rounded-2xl mb-4 no-print overflow-hidden">
                 <summary class="p-4 flex items-center justify-between cursor-pointer text-white font-bold glk-orange-divider glk-orange-divider--summary"><span class="flex items-center gap-3"><i class="ph-bold ph-chart-line-up text-blue-400 text-xl" aria-hidden="true"></i><span data-test-tr="Özet ve Raporlar" data-test-en="Summaries and reports">Özet ve Raporlar</span></span><i class="ph-bold ph-caret-down text-slate-400" aria-hidden="true"></i></summary>
                 <div class="p-3 border-t border-slate-700 space-y-2">
-                    <button type="button" id="menuBtnPaste" class="w-full bg-slate-800 hover:bg-slate-700 border border-indigo-500/40 text-white p-4 rounded-xl flex items-center gap-3" aria-label="Yapay zekâ yanıtını yapıştır" data-test-aria-label-tr="Yapay zekâ yanıtını yapıştır" data-test-aria-label-en="Paste AI response"><i class="ph-bold ph-clipboard-text text-xl text-indigo-300" aria-hidden="true"></i><span class="text-sm font-bold" data-test-tr="Yapay zekâ yanıtını yapıştır" data-test-en="Paste AI response">Yapay zekâ yanıtını yapıştır</span></button>
                 <button type="button" id="menuBtnReport" class="w-full text-left p-3 rounded-xl bg-slate-900 text-white flex items-center gap-3"><i class="ph-bold ph-chart-line-up text-blue-400 text-xl" aria-hidden="true"></i><span data-test-tr="Takip Grafikleri" data-test-en="Tracking Charts">Takip Grafikleri</span></button>
-                    <button type="button" id="menuBtnCompareGraph" onclick="HealthReport.open('preview')" class="w-full text-left p-3 rounded-xl bg-slate-900 text-white flex items-center gap-3"><i class="ph-bold ph-chart-line-up text-teal-400 text-xl" aria-hidden="true"></i><span data-test-tr="Hasta Öyküsü Oluştur" data-test-en="Create Patient History">Hasta Öyküsü Oluştur</span></button>
-                    
-                    
+                    <button type="button" id="menuBtnCompareGraph" onclick="HealthReport.open('preview')" class="w-full text-left p-3 rounded-xl bg-slate-900 text-white flex items-center gap-3"><i class="ph-bold ph-file-text text-teal-400 text-xl" aria-hidden="true"></i><span data-test-tr="Hasta Öyküsü Oluştur" data-test-en="Create Patient History">Hasta Öyküsü Oluştur</span></button>
                 </div>
             </details>
             <details class="bg-slate-800 border border-slate-700 rounded-2xl mb-4 no-print overflow-hidden"><summary class="p-4 flex items-center justify-between cursor-pointer text-white font-bold glk-orange-divider glk-orange-divider--summary"><span class="flex items-center gap-3"><i class="ph-bold ph-notebook text-indigo-400 text-xl" aria-hidden="true"></i><span data-test-tr="Notlarım" data-test-en="My notes">Notlarım</span></span><i class="ph-bold ph-caret-down text-slate-400" aria-hidden="true"></i></summary><div class="p-3 border-t border-slate-700 space-y-3"><div id="notesCardsArea" class="space-y-3"></div><button type="button" onclick="AssistantManager.addNoteCard()" class="alarm-add-btn w-full"><span data-test-tr="Not Ekle" data-test-en="Add note">Not Ekle</span></button></div></details>
@@ -755,7 +772,7 @@
                         <p class="text-[10px] text-slate-500 font-medium" data-test-tr="Geçmiş Veriler" data-test-en="History">Geçmiş Veriler</p>
                     </div>
                     
-                    <button onclick="cycleHistoryView()" id="viewToggleBtn" title="Görünüm: Özet (Günlük)" data-test-title-tr="Görünüm: Özet (Günlük)" data-test-title-en="View: Summary (Daily)" class="flex-1 h-10 px-4 rounded-xl border-2 border-dashed border-blue-500 text-blue-400 font-bold hover:bg-blue-500/10 transition flex items-center justify-center gap-2 uppercase text-[10px] tracking-wide group">
+                    <button onclick="cycleHistoryView()" id="viewToggleBtn" title="Görünüm: Özet (Günlük)" data-test-title-tr="Görünüm: Özet (Günlük)" data-test-title-en="View: Summary (Daily)" class="flex-1 h-10 px-4 rounded-xl border border-solid border-blue-500 text-blue-400 font-bold hover:bg-blue-500/10 transition flex items-center justify-center gap-2 uppercase text-[10px] tracking-wide group">
                         <i id="eyeIcon" class="ph-fill ph-squares-four text-xl transition-transform duration-300 group-hover:scale-110 text-blue-400"></i>
                         <div id="viewModeIndicator" class="flex gap-1">
                             <span class="w-2 h-2 rounded-full shadow-sm transition-all" style="background-color: #94a3b8;"></span>
@@ -813,7 +830,7 @@
             </div>
         </div>
 
-        <p class="text-center text-xs text-slate-400 px-4 py-3 no-print"><a href="./privacy.html" target="_blank" rel="noopener noreferrer" data-test-tr="Kullanım amacı ve gizlilik" data-test-en="Intended use and privacy">Kullanım amacı ve gizlilik</a></p>
+        <p class="text-center text-xs text-slate-400 px-4 py-3 no-print"><button type="button" onclick="openPrivacyModal()" class="underline hover:text-slate-200 transition" data-test-tr="Kullanım amacı ve gizlilik" data-test-en="Intended use and privacy">Kullanım amacı ve gizlilik</button></p>
     </main>
 
     <nav id="mainBottomNav" class="main-bottom-nav no-print" aria-label="Ana gezinme" data-test-aria-label-tr="Ana gezinme" data-test-aria-label-en="Main navigation">
@@ -854,90 +871,92 @@
     <div id="settingsOverlay" class="fixed inset-0 bg-black/90 hidden items-center justify-center z-[90] px-4 py-6 no-print">
         <div class="bg-slate-900 border border-slate-700 w-full max-w-md rounded-3xl shadow-2xl flex flex-col overflow-hidden max-h-[90vh]">
             <div class="flex justify-between items-center border-b border-slate-800 p-4 shrink-0 bg-slate-900 glk-orange-divider glk-orange-divider--heading">
-                <h3 id="languageTestSettingsTitle" class="text-xl font-bold text-white" data-test-tr="Ayarlar &amp; Veri" data-test-en="Settings &amp; Data">Ayarlar &amp; Veri</h3>
-                <button onclick="document.getElementById('settingsOverlay').style.display='none'" class="bg-slate-800 text-slate-400 hover:text-white p-2 rounded-lg transition"><i class="ph-bold ph-x text-xl"></i></button>
+                <h3 id="languageTestSettingsTitle" class="text-xl font-bold text-white flex items-center gap-2"><i class="ph-fill ph-gear text-indigo-400 glk-icon-md" aria-hidden="true"></i><span data-test-tr="Ayarlar &amp; Veri" data-test-en="Settings &amp; Data">Ayarlar &amp; Veri</span></h3>
+                <button type="button" id="btnCloseSettings" onclick="document.getElementById('settingsOverlay').style.display='none'" aria-label="Kapat" data-test-aria-label-tr="Kapat" data-test-aria-label-en="Close" class="settings-close-btn bg-slate-800 text-slate-400 hover:text-white p-2 rounded-lg transition"><i class="ph-bold ph-x text-xl"></i></button>
             </div>
             
-            <div class="p-6 space-y-4 overflow-y-auto no-scrollbar flex-1">
+            <div class="p-5 space-y-4 overflow-y-auto no-scrollbar flex-1">
                 <div class="section-border">
-                    <h4 class="text-purple-400 font-black text-xs uppercase mb-4 flex items-center gap-2 glk-orange-divider glk-orange-divider--heading-tight">
+                    <h4 class="text-purple-400 font-black text-xs uppercase mb-3 flex items-center gap-2 glk-orange-divider glk-orange-divider--heading-tight">
                         <i class="ph-fill ph-info"></i> <span data-test-tr="Uygulama Hakkında" data-test-en="About the app">Uygulama Hakkında</span>
                     </h4>
-                    <button onclick="OnboardingManager.restart()" class="w-full bg-slate-800 hover:bg-slate-700 border border-slate-600 text-white p-4 rounded-xl flex items-center justify-between group transition">
-                        <div class="flex items-center gap-3">
-                            <div class="w-10 h-10 rounded-lg bg-purple-500/20 flex items-center justify-center text-purple-400 group-hover:scale-110 transition">
+                    <button type="button" onclick="OnboardingManager.restart()" class="settings-row-btn w-full bg-slate-800 hover:bg-slate-700 border border-slate-600 text-white p-3.5 rounded-xl flex items-center justify-between group transition">
+                        <div class="flex items-center gap-3 min-w-0">
+                            <div class="w-10 h-10 rounded-lg bg-purple-500/20 flex items-center justify-center text-purple-400 shrink-0 group-hover:scale-105 transition">
                                 <i class="ph-fill ph-presentation-chart text-xl"></i>
                             </div>
-                            <div class="text-left">
+                            <div class="text-left min-w-0">
                                 <div class="text-sm font-bold" data-test-tr="Tanıtımı İzle" data-test-en="Watch Introduction">Tanıtımı İzle</div>
-                                <div class="text-[10px] text-slate-500" data-test-tr="İlk karşılama ekranlarını gösterir" data-test-en="Show introduction screens">İlk karşılama ekranlarını gösterir</div>
+                                <div class="text-xs text-slate-400" data-test-tr="İlk karşılama ekranlarını gösterir" data-test-en="Show introduction screens">İlk karşılama ekranlarını gösterir</div>
                             </div>
                         </div>
-                        <i class="ph-bold ph-caret-right text-slate-600"></i>
+                        <i class="ph-bold ph-caret-right text-slate-500 shrink-0"></i>
                     </button>
                 </div>
 
                 <div class="section-border">
-                    <h4 class="text-blue-400 font-black text-xs uppercase mb-4 flex items-center gap-2 glk-orange-divider glk-orange-divider--heading-tight">
+                    <h4 class="text-blue-400 font-black text-xs uppercase mb-3 flex items-center gap-2 glk-orange-divider glk-orange-divider--heading-tight">
                         <i class="ph-fill ph-database"></i> <span data-test-tr="Yedekleme" data-test-en="Backup">Yedekleme</span>
                     </h4>
-                    <div class="space-y-3">
-                        <button onclick="DataManager.exportJSON()" class="w-full bg-slate-800 hover:bg-slate-700 border border-slate-600 text-white p-4 rounded-xl flex items-center justify-between group transition">
-                            <div class="flex items-center gap-3">
-                                <div class="w-10 h-10 rounded-lg bg-blue-500/20 flex items-center justify-center text-blue-400 group-hover:scale-110 transition">
+                    <div class="space-y-2.5">
+                        <button type="button" onclick="DataManager.exportJSON()" class="settings-row-btn w-full bg-slate-800 hover:bg-slate-700 border border-slate-600 text-white p-3.5 rounded-xl flex items-center justify-between group transition">
+                            <div class="flex items-center gap-3 min-w-0">
+                                <div class="w-10 h-10 rounded-lg bg-blue-500/20 flex items-center justify-center text-blue-400 shrink-0 group-hover:scale-105 transition">
                                     <i class="ph-fill ph-download-simple text-xl"></i>
                                 </div>
-                                <div class="text-left">
+                                <div class="text-left min-w-0">
                                     <div class="text-sm font-bold" data-test-tr="Yedek Kaydet" data-test-en="Save Backup">Yedek Kaydet</div>
-                                    <div class="text-[10px] text-slate-500" data-test-tr="Verilerinizi cihazınıza kaydedin" data-test-en="Save data to your device">Verilerinizi cihazınıza kaydedin</div>
+                                    <div class="text-xs text-slate-400" data-test-tr="Verilerinizi cihazınıza kaydedin" data-test-en="Save data to your device">Verilerinizi cihazınıza kaydedin</div>
                                 </div>
                             </div>
-                            <i class="ph-bold ph-caret-right text-slate-600"></i>
+                            <i class="ph-bold ph-caret-right text-slate-500 shrink-0"></i>
                         </button>
 
                         <input type="file" id="importFile" class="hidden" accept=".json" onchange="DataManager.importJSON(event)">
-                        <button onclick="document.getElementById('importFile').click()" class="w-full bg-slate-800 hover:bg-slate-700 border border-slate-600 text-white p-4 rounded-xl flex items-center justify-between group transition">
-                            <div class="flex items-center gap-3">
-                                <div class="w-10 h-10 rounded-lg bg-emerald-500/20 flex items-center justify-center text-emerald-400 group-hover:scale-110 transition">
+                        <button type="button" onclick="document.getElementById('importFile').click()" class="settings-row-btn w-full bg-slate-800 hover:bg-slate-700 border border-slate-600 text-white p-3.5 rounded-xl flex items-center justify-between group transition">
+                            <div class="flex items-center gap-3 min-w-0">
+                                <div class="w-10 h-10 rounded-lg bg-emerald-500/20 flex items-center justify-center text-emerald-400 shrink-0 group-hover:scale-105 transition">
                                     <i class="ph-fill ph-upload-simple text-xl"></i>
                                 </div>
-                                <div class="text-left">
+                                <div class="text-left min-w-0">
                                     <div class="text-sm font-bold" data-test-tr="Yedeği Yükle" data-test-en="Import Backup">Yedeği Yükle</div>
-                                    <div class="text-[10px] text-slate-500" data-test-tr="Yedek dosyasından geri yükleyin" data-test-en="Restore from a backup file">Yedek dosyasından geri yükleyin</div>
+                                    <div class="text-xs text-slate-400" data-test-tr="Yedek dosyasından geri yükleyin" data-test-en="Restore from a backup file">Yedek dosyasından geri yükleyin</div>
                                 </div>
                             </div>
-                            <i class="ph-bold ph-caret-right text-slate-600"></i>
+                            <i class="ph-bold ph-caret-right text-slate-500 shrink-0"></i>
                         </button>
                     </div>
                 </div>
 
                 <div class="section-border">
-                    <h4 class="text-red-400 font-black text-xs uppercase mb-4 flex items-center gap-2 glk-orange-divider glk-orange-divider--heading-tight">
+                    <h4 class="text-red-400 font-black text-xs uppercase mb-3 flex items-center gap-2 glk-orange-divider glk-orange-divider--heading-tight">
                         <i class="ph-fill ph-warning-octagon"></i> <span data-test-tr="Tehlikeli Bölge" data-test-en="Danger zone">Tehlikeli Bölge</span>
                     </h4>
-                    <div class="space-y-3">
-                        <button onclick="confirmResetFoodLibrary(event)" class="w-full bg-slate-800 hover:bg-slate-700 border border-slate-600 text-white p-4 rounded-xl flex items-center justify-between group transition">
-                            <div class="flex items-center gap-3">
-                                <div class="w-10 h-10 rounded-lg bg-orange-500/20 flex items-center justify-center text-orange-400 group-hover:scale-110 transition">
+                    <div class="space-y-2.5">
+                        <button type="button" onclick="confirmResetFoodLibrary(event)" class="settings-row-btn w-full bg-slate-800 hover:bg-slate-700 border border-slate-600 text-white p-3.5 rounded-xl flex items-center justify-between group transition">
+                            <div class="flex items-center gap-3 min-w-0">
+                                <div class="w-10 h-10 rounded-lg bg-orange-500/20 flex items-center justify-center text-orange-400 shrink-0 group-hover:scale-105 transition">
                                     <i class="ph-fill ph-arrow-counter-clockwise text-xl"></i>
                                 </div>
-                                <div class="text-left">
+                                <div class="text-left min-w-0">
                                     <div class="text-sm font-bold" data-test-tr="Yemekleri Sıfırla" data-test-en="Reset Foods">Yemekleri Sıfırla</div>
-                                    <div class="text-[10px] text-slate-500" data-test-tr="Tüm gıda listeleri görünümden kaldırılır" data-test-en="All food lists are removed from view">Tüm gıda listeleri görünümden kaldırılır</div>
+                                    <div class="text-xs text-slate-400" data-test-tr="Tüm gıda listeleri görünümden kaldırılır" data-test-en="All food lists are removed from view">Tüm gıda listeleri görünümden kaldırılır</div>
                                 </div>
                             </div>
+                            <i class="ph-bold ph-caret-right text-slate-500 shrink-0"></i>
                         </button>
 
-                        <button onclick="UIEnhancer.showConfirm('TÜM VERİLER SİLİNECEK! Bu işlem geri alınamaz. Emin misiniz?', () => DataManager.clearAll(), 'Her Şeyi Sil', 'Her Şeyi Sil', 'bg-red-600')" class="w-full bg-red-900/20 hover:bg-red-900/40 border border-red-500/30 text-red-200 p-4 rounded-xl flex items-center justify-between group transition">
-                            <div class="flex items-center gap-3">
-                                <div class="w-10 h-10 rounded-lg bg-red-500/20 flex items-center justify-center text-red-400 group-hover:scale-110 transition">
+                        <button type="button" onclick="UIEnhancer.showConfirm('TÜM VERİLER SİLİNECEK! Bu işlem geri alınamaz. Emin misiniz?', () => DataManager.clearAll(), 'Her Şeyi Sil', 'Her Şeyi Sil', 'bg-red-600')" class="settings-row-btn settings-row-danger w-full bg-red-900/20 hover:bg-red-900/40 border border-red-500/40 text-red-200 p-3.5 rounded-xl flex items-center justify-between group transition">
+                            <div class="flex items-center gap-3 min-w-0">
+                                <div class="w-10 h-10 rounded-lg bg-red-500/20 flex items-center justify-center text-red-400 shrink-0 group-hover:scale-105 transition">
                                     <i class="ph-fill ph-trash text-xl"></i>
                                 </div>
-                                <div class="text-left">
+                                <div class="text-left min-w-0">
                                     <div class="text-sm font-bold" data-test-tr="Her Şeyi Sil" data-test-en="Delete Everything">Her Şeyi Sil</div>
-                                    <div class="text-[10px] text-red-400/60" data-test-tr="Uygulamayı sıfırlar" data-test-en="Resets the application">Uygulamayı sıfırlar</div>
+                                    <div class="text-xs text-red-300/80" data-test-tr="Uygulamayı sıfırlar" data-test-en="Resets the application">Uygulamayı sıfırlar</div>
                                 </div>
                             </div>
+                            <i class="ph-bold ph-caret-right text-red-400/70 shrink-0"></i>
                         </button>
                     </div>
                 </div>
@@ -1010,7 +1029,7 @@
     <p class="symptom-dialog-help" data-test-tr="Bu belirtiyi nasıl hissediyorsun?" data-test-en="How severe is this symptom?">Bu belirtiyi nasıl hissediyorsun?</p>
     <div id="symptomSeverityOptions" class="symptom-dialog-options"></div>
     <p class="symptom-dialog-help" data-test-tr="Şiddet seçimi isteğe bağlıdır." data-test-en="Severity selection is optional.">Şiddet seçimi isteğe bağlıdır.</p>
-    <div class="symptom-dialog-actions glk-orange-divider-actions"><button type="button" class="symptom-dialog-remove" onclick="removeSymptomSelection()" data-test-tr="SEÇİMDEN ÇIKAR" data-test-en="REMOVE">SEÇİMDEN ÇIKAR</button><button type="button" class="ep-ok-btn glk-orange-divider glk-orange-divider--corner-br" onclick="closeSymptomSeverity()"><i class="ph-bold ph-check" aria-hidden="true"></i> <span data-test-tr="TAMAM" data-test-en="DONE">TAMAM</span></button></div>
+    <div class="symptom-dialog-actions glk-orange-divider-actions"><button type="button" class="symptom-dialog-remove" onclick="removeSymptomSelection()" data-test-tr="ÇIKAR" data-test-en="REMOVE">ÇIKAR</button><button type="button" class="ep-ok-btn glk-orange-divider glk-orange-divider--corner-br" onclick="closeSymptomSeverity()"><i class="ph-bold ph-check" aria-hidden="true"></i> <span data-test-tr="TAMAM" data-test-en="DONE">TAMAM</span></button></div>
 </dialog>
 
 <div id="symptomModal" class="fixed inset-0 bg-black/90 hidden items-center justify-center z-[120] px-4 no-print">
@@ -1036,14 +1055,14 @@
         </div>
         <div id="activityNameSuggestions" class="activity-name-suggestions" aria-label="Aktivite önerileri" hidden></div>
         <div id="activityTypePicker" class="activity-type-picker" hidden><select id="newActivityType" aria-label="Hangi aktivite türüne benziyor?" data-test-aria-label-tr="Hangi aktivite türüne benziyor?" data-test-aria-label-en="Which activity type is it similar to?" aria-describedby="newActivityTypeHint"></select><button id="activityNameHelp" type="button" class="energy-info-button energy-info-warning" aria-label="Özel aktivite adı açıklaması" hidden><i class="ph-fill ph-warning" aria-hidden="true"></i></button><p id="newActivityTypeHint" role="status"></p></div>
-        <div class="activity-modal-actions">
+        <div class="activity-modal-actions glk-orange-divider-actions">
             <button onclick="closeModal('activityModal')" class="py-3 rounded-xl border border-slate-600 text-slate-300 font-bold hover:bg-slate-700" data-test-tr="İptal" data-test-en="Cancel">İptal</button>
-            <button onclick="saveNewActivity()" class="py-3 rounded-xl bg-[#edb015] text-slate-900 font-bold hover:bg-[#f3c23c]" data-test-tr="Kaydet" data-test-en="Save">Kaydet</button>
+            <button onclick="saveNewActivity()" class="py-3 rounded-xl bg-[#edb015] text-slate-900 font-bold hover:bg-[#f3c23c] glk-orange-divider glk-orange-divider--corner-br" data-test-tr="Kaydet" data-test-en="Save">Kaydet</button>
         </div>
     </div>
 </div>
 
-    <div id="validationModal" class="fixed inset-0 bg-black/80 hidden items-center justify-center z-[100] px-4 no-print"><div class="bg-slate-800 border border-red-500/50 p-6 rounded-3xl max-w-sm w-full text-center shadow-2xl glk-confirm-danger"><div class="w-16 h-16 bg-red-500/10 rounded-full flex items-center justify-center mx-auto mb-4"><i class="ph-fill ph-warning text-3xl text-red-500"></i></div><h3 class="text-xl font-black text-white mb-2 glk-orange-divider glk-orange-divider--heading" data-test-tr="DİKKAT!" data-test-en="WARNING!">DİKKAT!</h3><p class="text-slate-300 text-sm mb-6">Girdiğiniz değer (<span id="modalValDisplay" class="font-bold text-white tabular-nums">---</span>) normal sınırların çok dışında. Emin misiniz?</p><div class="grid grid-cols-2 gap-3 glk-orange-divider-actions"><button id="btnModalCancel" class="py-3 rounded-xl border border-slate-600 text-slate-300 font-bold hover:bg-slate-700" data-test-tr="Düzelt" data-test-en="Correct">Düzelt</button><button id="btnModalConfirm" class="py-3 rounded-xl bg-red-600 text-white font-bold hover:bg-red-500 glk-orange-divider glk-orange-divider--corner-br" data-test-tr="Evet, Kaydet" data-test-en="Yes, save">Evet, Kaydet</button></div></div></div>
+    <div id="validationModal" class="fixed inset-0 bg-black/80 hidden items-center justify-center z-[100] px-4 no-print"><div class="bg-slate-800 border border-red-500/50 p-6 rounded-3xl max-w-sm w-full text-center shadow-2xl glk-confirm-danger"><div class="w-16 h-16 bg-red-500/10 rounded-full flex items-center justify-center mx-auto mb-4"><i class="ph-fill ph-warning text-3xl text-red-500"></i></div><h3 class="text-xl font-black text-white mb-2 glk-orange-divider glk-orange-divider--heading" data-test-tr="DİKKAT!" data-test-en="WARNING!">DİKKAT!</h3><p class="text-slate-300 text-sm mb-6">Girdiğiniz değer (<span id="modalValDisplay" class="font-bold text-white tabular-nums">---</span>) normal sınırların çok dışında. Emin misiniz?</p><div class="grid grid-cols-2 gap-3 glk-orange-divider-actions"><button id="btnModalCancel" class="py-3 rounded-xl border border-slate-600 text-slate-300 font-bold hover:bg-slate-700" data-test-tr="Düzelt" data-test-en="Correct">Düzelt</button><button id="btnModalConfirm" class="py-3 rounded-xl bg-red-600 text-white font-bold hover:bg-red-500 glk-orange-divider glk-orange-divider--corner-br" data-test-tr="Kaydet" data-test-en="Save">Kaydet</button></div></div></div>
     <dialog id="aiPasteInstructions" class="ai-paste-dialog no-print" aria-labelledby="aiPasteTitle" aria-describedby="aiPasteDescription">
         <div class="ai-paste-icon" aria-hidden="true"><i class="ph-bold ph-copy"></i></div>
         <h2 id="aiPasteTitle" class="glk-orange-divider glk-orange-divider--heading"></h2>
@@ -1257,15 +1276,51 @@
         </div>
     </div>
 
+    <div id="themePickerOverlay" class="fixed inset-0 bg-black/90 hidden items-center justify-center z-[110] px-4 py-6 no-print" role="dialog" aria-modal="true" aria-labelledby="themePickerTitle">
+        <div class="bg-slate-900 border border-slate-700 w-full max-w-sm max-h-[85vh] rounded-3xl shadow-2xl flex flex-col overflow-hidden">
+            <div class="flex items-center justify-between border-b border-slate-700 p-4 shrink-0 glk-orange-divider glk-orange-divider--heading">
+                <h3 id="themePickerTitle" class="text-lg font-bold text-white flex items-center gap-2"><i class="ph-fill ph-palette text-amber-400 glk-icon-md" aria-hidden="true"></i><span data-test-tr="Tema / Görünüm" data-test-en="Theme / Appearance">Tema / Görünüm</span></h3>
+                <button type="button" id="themePickerClose" aria-label="Kapat" data-test-aria-label-tr="Kapat" data-test-aria-label-en="Close" class="bg-slate-800 text-slate-300 hover:text-white p-2 rounded-lg min-w-[44px] min-h-[44px] flex items-center justify-center"><i class="ph-bold ph-x text-xl" aria-hidden="true"></i></button>
+            </div>
+            <div class="p-4 overflow-y-auto">
+                <p id="themePickerHelp" class="text-xs text-slate-400 mb-3" data-test-tr="Açık, koyu veya cihaz sistem görünümünü seçebilirsiniz. Modül renkleri her temada korunur." data-test-en="Choose light, dark, or system appearance. Module colors are preserved in every theme.">Açık, koyu veya cihaz sistem görünümünü seçebilirsiniz. Modül renkleri her temada korunur.</p>
+                <fieldset class="space-y-2.5" aria-labelledby="themePickerTitle">
+                    <label class="theme-option-card flex items-center gap-3 p-3.5 rounded-2xl bg-slate-800 border border-slate-600 text-white cursor-pointer min-h-[56px]">
+                        <input type="radio" name="glkThemeMode" value="system" class="accent-orange-600 w-5 h-5 shrink-0">
+                        <span class="w-10 h-10 rounded-xl bg-indigo-500/20 text-indigo-400 flex items-center justify-center shrink-0"><i class="ph-fill ph-desktop text-xl" aria-hidden="true"></i></span>
+                        <span class="min-w-0 flex-1"><span class="block text-sm font-bold" data-test-tr="Sistem" data-test-en="System">Sistem</span><span class="block text-xs text-slate-400" data-test-tr="Cihaz görünüm ayarına otomatik uyar" data-test-en="Automatically matches your device setting">Cihaz görünüm ayarına otomatik uyar</span></span>
+                    </label>
+                    <label class="theme-option-card flex items-center gap-3 p-3.5 rounded-2xl bg-slate-800 border border-slate-600 text-white cursor-pointer min-h-[56px]">
+                        <input type="radio" name="glkThemeMode" value="light" class="accent-orange-600 w-5 h-5 shrink-0">
+                        <span class="w-10 h-10 rounded-xl bg-amber-500/20 text-amber-400 flex items-center justify-center shrink-0"><i class="ph-fill ph-sun text-xl" aria-hidden="true"></i></span>
+                        <span class="min-w-0 flex-1"><span class="block text-sm font-bold" data-test-tr="Açık" data-test-en="Light">Açık</span><span class="block text-xs text-slate-400" data-test-tr="Gündüz ve aydınlık ortamlar için ferah yüzey" data-test-en="Crisp light canvas for bright environments">Gündüz ve aydınlık ortamlar için ferah yüzey</span></span>
+                    </label>
+                    <label class="theme-option-card flex items-center gap-3 p-3.5 rounded-2xl bg-slate-800 border border-slate-600 text-white cursor-pointer min-h-[56px]">
+                        <input type="radio" name="glkThemeMode" value="dark" class="accent-orange-600 w-5 h-5 shrink-0">
+                        <span class="w-10 h-10 rounded-xl bg-sky-500/20 text-sky-400 flex items-center justify-center shrink-0"><i class="ph-fill ph-moon-stars text-xl" aria-hidden="true"></i></span>
+                        <span class="min-w-0 flex-1"><span class="block text-sm font-bold" data-test-tr="Koyu" data-test-en="Dark">Koyu</span><span class="block text-xs text-slate-400" data-test-tr="Düşük ışık için göz yormayan koyu yüzey" data-test-en="Low-glare dark canvas for dim environments">Düşük ışık için göz yormayan koyu yüzey</span></span>
+                    </label>
+                </fieldset>
+            </div>
+        </div>
+    </div>
+
     <!-- YENİ: ANA MENÜ MODALI -->
     <div id="mainMenuOverlay" class="fixed inset-0 bg-black/90 hidden items-start justify-center z-[100] px-4 py-20 no-print animate-fade-in" onclick="if(event.target === this) this.style.display='none'">
         <div class="bg-slate-900 border border-slate-700 w-full max-w-sm max-h-[calc(100vh-10rem)] rounded-3xl shadow-2xl flex flex-col overflow-hidden animate-slide-up">
             <div class="flex justify-between items-center border-b border-slate-800 p-4 shrink-0 bg-slate-900 glk-orange-divider glk-orange-divider--heading">
-                <h3 class="text-xl font-bold text-white" data-test-tr="Menü" data-test-en="Menu">Menü</h3>
-                <button onclick="document.getElementById('mainMenuOverlay').style.display='none'" class="bg-slate-800 text-slate-400 hover:text-white p-2 rounded-lg transition"><i class="ph-bold ph-x text-xl"></i></button>
+                <h3 class="text-xl font-bold text-white flex items-center gap-2"><i class="ph-fill ph-squares-four text-indigo-400 glk-icon-md" aria-hidden="true"></i><span data-test-tr="Menü" data-test-en="Menu">Menü</span></h3>
+                <button onclick="document.getElementById('mainMenuOverlay').style.display='none'" class="bg-slate-800 text-slate-400 hover:text-white p-2 rounded-lg transition min-w-[44px] min-h-[44px] flex items-center justify-center"><i class="ph-bold ph-x text-xl"></i></button>
             </div>
             
             <div class="p-4 space-y-3 overflow-y-auto no-scrollbar">
+                <button type="button" id="themePickerOpen" aria-haspopup="dialog" aria-controls="themePickerOverlay" aria-expanded="false" class="w-full bg-slate-800 hover:bg-slate-700 border border-slate-600 text-white p-4 rounded-xl flex items-center justify-between group transition">
+                    <span class="flex items-center gap-3 text-left">
+                        <span class="w-10 h-10 rounded-lg bg-amber-500/20 text-amber-400 flex items-center justify-center"><i id="themeCurrentIcon" class="ph-fill ph-desktop text-xl" aria-hidden="true"></i></span>
+                        <span><span class="block text-sm font-bold" data-test-tr="Tema / Görünüm" data-test-en="Theme / Appearance">Tema / Görünüm</span><span id="themeCurrentName" class="block text-xs text-slate-400">Sistem</span></span>
+                    </span>
+                    <i class="ph-bold ph-caret-right text-slate-600" aria-hidden="true"></i>
+                </button>
                 <button type="button" id="languagePickerOpen" aria-haspopup="dialog" aria-controls="languagePickerOverlay" aria-expanded="false" class="w-full bg-slate-800 hover:bg-slate-700 border border-slate-600 text-white p-4 rounded-xl flex items-center justify-between group transition">
                     <span class="flex items-center gap-3 text-left">
                         <span class="w-10 h-10 rounded-lg bg-blue-500/20 text-blue-400 flex items-center justify-center"><i class="ph-bold ph-globe text-xl" aria-hidden="true"></i></span>
@@ -1273,18 +1328,26 @@
                     </span>
                     <i class="ph-bold ph-caret-right text-slate-600" aria-hidden="true"></i>
                 </button>
-                <button id="btnOpenProfile" type="button" class="w-full bg-slate-800 hover:bg-slate-700 border border-slate-600 text-white p-4 rounded-xl flex items-center justify-between group transition"><span class="flex items-center gap-3"><span class="w-10 h-10 rounded-lg bg-emerald-500/20 text-emerald-400 flex items-center justify-center"><i class="ph-fill ph-user-gear text-xl" aria-hidden="true"></i></span><span class="text-sm font-bold" data-test-tr="Profilim" data-test-en="Clinical profile">Profilim</span></span><i class="ph-bold ph-caret-right text-slate-600" aria-hidden="true"></i></button><a href="./privacy.html" target="_blank" rel="noopener noreferrer" class="flex items-center gap-3 p-3 text-slate-300"><i class="ph-bold ph-shield-check" aria-hidden="true"></i><span data-test-tr="Kullanım ve gizlilik" data-test-en="Use and privacy">Kullanım ve gizlilik</span></a>
-                <button id="menuBtnSettings" class="w-full bg-slate-800 hover:bg-slate-700 border border-slate-600 text-white p-4 rounded-xl flex items-center justify-between group transition">
-                    <div class="flex items-center gap-3">
-                        <div class="w-10 h-10 rounded-lg bg-slate-500/20 flex items-center justify-center text-slate-400 group-hover:scale-110 transition">
-                            <i class="ph-fill ph-gear text-xl"></i>
-                        </div>
-                        <div class="text-left">
-                            <div class="text-sm font-bold" data-test-tr="Ayarlar" data-test-en="Settings">Ayarlar</div>
-                            <div class="text-[10px] text-slate-500" data-test-tr="Yedekleme ve veri" data-test-en="Backup and data">Yedekleme ve veri</div>
-                        </div>
-                    </div>
-                    <i class="ph-bold ph-caret-right text-slate-600"></i>
+                <button id="btnOpenProfile" type="button" class="menu-row-btn w-full bg-slate-800 hover:bg-slate-700 border border-slate-600 text-white p-4 rounded-xl flex items-center justify-between group transition">
+                    <span class="flex items-center gap-3 text-left">
+                        <span class="w-10 h-10 rounded-lg bg-emerald-500/20 text-emerald-400 flex items-center justify-center shrink-0"><i class="ph-fill ph-user-gear text-xl" aria-hidden="true"></i></span>
+                        <span><span class="block text-sm font-bold" data-test-tr="Profilim" data-test-en="Clinical profile">Profilim</span><span class="block text-xs text-slate-400" data-test-tr="Kişisel sağlık bilgileri" data-test-en="Personal health details">Kişisel sağlık bilgileri</span></span>
+                    </span>
+                    <i class="ph-bold ph-caret-right text-slate-500" aria-hidden="true"></i>
+                </button>
+                <button id="menuBtnSettings" type="button" class="menu-row-btn w-full bg-slate-800 hover:bg-slate-700 border border-slate-600 text-white p-4 rounded-xl flex items-center justify-between group transition">
+                    <span class="flex items-center gap-3 text-left">
+                        <span class="w-10 h-10 rounded-lg bg-slate-500/20 text-slate-300 flex items-center justify-center shrink-0"><i class="ph-fill ph-gear text-xl" aria-hidden="true"></i></span>
+                        <span><span class="block text-sm font-bold" data-test-tr="Ayarlar" data-test-en="Settings">Ayarlar</span><span class="block text-xs text-slate-400" data-test-tr="Yedekleme ve veri" data-test-en="Backup and data">Yedekleme ve veri</span></span>
+                    </span>
+                    <i class="ph-bold ph-caret-right text-slate-500" aria-hidden="true"></i>
+                </button>
+                <button type="button" id="btnOpenPrivacy" onclick="openPrivacyModal()" class="menu-row-btn w-full bg-slate-800 hover:bg-slate-700 border border-slate-600 text-white p-4 rounded-xl flex items-center justify-between group transition">
+                    <span class="flex items-center gap-3 text-left">
+                        <span class="w-10 h-10 rounded-lg bg-teal-500/20 text-teal-400 flex items-center justify-center shrink-0"><i class="ph-bold ph-shield-check text-xl" aria-hidden="true"></i></span>
+                        <span><span class="block text-sm font-bold" data-test-tr="Kullanım ve gizlilik" data-test-en="Use and privacy">Kullanım ve gizlilik</span><span class="block text-xs text-slate-400" data-test-tr="Gizlilik ve koşullar" data-test-en="Privacy and terms">Gizlilik ve koşullar</span></span>
+                    </span>
+                    <i class="ph-bold ph-caret-right text-slate-500" aria-hidden="true"></i>
                 </button>
             </div>
         </div>
@@ -1304,7 +1367,7 @@
     <p class="note-editor-help" data-test-tr="Değerler yaklaşık olabilir. Önceki öğün kayıtları korunur." data-test-en="Values can be approximate. Previous meal records are preserved.">Değerler yaklaşık olabilir. Önceki öğün kayıtları korunur.</p>
     <p id="foodDefinitionError" class="note-editor-error" role="alert" hidden></p>
     <button type="button" class="food-definition-remove" onclick="FoodLibraryManager.requestDeleteDefinition()"><i class="ph-bold ph-trash" aria-hidden="true"></i> <span data-test-tr="YİYECEĞİ LİSTEDEN KALDIR" data-test-en="REMOVE FOOD FROM LIST">YİYECEĞİ LİSTEDEN KALDIR</span></button>
-    <div class="glk-orange-divider-actions"><button type="submit" class="reminder-create-submit glk-orange-divider glk-orange-divider--corner-br" data-test-tr="Değişiklikleri kaydet" data-test-en="Save changes">Değişiklikleri kaydet</button></div>
+    <div class="glk-orange-divider-actions"><button type="submit" class="reminder-create-submit glk-orange-divider glk-orange-divider--corner-br" data-test-tr="Kaydet" data-test-en="Save">Kaydet</button></div>
   </form>
 </dialog>
 <dialog id="foodDeleteDialog" class="section-reminder-dialog food-definition-dialog glk-confirm-danger" aria-labelledby="foodDeleteTitle">
@@ -1347,7 +1410,7 @@
     <div id="sectionReminderRepeat" class="reminder-type-fields" hidden><label for="sectionReminderTime" data-test-tr="Saat" data-test-en="Time">Saat</label><input id="sectionReminderTime" type="time"><fieldset><legend data-test-tr="Tekrar günleri" data-test-en="Repeat on">Tekrar günleri</legend><div class="reminder-day-options">
       <label><input type="checkbox" name="sectionReminderDay" value="1" checked><span data-test-tr="Pzt" data-test-en="Mon">Pzt</span></label><label><input type="checkbox" name="sectionReminderDay" value="2" checked><span data-test-tr="Sal" data-test-en="Tue">Sal</span></label><label><input type="checkbox" name="sectionReminderDay" value="3" checked><span data-test-tr="Çar" data-test-en="Wed">Çar</span></label><label><input type="checkbox" name="sectionReminderDay" value="4" checked><span data-test-tr="Per" data-test-en="Thu">Per</span></label><label><input type="checkbox" name="sectionReminderDay" value="5" checked><span data-test-tr="Cum" data-test-en="Fri">Cum</span></label><label><input type="checkbox" name="sectionReminderDay" value="6" checked><span data-test-tr="Cmt" data-test-en="Sat">Cmt</span></label><label><input type="checkbox" name="sectionReminderDay" value="0" checked><span data-test-tr="Paz" data-test-en="Sun">Paz</span></label>
     </div></fieldset></div>
-    <div class="glk-orange-divider-actions"><button type="submit" class="reminder-create-submit glk-orange-divider glk-orange-divider--corner-br" data-test-tr="Hatırlatmayı kaydet" data-test-en="Save reminder">Hatırlatmayı kaydet</button></div>
+    <div class="glk-orange-divider-actions"><button type="submit" class="reminder-create-submit glk-orange-divider glk-orange-divider--corner-br" data-test-tr="Kaydet" data-test-en="Save">Kaydet</button></div>
   </form>
 </dialog>
 <dialog id="foodWizardHelpDialog" class="food-lists-dialog" aria-labelledby="foodWizardHelpTitle">
@@ -1386,7 +1449,7 @@
     <details id="foodCountryCategory" class="food-list-category" open><summary class="glk-orange-divider glk-orange-divider--summary"><span data-test-tr="MUTFAK LİSTELERİ" data-test-en="CUISINE LISTS">MUTFAK LİSTELERİ</span><i class="ph-bold ph-caret-down" aria-hidden="true"></i></summary><div class="food-list-category-body"><div id="foodCountryLists" class="food-list-options"></div></div></details>
     <div class="food-country-footer">
       <p id="foodListsError" role="alert" class="food-lists-error" hidden></p>
-      <div class="food-lists-actions food-country-apply glk-orange-divider-actions"><button type="button" id="foodListsApply" class="food-lists-apply glk-orange-divider glk-orange-divider--corner-br" onclick="FoodLists.apply()" data-test-tr="Seçilen listeleri ekle" data-test-en="Add selected lists">Seçilen listeleri ekle</button></div>
+      <div class="food-lists-actions food-country-apply glk-orange-divider-actions"><button type="button" id="foodListsApply" class="food-lists-apply glk-orange-divider glk-orange-divider--corner-br" onclick="FoodLists.apply()" data-test-tr="Listeleri ekle" data-test-en="Add lists">Listeleri ekle</button></div>
     </div>
   </div>
 </dialog>
@@ -1409,14 +1472,14 @@
  <div id="customCuisineResponse" hidden><p data-test-tr="Yapay zekâ cevabını buraya yapıştırın." data-test-en="Paste the AI response here.">Yapay zekâ cevabını buraya yapıştırın.</p><textarea id="customCuisineReply" rows="7" placeholder="Yanıtı buraya yapıştırın" data-test-placeholder-tr="Yanıtı buraya yapıştırın" data-test-placeholder-en="Paste the response here"></textarea><button type="button" class="food-ai-action" onclick="CustomCuisine.save()" data-test-tr="MUTFAĞI EKLE" data-test-en="ADD CUISINE">MUTFAĞI EKLE</button><button type="button" class="food-ai-action" onclick="CustomCuisine.back()" data-test-tr="GERİ" data-test-en="BACK">GERİ</button></div>
  <p id="customCuisineError" class="food-lists-error" role="alert" hidden></p>
 </dialog>
-<dialog id="comparisonGraphDialog" class="comparison-graph-dialog" aria-labelledby="comparisonGraphTitle"><div class="comparison-graph-header glk-orange-divider glk-orange-divider--heading"><h2 id="comparisonGraphTitle" data-test-tr="HASTA ÖYKÜSÜ" data-test-en="PATIENT HISTORY">HASTA ÖYKÜSÜ</h2><button type="button" id="comparisonGraphClose" aria-label="Kapat" data-test-aria-label-tr="Kapat" data-test-aria-label-en="Close"><i class="ph-bold ph-x" aria-hidden="true"></i></button></div><iframe id="comparisonGraphFrame" title="Hasta öyküsü" data-test-title-tr="Hasta öyküsü" data-test-title-en="Patient history" sandbox="allow-scripts allow-modals"></iframe></dialog>
+<dialog id="comparisonGraphDialog" class="comparison-graph-dialog" aria-labelledby="comparisonGraphTitle"><div class="comparison-graph-header glk-orange-divider glk-orange-divider--heading"><h2 id="comparisonGraphTitle" data-test-tr="HASTA ÖYKÜSÜ" data-test-en="PATIENT HISTORY">HASTA ÖYKÜSÜ</h2><button type="button" id="comparisonGraphClose" aria-label="Kapat" data-test-aria-label-tr="Kapat" data-test-aria-label-en="Close"><i class="ph-bold ph-x" aria-hidden="true"></i></button></div><div class="comparison-graph-actions"><button type="button" id="comparisonGraphPrintBtn" class="comparison-action-btn"><i class="ph-bold ph-printer" aria-hidden="true"></i><span data-test-tr="YAZDIR / PDF KAYDET" data-test-en="PRINT / SAVE PDF">YAZDIR / PDF KAYDET</span></button><button type="button" id="comparisonGraphPdfBtn" class="comparison-action-btn comparison-action-btn--primary"><i class="ph-bold ph-file-pdf" aria-hidden="true"></i><span data-test-tr="PDF İNDİR" data-test-en="DOWNLOAD PDF">PDF İNDİR</span></button></div><iframe id="comparisonGraphFrame" title="Hasta öyküsü" data-test-title-tr="Hasta öyküsü" data-test-title-en="Patient history" sandbox="allow-scripts allow-modals"></iframe></dialog>
 <dialog id="reportHelpDialog" aria-labelledby="reportHelpTitle"><h2 id="reportHelpTitle" class="glk-orange-divider glk-orange-divider--heading"></h2><div id="reportHelpBody"></div><button type="button" class="report-help-close" aria-label="Kapat" data-test-aria-label-tr="Kapat" data-test-aria-label-en="Close" onclick="this.closest('dialog').close()">×</button></dialog><dialog id="healthReportDialog" class="health-report-dialog" aria-labelledby="healthReportTitle">
  <form id="healthReportForm"><div class="diary-report-head glk-orange-divider glk-orange-divider--heading"><h2 id="healthReportTitle">HASTA ÖYKÜSÜ</h2><button type="button" onclick="HealthReport.showHelp('history')" aria-label="Rapor açıklaması" data-test-aria-label-tr="Rapor açıklaması" data-test-aria-label-en="Report help">ⓘ</button></div>
  <div class="report-instruction-card" data-test-tr="HASTA ÖYKÜSÜNDE YER ALMASINI İSTEDİĞİNİZ BÖLÜMLERİ İŞARETLEYİNİZ" data-test-en="SELECT THE SECTIONS TO INCLUDE IN YOUR PATIENT HISTORY">HASTA ÖYKÜSÜNDE YER ALMASINI İSTEDİĞİNİZ BÖLÜMLERİ İŞARETLEYİNİZ</div><input type="hidden" id="healthReportStart"><input type="hidden" id="healthReportEnd">
  <label><span data-test-tr="Hasta öyküsü - Yeni şikayetler" data-test-en="Patient history - New concerns">Hasta öyküsü - Yeni şikayetler</span><textarea id="healthReportNote" rows="3"></textarea></label>
 
- <div id="reportSelection"></div><section class="report-settings-card"><h3 data-test-tr="AYARLAR" data-test-en="SETTINGS">AYARLAR</h3> <div class="health-report-dates"><label> <span data-test-tr="Yerleşim" data-test-en="Layout">Yerleşim</span><select id="healthReportLayout" aria-label="Yerleşim" data-test-aria-label-tr="Yerleşim" data-test-aria-label-en="Layout"><option value="a4">A4 / PDF</option><option value="mobile" data-test-tr="Mobil" data-test-en="Mobile">Mobil</option></select></label><label><span data-test-tr="Görünüm" data-test-en="Appearance">Görünüm</span><select id="healthReportPalette" aria-label="Görünüm" data-test-aria-label-tr="Görünüm" data-test-aria-label-en="Appearance"><option value="mono" data-test-tr="Siyah-beyaz" data-test-en="Black and white">Siyah-beyaz</option><option value="color" data-test-tr="Renkli" data-test-en="Colour">Renkli</option></select></label></div></section>
- <p id="healthReportError" role="alert" hidden></p><div class="health-report-actions glk-orange-divider-actions"><button type="button" id="healthReportCancel" data-test-tr="VAZGEÇ" data-test-en="CANCEL">VAZGEÇ</button><button type="submit" id="healthReportSubmit" class="glk-orange-divider glk-orange-divider--corner-br">HTML RAPORU İNDİR</button></div></form>
+ <div id="reportSelection"></div><section class="report-settings-card"><h3 class="glk-orange-divider glk-orange-divider--heading-tight flex items-center gap-2"><i class="ph-fill ph-sliders-horizontal glk-icon-sm" aria-hidden="true"></i><span data-test-tr="AYARLAR" data-test-en="SETTINGS">AYARLAR</span></h3> <div class="health-report-dates"><label> <span data-test-tr="Yerleşim" data-test-en="Layout">Yerleşim</span><select id="healthReportLayout" aria-label="Yerleşim" data-test-aria-label-tr="Yerleşim" data-test-aria-label-en="Layout"><option value="a4">A4 / PDF</option><option value="mobile" data-test-tr="Mobil" data-test-en="Mobile">Mobil</option></select></label><label><span data-test-tr="Görünüm" data-test-en="Appearance">Görünüm</span><select id="healthReportPalette" aria-label="Görünüm" data-test-aria-label-tr="Görünüm" data-test-aria-label-en="Appearance"><option value="mono" data-test-tr="Siyah-beyaz" data-test-en="Black and white">Siyah-beyaz</option><option value="color" data-test-tr="Renkli" data-test-en="Colour">Renkli</option></select></label></div></section>
+ <p id="healthReportError" role="alert" hidden></p><div class="health-report-actions glk-orange-divider-actions"><button type="button" id="healthReportCancel" data-test-tr="VAZGEÇ" data-test-en="CANCEL">VAZGEÇ</button><button type="submit" id="healthReportSubmit" class="glk-orange-divider glk-orange-divider--corner-br">RAPOR İNDİR</button></div></form>
 </dialog>
 <dialog id="sleepSummaryDialog" class="sleep-summary-dialog" aria-labelledby="sleepSummaryTitle"><div class="sleep-summary-heading glk-orange-divider glk-orange-divider--heading"><h2 id="sleepSummaryTitle">SON UYKU SÜRESİ</h2><button type="button" id="sleepSummaryClose" aria-label="Kapat" data-test-aria-label-tr="Kapat" data-test-aria-label-en="Close"><i class="ph-bold ph-x" aria-hidden="true"></i></button></div><div id="sleepSummaryBody"></div></dialog>
 <dialog id="activityEnergyInfoDialog" class="activity-energy-info-dialog" aria-labelledby="activityEnergyInfoTitle"><div class="activity-energy-info-heading glk-orange-divider glk-orange-divider--heading"><h2 id="activityEnergyInfoTitle">Kalori tahmini</h2><button type="button" id="activityEnergyInfoClose" aria-label="Kapat" data-test-aria-label-tr="Kapat" data-test-aria-label-en="Close"><i class="ph-bold ph-x" aria-hidden="true"></i></button></div><p id="activityEnergyInfoBody"></p></dialog>
@@ -1427,11 +1490,41 @@
  <label for="medicineStrength"><span data-test-tr="Gücü / gramajı" data-test-en="Strength / amount per unit">Gücü / gramajı</span></label><input id="medicineStrength" type="text" inputmode="text" autocomplete="off" placeholder="Örn. 500 mg, 5/160 mg, 1000 IU" data-test-placeholder-tr="Örn. 500 mg, 5/160 mg, 1000 IU" data-test-placeholder-en="E.g. 500 mg, 5/160 mg, 1000 IU">
  <label for="medicineAmount"><span data-test-tr="Bir kullanımda alınan miktar" data-test-en="Amount per intake">Bir kullanımda alınan miktar</span></label><input id="medicineAmount" type="text" inputmode="text" autocomplete="off" placeholder="Örn. 1 tablet veya 5 ml" data-test-placeholder-tr="Örn. 1 tablet veya 5 ml" data-test-placeholder-en="E.g. 1 tablet or 5 ml" maxlength="80">
  <label for="medicineFrequency"><span data-test-tr="Kullanım sıklığı" data-test-en="Frequency">Kullanım sıklığı</span></label><select id="medicineFrequency" aria-label="Kullanım sıklığı" data-test-aria-label-tr="Kullanım sıklığı" data-test-aria-label-en="Frequency"><option value="daily" data-test-tr="Her gün" data-test-en="Every day">Her gün</option><option value="days" data-test-tr="Belirli günler" data-test-en="Selected days">Belirli günler</option><option value="occasional" data-test-tr="Ara sıra" data-test-en="Occasionally">Ara sıra</option><option value="needed" data-test-tr="Gerektiğinde" data-test-en="As needed">Gerektiğinde</option></select>
+ <label for="medicineTiming"><span data-test-tr="Kullanım zamanlaması" data-test-en="Usage timing">Kullanım zamanlaması</span></label><select id="medicineTiming" aria-label="Kullanım zamanlaması" data-test-aria-label-tr="Kullanım zamanlaması" data-test-aria-label-en="Usage timing"><option value="any" data-test-tr="Genel / Saatlere göre" data-test-en="General / By schedule">Genel / Saatlere göre</option><option value="with_meal" data-test-tr="Öğün öncesi / öğünle birlikte" data-test-en="Before or with meals">Öğün öncesi / öğünle birlikte</option><option value="with_activity" data-test-tr="Aktivite öncesi / sporla birlikte" data-test-en="Before or with activity">Aktivite öncesi / sporla birlikte</option><option value="morning_single" data-test-tr="Sabah / tek doz" data-test-en="Morning / single dose">Sabah / tek doz</option><option value="evening" data-test-tr="Akşam / gece dozu" data-test-en="Evening / night dose">Akşam / gece dozu</option><option value="as_needed" data-test-tr="Gerektiğinde" data-test-en="As needed">Gerektiğinde</option></select>
+ <label for="medicineDailyTarget"><span data-test-tr="Günlük hedef doz sayısı (isteğe bağlı)" data-test-en="Daily target doses (optional)">Günlük hedef doz sayısı (isteğe bağlı)</span></label><input id="medicineDailyTarget" type="number" min="1" max="12" step="1" inputmode="numeric" placeholder="Örn. 2 veya 3" data-test-placeholder-tr="Örn. 2 veya 3" data-test-placeholder-en="E.g. 2 or 3">
  <fieldset id="medicineDays" class="medicine-choice-grid" hidden><legend data-test-tr="Kullanım günleri" data-test-en="Days of use">Kullanım günleri</legend><label><input type="checkbox" name="medicineDay" value="1"><span data-test-tr="Pzt" data-test-en="Mon">Pzt</span></label><label><input type="checkbox" name="medicineDay" value="2"><span data-test-tr="Sal" data-test-en="Tue">Sal</span></label><label><input type="checkbox" name="medicineDay" value="3"><span data-test-tr="Çar" data-test-en="Wed">Çar</span></label><label><input type="checkbox" name="medicineDay" value="4"><span data-test-tr="Per" data-test-en="Thu">Per</span></label><label><input type="checkbox" name="medicineDay" value="5"><span data-test-tr="Cum" data-test-en="Fri">Cum</span></label><label><input type="checkbox" name="medicineDay" value="6"><span data-test-tr="Cmt" data-test-en="Sat">Cmt</span></label><label><input type="checkbox" name="medicineDay" value="0"><span data-test-tr="Paz" data-test-en="Sun">Paz</span></label></fieldset>
  <div class="medicine-times-heading"><strong data-test-tr="Kullanım saatleri" data-test-en="Intake times">Kullanım saatleri</strong><button type="button" id="medicineTimeAdd" class="medicine-icon-button" aria-label="Saat ekle" data-test-aria-label-tr="Saat ekle" data-test-aria-label-en="Add time" title="Saat ekle" data-test-title-tr="Saat ekle" data-test-title-en="Add time"><i class="ph-bold ph-plus" aria-hidden="true"></i></button></div><div id="medicineTimes"></div>
- <fieldset class="medicine-choice-grid"><legend data-test-tr="Hangi modüllerde görünsün?" data-test-en="Show in which modules?">Hangi modüllerde görünsün?</legend><label><input name="medicineArea" type="checkbox" value="glucose"><span data-test-tr="Kan şekeri" data-test-en="Blood glucose">Kan şekeri</span></label><label><input name="medicineArea" type="checkbox" value="pressure"><span data-test-tr="Tansiyon" data-test-en="Blood pressure">Tansiyon</span></label><label><input name="medicineArea" type="checkbox" value="nutrition"><span data-test-tr="Beslenme" data-test-en="Nutrition">Beslenme</span></label><label><input name="medicineArea" type="checkbox" value="symptom"><span data-test-tr="Belirti" data-test-en="Symptoms">Belirti</span></label></fieldset>
+ <fieldset class="medicine-choice-grid"><legend data-test-tr="Hangi modüllerde görünsün?" data-test-en="Show in which modules?">Hangi modüllerde görünsün?</legend><label><input name="medicineArea" type="checkbox" value="glucose"><span data-test-tr="Kan şekeri" data-test-en="Blood glucose">Kan şekeri</span></label><label><input name="medicineArea" type="checkbox" value="pressure"><span data-test-tr="Tansiyon" data-test-en="Blood pressure">Tansiyon</span></label><label><input name="medicineArea" type="checkbox" value="nutrition"><span data-test-tr="Beslenme" data-test-en="Nutrition">Beslenme</span></label><label><input name="medicineArea" type="checkbox" value="activity"><span data-test-tr="Aktivite" data-test-en="Activity">Aktivite</span></label><label><input name="medicineArea" type="checkbox" value="symptom"><span data-test-tr="Belirti" data-test-en="Symptoms">Belirti</span></label></fieldset>
  <p class="medicine-editor-note" data-test-tr="Vitamin/İlaç modülünde tüm ürünler görünür. Kullanım bilgileri hatırlatmayı otomatik kurmaz; çan simgesiyle hatırlatma ayarını açabilirsin." data-test-en="All products appear in the Vitamins/Medicines module. Usage details do not create reminders automatically; open reminder settings with the bell icon.">Vitamin/İlaç modülünde tüm ürünler görünür. Kullanım bilgileri hatırlatmayı otomatik kurmaz; çan simgesiyle hatırlatma ayarını açabilirsin.</p>
  <p id="medicineEditorError" role="alert"></p><div class="medicine-editor-actions glk-orange-divider-actions"><button type="button" id="medicineEditorCancel" data-test-tr="VAZGEÇ" data-test-en="CANCEL">VAZGEÇ</button><button type="button" id="medicineEditorBell" class="medicine-icon-button" aria-label="Kaydet ve hatırlatma kur" title="Kaydet ve hatırlatma kur" data-test-aria-label-tr="Kaydet ve hatırlatma kur" data-test-aria-label-en="Save and set reminder" data-test-title-tr="Kaydet ve hatırlatma kur" data-test-title-en="Save and set reminder"><i class="ph-bold ph-bell-ringing" aria-hidden="true"></i></button><button type="button" id="medicineEditorSave" class="glk-orange-divider glk-orange-divider--corner-br" data-test-tr="KAYDET" data-test-en="SAVE">KAYDET</button></div>
 </dialog>
+<dialog id="privacyDialog" class="privacy-dialog" aria-labelledby="privacyDialogTitle">
+  <div class="privacy-dialog-header glk-orange-divider glk-orange-divider--heading">
+    <h2 id="privacyDialogTitle" class="flex items-center gap-2"><i class="ph-bold ph-shield-check text-teal-400" aria-hidden="true"></i><span data-test-tr="Kullanım ve Gizlilik" data-test-en="Use and Privacy">Kullanım ve Gizlilik</span></h2>
+    <button type="button" class="privacy-dialog-close" onclick="document.getElementById('privacyDialog').close()" aria-label="Kapat" data-test-aria-label-tr="Kapat" data-test-aria-label-en="Close"><i class="ph-bold ph-x" aria-hidden="true"></i></button>
+  </div>
+  <div class="privacy-dialog-body">
+    <div class="privacy-lang-tr" lang="tr">
+      <section class="privacy-card"><h3>Kullanım amacı</h3><p>GLKAI, kullanıcının kendi girdiği ölçümleri, alışkanlıkları ve notları kaydetmesi, görüntülemesi, dışa aktarması ve kendi belirlediği zamanlara hatırlatma kurması için kişisel bir günlük olarak tasarlanmıştır. Tıbbi cihaz değildir; herhangi bir hastalığı teşhis etmez, tedavi etmez, iyileştirmez veya önlemez. Tıbbi tavsiye, tanı ve tedavi için sağlık uzmanına danışın.</p><p>Uygulama telefonla kan şekeri veya tansiyon ölçmez. Başka bir cihazda gördüğünüz sonuçları girersiniz. Grafikler ve matematiksel özetler klinik yorum, risk puanı veya hastalık izleme alarmı değildir. Kalori, besin ve MET enerji değerleri yaklaşık tahminlerdir; kişisel tedavi ve güvenli egzersiz reçetesi değildir.</p></section>
+      <section class="privacy-card"><h3>Cihazda saklanan bilgiler</h3><p>Girdiğiniz profil, sağlık geçmişi, ilaçlar, günlük kayıtlar, tercihler ve hatırlatmalar bu tarayıcının yerel depolamasında saklanır. Uygulama kodunda bunları geliştiriciye, reklama veya analiz hizmetine otomatik gönderen bir işlem yoktur. Kayıtlar kendiliğinden geliştiriciye ulaşmaz. Web sürümünün açılması sırasında barındırma hizmeti teknik bağlantı kayıtları tutabilir; bu, kayıtlarınızdaki sağlık bilgilerinin otomatik gönderilmesi anlamına gelmez.</p></section>
+      <section class="privacy-card"><h3>Paylaşım sizin seçiminizdir</h3><p>Rapor, yedek dosyası, pano ve yazdırma işlemleri kişisel bilgilerinizi içerebilir. Dış yapay zekâ paylaşımında önce bilgileri seçip metni kontrol edebilirsiniz; profil bilgileri başlangıçta seçili değildir. Kopyalama metni panoya koyar. Bir dış hizmete yapıştırıp gönderdiğinizde veya dosyayı paylaştığınızda alıcının koşulları ve veriyi işleme biçimi geçerlidir. Otomatik yükleme yapılmaz. Yiyecek listesi sihirbazı da sizin seçtiğiniz istemi kopyalar; sağlık geçmişiniz otomatik eklenmez.</p></section>
+      <section class="privacy-card"><h3>Silme, yedekleme ve cihaz güvenliği</h3><p>Kaydı ilgili çöp düğmesiyle, bütün uygulama verilerini Ayarlar ve Veri bölümündeki silme işlemiyle kaldırabilirsiniz. Tarayıcı verilerini temizlemek veya uygulamayı kaldırmak kayıtları kaybettirebilir. Yedekler otomatik değildir; dışa aktardığınız dosyaları ve paylaştığınız kopyaları ayrıca silmelisiniz. Yerel kayıtlar için bu web sürümü uygulamaya özel şifreleme veya erişim kilidi sağlamaz; cihaz kilidinizi ve güvenli yedek saklamayı kullanın.</p></section>
+      <section class="privacy-card"><h3>Hatırlatmalar ve doğruluk</h3><p>Hatırlatmalar seçtiğiniz saatlere dayanır; doz veya tedavi zamanını uygulama belirlemez. Tarayıcı, işletim sistemi ve izinler bildirimleri engelleyebilir. Bu sürüm kritik ilaçların tek hatırlatma yöntemi veya acil izleme sistemi olarak kullanılmamalıdır. Kaçınma rozeti bilinen yemek adı/tarif eşleşmesini gösterir; rozetin olmaması yiyeceğin alerjen içermediği veya güvenli olduğu anlamına gelmez.</p></section>
+      <section class="privacy-card privacy-card--pending"><h3>Yayıncı ve iletişim</h3><p>Geliştirme sürümü: Yayıncı kimliği, destek iletişim adresi ve halka açık politika adresi henüz tanımlanmadı. Bu alanlar tamamlanmadan bu belge mağaza yayını için son politika olarak kullanılmamalıdır.</p></section>
+    </div>
+    <div class="privacy-lang-en" lang="en" hidden>
+      <section class="privacy-card"><h3>Intended use</h3><p>GLKAI is a personal diary for manually recording, displaying and exporting entries and setting reminders at times chosen by the user. It is not a medical device and does not diagnose, treat, cure or prevent any medical condition. Consult a healthcare professional for medical advice, diagnosis or treatment.</p><p>The app does not measure glucose or blood pressure with your phone. You enter readings from another device. Charts and arithmetic summaries are not clinical interpretations, risk scores or disease-monitoring alerts. Calories, nutrients and MET energy figures are approximate estimates, not personalised treatment or safe exercise prescriptions.</p></section>
+      <section class="privacy-card"><h3>On-device storage</h3><p>Your profile, health history, medicines, diary, preferences and reminders are stored in this browser's local storage. The app code does not automatically transmit these entries to the developer, advertisers or analytics providers. Opening the website may generate technical access logs with the hosting provider; it does not automatically upload your health entries.</p></section>
+      <section class="privacy-card"><h3>User-initiated sharing</h3><p>Reports, backup files, clipboard text and printouts may contain personal information. For external AI sharing, select the information and review the text first; profile information is initially unchecked. Copying puts text on the clipboard. If you paste and send it to another service or share a file, the recipient's terms and data practices apply. There is no automatic upload. Food-list prompts do not automatically include health history.</p></section>
+      <section class="privacy-card"><h3>Deletion and security</h3><p>Delete individual entries using their trash controls, or all app data in Settings and Data. Clearing browser storage or uninstalling may lose entries. Backups are user initiated; exported files and shared copies must be deleted separately. This web version does not provide app-specific encryption or an access lock for stored entries. Use device security and protect backup files.</p></section>
+      <section class="privacy-card"><h3>Reminders and limitations</h3><p>The app does not determine medicine doses or treatment times. Notifications depend on browser, operating system and permissions and may fail. Do not use this version as the only reminder for critical medicines or as an emergency monitor. Avoidance badges indicate known food-name/recipe matches; absence of a badge does not guarantee allergen safety.</p></section>
+      <section class="privacy-card privacy-card--pending"><h3>Publisher and contact</h3><p>Development version: publisher identity, support contact and public policy URL have not yet been provided. Complete these before treating this document as the final store privacy policy.</p></section>
+    </div>
+  </div>
+  <div class="privacy-dialog-footer glk-orange-divider-actions">
+    <button type="button" class="glk-orange-divider glk-orange-divider--corner-br" onclick="document.getElementById('privacyDialog').close()" data-test-tr="TAMAM" data-test-en="DONE">TAMAM</button>
+  </div>
+</dialog>
+<div id="glkPrintSurface" class="glk-print-surface" aria-hidden="true"></div>
 </body>
 </html>

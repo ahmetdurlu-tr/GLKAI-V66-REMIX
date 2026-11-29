@@ -7,10 +7,17 @@ const HOST = '0.0.0.0';
 
 app.use(express.static(__dirname, {
   index: 'index.html',
-  extensions: ['html']
+  extensions: ['html'],
+  setHeaders: (res, filePath) => {
+    const base = path.basename(filePath);
+    if (base === 'index.html' || base === 'sw.js' || base === 'manifest.json') {
+      res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
+    }
+  }
 }));
 
 app.get('/', (req, res) => {
+  res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
   res.sendFile(path.join(__dirname, 'index.html'));
 });
 

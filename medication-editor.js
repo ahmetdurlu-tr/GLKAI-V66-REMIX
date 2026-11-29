@@ -12,12 +12,17 @@
         if (times.some(time => !/^([01]\d|2[0-3]):[0-5]\d$/.test(time))) throw Error(say('Geçerli kullanım saatleri seç.', 'Choose valid intake times.'));
         const days = [...new Set(values.days || [])].filter(day => Number.isInteger(day) && day >= 0 && day <= 6);
         if (values.frequency === 'days' && !days.length) throw Error(say('En az bir kullanım günü seç.', 'Choose at least one day.'));
-        const areas = (values.areas || []).filter(area => ['glucose','pressure','nutrition','symptom'].includes(area));
+        const timing = ['any','with_meal','morning_single','evening','with_activity','as_needed'].includes(values.timing) ? values.timing : (previous.usageTiming || 'any');
+        const areas = (values.areas || []).filter(area => ['glucose','pressure','nutrition','symptom','activity'].includes(area));
+        if (timing === 'with_meal' && !areas.includes('nutrition')) areas.push('nutrition');
+        if ((timing === 'with_activity' || values.kind === 'sports') && !areas.includes('activity')) areas.push('activity');
+        const rawTarget = Number(values.dailyTarget);
+        const dailyTarget = Number.isInteger(rawTarget) && rawTarget >= 1 && rawTarget <= 12 ? rawTarget : (times.length > 0 ? times.length : (previous.dailyTarget || null));
         const strength = normalizeMedicationStrength(values.strength);
-        return { ...previous, name, ...strength, productKind: values.kind || 'medicine', color: values.color || previous.color || '#a78bfa', intakeAmount: String(values.amount || '').trim(), frequency: values.frequency || 'daily', scheduleDays: days, intakeTimes: times, time: times.join(', '), displayAreas: areas, isDiabetesMed: areas.includes('glucose'), isGlucoseMed: areas.includes('glucose'), isBpMed: areas.includes('pressure'), isOtherMed: true };
+        return { ...previous, name, ...strength, productKind: values.kind || 'medicine', color: values.color || previous.color || '#a78bfa', intakeAmount: String(values.amount || '').trim(), frequency: values.frequency || 'daily', usageTiming: timing, dailyTarget, scheduleDays: days, intakeTimes: times, time: times.join(', '), displayAreas: areas, isDiabetesMed: areas.includes('glucose'), isGlucoseMed: areas.includes('glucose'), isBpMed: areas.includes('pressure'), isOtherMed: true };
     }
     function refresh() {
-        for (const name of ['renderMainPageMeds','renderProfileMeds','renderProfileBpMeds','renderProfileAnticoagulantMeds','renderProfileOtherMeds','renderGlucoseEntryMeds','renderBpEntryMeds','renderNutritionMeds','renderSymptomMeds','updateHeaderStats']) {
+        for (const name of ['renderMainPageMeds','renderProfileMeds','renderProfileBpMeds','renderProfileAnticoagulantMeds','renderProfileOtherMeds','renderGlucoseEntryMeds','renderBpEntryMeds','renderNutritionMeds','renderActivityMeds','renderSymptomMeds','updateHeaderStats']) {
             try { if (typeof window[name] === 'function') window[name](); } catch (error) { console.error(name, error); }
         }
         window.MedicationModule?.render();
@@ -39,10 +44,14 @@
         field('medicineKind').value = ['medicine','vitamin','sports','herbal','other'].includes(med?.productKind) ? med.productKind : 'medicine';
         field('medicineAmount').value = med?.intakeAmount || '';
         field('medicineFrequency').value = ['daily','days','occasional','needed'].includes(med?.frequency) ? med.frequency : 'daily';
+        const timingEl = field('medicineTiming');
+        if (timingEl) timingEl.value = ['any','with_meal','morning_single','evening','with_activity','as_needed'].includes(med?.usageTiming) ? med.usageTiming : 'any';
+        const targetEl = field('medicineDailyTarget');
+        if (targetEl) targetEl.value = (Number.isInteger(Number(med?.dailyTarget)) && Number(med.dailyTarget) >= 1) ? String(med.dailyTarget) : '';
         field('medicineColor').value = /^#[a-f0-9]{6}$/i.test(med?.color || '') ? med.color : '#a78bfa';
         field('medicineDays').hidden = field('medicineFrequency').value !== 'days';
         document.querySelectorAll('[name=medicineDay]').forEach(input => { input.checked = (med?.scheduleDays || [1,2,3,4,5,6,0]).includes(Number(input.value)); });
-        const areas = Array.isArray(med?.displayAreas) ? med.displayAreas : ['nutrition','symptom', ...(profileContext==='diabetes'?['glucose']:profileContext==='hypertension'?['pressure']:[]), ...(med?.isDiabetesMed || med?.isGlucoseMed ? ['glucose'] : []), ...(med?.isBpMed ? ['pressure'] : [])];
+        const areas = Array.isArray(med?.displayAreas) ? med.displayAreas : ['nutrition','symptom', ...(profileContext==='diabetes'?['glucose']:profileContext==='hypertension'?['pressure']:[]), ...(med?.isDiabetesMed || med?.isGlucoseMed ? ['glucose'] : []), ...(med?.isBpMed ? ['pressure'] : []), ...(med?.productKind === 'sports' || med?.usageTiming === 'with_activity' ? ['activity'] : [])];
         document.querySelectorAll('[name=medicineArea]').forEach(input => { input.checked = areas.includes(input.value); });
         field('medicineTimes').replaceChildren();
         const times = med?.intakeTimes || String(med?.time || '').match(/\b(?:[01]\d|2[0-3]):[0-5]\d\b/g) || [];
@@ -57,7 +66,7 @@
             const profile = JSON.parse(JSON.stringify(before));
             const meds = profile.medications || [];
             const index = meds.findIndex(m => key(m.name) === key(originalName));
-            const values = { name: field('medicineName').value, strength: field('medicineStrength').value, kind: field('medicineKind').value, amount: field('medicineAmount').value, frequency: field('medicineFrequency').value, color: field('medicineColor').value, times: Array.from(document.querySelectorAll('.medicine-intake-time'), input => input.value), days: Array.from(document.querySelectorAll('[name=medicineDay]:checked'), input => Number(input.value)), areas: Array.from(document.querySelectorAll('[name=medicineArea]:checked'), input => input.value) };
+            const values = { name: field('medicineName').value, strength: field('medicineStrength').value, kind: field('medicineKind').value, amount: field('medicineAmount').value, frequency: field('medicineFrequency').value, timing: field('medicineTiming')?.value || 'any', dailyTarget: field('medicineDailyTarget')?.value || '', color: field('medicineColor').value, times: Array.from(document.querySelectorAll('.medicine-intake-time'), input => input.value), days: Array.from(document.querySelectorAll('[name=medicineDay]:checked'), input => Number(input.value)), areas: Array.from(document.querySelectorAll('[name=medicineArea]:checked'), input => input.value) };
             const product = buildProduct(values, index >= 0 ? meds[index] : {});
             const source = medSourceFromProfile(originalName);if(index<0&&source?.wizardSourceId)product.wizardSourceId=source.wizardSourceId;
             if(profileContext)product.relatedTopics=[...new Set([...(product.relatedTopics||[]),profileContext])];

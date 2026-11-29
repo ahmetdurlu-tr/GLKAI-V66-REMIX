@@ -92,6 +92,13 @@ const FoodLists = {
             if (row.removable) { const remove = document.createElement('button'); remove.type = 'button'; remove.className = 'food-loaded-remove'; remove.setAttribute('aria-label', this.message(`${row.name} listesini kaldır`, `Remove ${row.name} list`)); remove.innerHTML = '<i class="ph-bold ph-trash" aria-hidden="true"></i>'; remove.addEventListener('click', () => this.confirmRemove(row.id)); line.appendChild(remove); }
             container.appendChild(line);
         });
+        const summary = document.getElementById('foodLoadedSummary');
+        if (summary) {
+            const activeNames = this.allCatalogs().filter(list => ids.includes(list.id) && active.includes(list.id)).map(list => list[this.lang()]);
+            summary.textContent = activeNames.length
+                ? activeNames.join(' · ')
+                : this.message('Gösterilecek listeleri seç', 'Choose visible lists');
+        }
     },
     confirmRemove(id) {
         const info = this.allCatalogs().find(list => list.id === id); if (!info || !this.installed().includes(id)) return;
@@ -283,4 +290,18 @@ window.addEventListener('load', () => {
     const section = document.getElementById('nutDetails'); if (!section) return;
     const offer = () => { try { if (section.open && localStorage.getItem('foodListSetupCompleted') !== '1') FoodLists.open(); } catch (_) {} };
     FoodLists.renderManager(); FoodLists.refreshNutritionEstimates().catch(e=>console.warn('Food nutrition update failed',e)); section.addEventListener('toggle', offer); if (section.open) offer();
+    const mgmt = document.getElementById('foodManagementDetails');
+    const wiz = document.getElementById('foodWizardDetails');
+    if (mgmt && wiz) {
+        mgmt.addEventListener('toggle', () => {
+            if (mgmt.open) wiz.open = false;
+            else mgmt.querySelectorAll('details.food-menu-lists').forEach(el => { el.open = false; });
+        });
+        wiz.addEventListener('toggle', () => {
+            if (wiz.open) {
+                mgmt.open = false;
+                mgmt.querySelectorAll('details.food-menu-lists').forEach(el => { el.open = false; });
+            }
+        });
+    }
 });
