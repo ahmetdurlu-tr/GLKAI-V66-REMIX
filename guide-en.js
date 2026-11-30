@@ -185,11 +185,11 @@ const APP_GUIDE_EN = [
     path: "Menu › My Profile › My health information › Tests and checkups",
     benefit: "Never misplace a blood test or imaging result again. Attach photos, camera captures, or PDF reports to build an indefinite personal lab archive right inside your phone.",
     steps: [
-      "Open Tests and checkups inside My health information and tap the add test button.",
-      "Enter the test name, date, result value, and optional note.",
-      "Attach a photo or PDF from your phone, or snap a fresh picture directly with your camera.",
-      "Tap any attachment thumbnail to inspect the full document inside the app.",
-      "Edit or delete any test record anytime using its card buttons."
+      "Open Tests and checkups inside My health information and tap + Add Lab / Checkup.",
+      "Choose Single Lab Result or Multi-Document / PDF Bundle at the top.",
+      "For a single test, enter test name, date, result value, and note; for a multi-document bundle, enter the Document / Lab Bundle Title (such as 15.10.2025 MY LAB RESULTS), date, and note.",
+      "Use Upload File / PDF or Camera to attach one or more photos and PDF files, then tap Save.",
+      "Tap any attachment thumbnail to inspect the full document inside the app, or edit/delete anytime using its card buttons."
     ]
   },
   {

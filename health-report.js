@@ -381,7 +381,7 @@ const HealthReport = (()=>{
    });
    const info=document.createElement('div');info.className='report-lab-info';
    const titleEl=document.createElement('strong');titleEl.textContent=rec.answers?.name||sayReport(en,'Tahlil','Lab');
-   const metaEl=document.createElement('small');metaEl.textContent=[rec.answers?.date,rec.answers?.value,rec.answers?.note].filter(Boolean).join(' · ')||'—';
+   const metaEl=document.createElement('small');metaEl.textContent=[rec.answers?.entryType==='bundle'?sayReport(en,'Toplu Belge','Document Bundle'):'',rec.answers?.date,rec.answers?.value,rec.attachments?.length?`${rec.attachments.length} ${sayReport(en,'belge','file')}`:'',rec.answers?.note].filter(Boolean).join(' · ')||'—';
    info.append(titleEl,metaEl);
    const actions=document.createElement('div');actions.className='report-lab-actions';
    const editBtn=document.createElement('button');editBtn.type='button';editBtn.className='lab-icon-btn';editBtn.setAttribute('aria-label',sayReport(en,'Düzenle','Edit'));editBtn.innerHTML='<i class="ph-bold ph-pencil-simple" aria-hidden="true"></i>';

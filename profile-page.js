@@ -1081,14 +1081,34 @@ const LabRepositoryModal=(()=>{
   closeX.setAttribute('aria-label',say('Kapat','Close'));
 
   const form=node('form',null,dialog,'lab-modal-form');
+  form.noValidate=true;
   const dlId='labNameSuggestionsList';
   let dl=document.getElementById(dlId);
   if(!dl){dl=node('datalist',null,document.body);dl.id=dlId;(fieldLists['tests.name']||[]).forEach(v=>{const o=node('option',null,dl);o.value=profileChoiceLabel(v);});}
 
+  let currentMode=(opts.mode==='bundle'||existing?.answers?.entryType==='bundle')?'bundle':'single';
+
+  const modeSwitch=node('div',null,form,'lab-mode-switch');
+  modeSwitch.setAttribute('role','tablist');
+  modeSwitch.setAttribute('aria-label',say('Tahlil giriş türü','Lab entry type'));
+  const singleTabBtn=button('',modeSwitch,()=>applyMode('single'),'lab-mode-tab');
+  singleTabBtn.setAttribute('role','tab');
+  singleTabBtn.dataset.labMode='single';
+  singleTabBtn.innerHTML='<i class="ph-bold ph-flask" aria-hidden="true"></i><span>'+say('Tek Tahlil Sonucu','Single Lab Result')+'</span>';
+  const bundleTabBtn=button('',modeSwitch,()=>applyMode('bundle'),'lab-mode-tab');
+  bundleTabBtn.setAttribute('role','tab');
+  bundleTabBtn.dataset.labMode='bundle';
+  bundleTabBtn.innerHTML='<i class="ph-bold ph-files" aria-hidden="true"></i><span>'+say('Çoklu Belge / PDF Paketi','Multi-Document / PDF Bundle')+'</span>';
+
   const nameRow=node('label',say('Tahlil / Kontrol Adı','Test / Checkup Name'),form,'lab-modal-field');
-  const nameInp=node('input',null,nameRow);nameInp.type='text';nameInp.required=true;nameInp.setAttribute('list',dlId);
+  const nameInp=node('input',null,nameRow);nameInp.type='text';nameInp.id='labSingleNameInput';nameInp.setAttribute('list',dlId);
   nameInp.placeholder=say('Örn: HbA1c, Açlık Kan Şekeri, Hemogram','e.g. HbA1c, Fasting Glucose, CBC');
-  nameInp.value=existing?.answers?.name||'';
+  nameInp.value=existing?.answers?.entryType==='bundle'?'':(existing?.answers?.name||'');
+
+  const bundleTitleRow=node('label',say('Toplu Belge / Tahlil Paketi Başlığı','Document / Lab Bundle Title'),form,'lab-modal-field');
+  const bundleTitleInp=node('input',null,bundleTitleRow);bundleTitleInp.type='text';bundleTitleInp.id='labBundleTitleInput';
+  bundleTitleInp.placeholder=say('Örn: 15.10.2025 TAHLİLLERİM','e.g. 15.10.2025 MY LAB RESULTS');
+  bundleTitleInp.value=existing?.answers?.entryType==='bundle'?(existing?.answers?.bundleTitle||existing?.answers?.name||''):'';
 
   const metaGrid=node('div',null,form,'lab-modal-grid');
   const dateRow=node('label',say('Tarih','Date'),metaGrid,'lab-modal-field');
@@ -1096,13 +1116,13 @@ const LabRepositoryModal=(()=>{
 
   const valRow=node('label',say('Sonuç ve Birim','Result & Unit'),metaGrid,'lab-modal-field');
   const valInp=node('input',null,valRow);valInp.type='text';valInp.placeholder=say('Örn: 6,2 % veya 108 mg/dL','e.g. 6.2 % or 108 mg/dL');
-  valInp.value=existing?.answers?.value||'';
+  valInp.value=existing?.answers?.entryType==='bundle'?'':(existing?.answers?.value||'');
 
   const noteRow=node('label',say('Not (isteğe bağlı)','Note (optional)'),form,'lab-modal-field');
   const noteInp=node('input',null,noteRow);noteInp.type='text';noteInp.maxLength=300;noteInp.value=existing?.answers?.note||'';
 
   const uploadSection=node('div',null,form,'lab-upload-section');
-  node('span',say('Belgeler (Fotoğraf / PDF)','Attachments (Photo / PDF)'),uploadSection,'lab-upload-title');
+  const uploadTitleEl=node('span',say('Belgeler (Fotoğraf / PDF)','Attachments (Photo / PDF)'),uploadSection,'lab-upload-title');
   const uploadButtons=node('div',null,uploadSection,'lab-upload-buttons');
 
   const fileInput=node('input',null,uploadSection);fileInput.type='file';fileInput.accept='image/*,application/pdf';fileInput.multiple=true;fileInput.hidden=true;
@@ -1123,7 +1143,9 @@ const LabRepositoryModal=(()=>{
     ...pendingFiles.map((file,idx)=>({kind:'pending',idx,name:file.name||'belge',type:file.type,blob:file}))
    ];
    if(!allItems.length){
-    node('p',say('Henüz belge eklenmedi. Fotoğraf çekebilir veya PDF seçebilirsiniz.','No files attached yet. Capture a photo or upload a PDF.'),previewGrid,'profile-hint');
+    node('p',currentMode==='bundle'
+     ? say('Henüz belge eklenmedi. Birden fazla tahlil fotoğrafı çekebilir veya PDF dosyası ekleyebilirsiniz.','No files attached yet. Capture multiple lab photos or attach PDF files.')
+     : say('Henüz belge eklenmedi. Fotoğraf çekebilir veya PDF seçebilirsiniz.','No files attached yet. Capture a photo or upload a PDF.'),previewGrid,'profile-hint');
     return;
    }
    for(const item of allItems){
@@ -1154,18 +1176,63 @@ const LabRepositoryModal=(()=>{
   };
   fileInput.addEventListener('change',()=>handleFiles(fileInput.files));
   camInput.addEventListener('change',()=>handleFiles(camInput.files));
-  paintPreviews();
 
   const errEl=node('p','',form,'lab-modal-error');errEl.hidden=true;
+
+  function applyMode(nextMode,focusInput=true){
+   const prevMode=currentMode;
+   currentMode=nextMode==='bundle'?'bundle':'single';
+   const isBundle=currentMode==='bundle';
+   if(prevMode!==currentMode){
+    if(isBundle&&!bundleTitleInp.value.trim()&&nameInp.value.trim())bundleTitleInp.value=nameInp.value.trim();
+    if(!isBundle&&!nameInp.value.trim()&&bundleTitleInp.value.trim())nameInp.value=bundleTitleInp.value.trim();
+   }
+   singleTabBtn.classList.toggle('is-active',!isBundle);
+   singleTabBtn.setAttribute('aria-selected',String(!isBundle));
+   bundleTabBtn.classList.toggle('is-active',isBundle);
+   bundleTabBtn.setAttribute('aria-selected',String(isBundle));
+   nameRow.hidden=isBundle;
+   valRow.hidden=isBundle;
+   bundleTitleRow.hidden=!isBundle;
+   metaGrid.classList.toggle('lab-modal-grid--single-col',isBundle);
+   uploadTitleEl.textContent=isBundle
+    ? say('Toplu Belgeler (Fotoğraf / PDF)','Bundle Documents (Photo / PDF)')
+    : say('Belgeler (Fotoğraf / PDF)','Attachments (Photo / PDF)');
+   errEl.hidden=true;
+   paintPreviews();
+   if(focusInput){
+    setTimeout(()=>(isBundle?bundleTitleInp:nameInp).focus(),30);
+   }
+  }
+
+  applyMode(currentMode,false);
+
   const actions=node('div',null,form,'app-quick-modal-actions');
   button(say('Vazgeç','Cancel'),actions,()=>dialog.close(),'app-quick-btn app-quick-btn--cancel');
   const saveBtn=button(say('Kaydet','Save'),actions,async()=>{
-   const testName=nameInp.value.trim();
-   if(!testName){errEl.textContent=say('Lütfen tahlil veya kontrol adını girin.','Please enter the test or checkup name.');errEl.hidden=false;nameInp.focus();return;}
+   errEl.hidden=true;
+   const isBundle=currentMode==='bundle';
+   const finalTitle=isBundle?bundleTitleInp.value.trim():nameInp.value.trim();
+   if(!finalTitle){
+    errEl.textContent=isBundle
+     ? say('Lütfen toplu belge / tahlil paketi başlığını girin.','Please enter the document bundle title.')
+     : say('Lütfen tahlil veya kontrol adını girin.','Please enter the test or checkup name.');
+    errEl.hidden=false;
+    (isBundle?bundleTitleInp:nameInp).focus();
+    return;
+   }
    saveBtn.disabled=true;
    try{
     const saved=await window.AppStore.saveLab(
-     {id:editingId||undefined,name:testName,date:dateInp.value||localToday,value:valInp.value.trim(),note:noteInp.value.trim()},
+     {
+      id:editingId||undefined,
+      entryType:currentMode,
+      name:finalTitle,
+      bundleTitle:isBundle?finalTitle:undefined,
+      date:dateInp.value||localToday,
+      value:isBundle?'':valInp.value.trim(),
+      note:noteInp.value.trim()
+     },
      pendingFiles,
      removedIds,
      {source:modalSource}
@@ -1181,7 +1248,7 @@ const LabRepositoryModal=(()=>{
 
   if(!dialog.open)dialog.showModal();
   window.GLKTransition?.enter(dialog);
-  setTimeout(()=>nameInp.focus(),40);
+  setTimeout(()=>(currentMode==='bundle'?bundleTitleInp:nameInp).focus(),40);
  }
  return {open,openAttachmentLightbox};
 })();
@@ -1206,7 +1273,7 @@ function renderLabsSection(parent){
    const head=node('div',null,card,'lab-repo-card-head');
    const info=node('div',null,head,'lab-repo-card-info');
    node('strong',rec.answers?.name||say('Tahlil Kaydı','Lab Record'),info,'lab-repo-card-title');
-   const metaBits=[rec.answers?.date,rec.answers?.value].filter(Boolean);
+   const metaBits=[rec.answers?.entryType==='bundle'?say('Toplu Belge','Document Bundle'):'',rec.answers?.date,rec.answers?.value,rec.attachments?.length?`${rec.attachments.length} ${say('belge','file')}`:''].filter(Boolean);
    if(metaBits.length)node('small',metaBits.join(' · '),info,'lab-repo-card-meta');
    if(rec.answers?.note)node('p',rec.answers.note,info,'lab-repo-card-note');
    const btns=node('div',null,head,'lab-repo-card-actions');
@@ -1470,7 +1537,7 @@ const AppQuickEditModal=(()=>{
      }
      const info=node('div',null,topLine,'report-lab-info');
      node('strong',rec.answers?.name||say('Tahlil','Lab'),info);
-     node('small',[rec.answers?.date,rec.answers?.value,rec.answers?.note].filter(Boolean).join(' · ')||'—',info);
+     node('small',[rec.answers?.entryType==='bundle'?say('Toplu Belge','Document Bundle'):'',rec.answers?.date,rec.answers?.value,rec.attachments?.length?`${rec.attachments.length} ${say('belge','file')}`:'',rec.answers?.note].filter(Boolean).join(' · ')||'—',info);
      const act=node('div',null,topLine,'quick-edit-med-actions');
      const eb=GLKEditIcons.createButton({editable:true,label:say('Düzenle','Edit'),onClick:()=>{
       dialog.close();
@@ -1912,7 +1979,7 @@ function renderSummary(parent){
   if(foodRows.length)card(say('Beslenme tercihleri','Food preferences'),foodRows,report,()=>AppQuickEditModal.open({fieldKey:'nutritionPreferences.preferences',title:say('Beslenme tercihleri','Food preferences'),source:'profileSummary'}));
   const labs=window.AppStore?.getLabs(profile)||[];
   const labRows=labs.length
-   ? labs.map(l=>[l.answers?.name||say('Tahlil','Lab'),[l.answers?.date,l.answers?.value,l.attachments?.length?`${l.attachments.length} ${say('belge','file')}`:''].filter(Boolean).join(' · ')||'—',()=>LabRepositoryModal.open(l.id,{source:'profileSummary'})])
+   ? labs.map(l=>[l.answers?.name||say('Tahlil','Lab'),[l.answers?.entryType==='bundle'?say('Toplu Belge','Document Bundle'):'',l.answers?.date,l.answers?.value,l.attachments?.length?`${l.attachments.length} ${say('belge','file')}`:''].filter(Boolean).join(' · ')||'—',()=>LabRepositoryModal.open(l.id,{source:'profileSummary'})])
    : [[say('Durum','Status'),say('Henüz tahlil eklenmedi','No lab records yet'),null]];
   card(say('Tahliller ve kontroller','Tests and checkups'),labRows,report,()=>AppQuickEditModal.open({kind:'labsManager',allowSelection:false,title:say('Tahliller ve kontroller','Tests and checkups'),source:'profileSummary'}));
   const products=profileProducts(profile);

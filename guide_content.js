@@ -283,11 +283,11 @@ const APP_GUIDE_DATA = [
     path: "Menü › Profilim › Sağlık bilgilerim › Tahliller ve kontroller",
     benefit: "Kan tahlilleriniz, görüntüleme raporlarınız ve kontrol sonuçlarınız kâğıt yığınları arasında kaybolmaz. Fotoğraf, kamera çekimi veya PDF olarak eklediğiniz tüm belgeler telefonunuzda süresiz bir kişisel tahlil arşivi olarak saklanır ve dilediğiniz an tek dokunuşla görüntülenir.",
     steps: [
-      "Sağlık bilgilerim içindeki Tahliller ve kontroller bölümünü açın ve yeni tahlil ekleme düğmesine dokunun.",
-      "Tahlilin adını (örneğin HbA1c, Tam Kan Sayımı veya Tiroid Paneli), tarihini, varsa sonuç değerini ve kısa notunuzu yazın.",
-      "Belge ekleme alanından telefonunuzdaki bir fotoğrafı veya PDF dosyasını seçin ya da kameranızla doğrudan tahlil kâğıdının fotoğrafını çekin.",
-      "Kaydettiğiniz tahlillerin küçük ön izlemelerine dokunarak belgeleri uygulama içinde tam boyutta inceleyin.",
-      "Değiştirmek istediğiniz bir tahlili düzenleme düğmesiyle güncelleyin veya çöp kutusu simgesiyle silin."
+      "Sağlık bilgilerim içindeki Tahliller ve kontroller bölümünü açın ve + Tahlil / Kontrol Ekle düğmesine dokunun.",
+      "Üstteki seçenekten Tek Tahlil Sonucu veya Çoklu Belge / PDF Paketi türünü seçin.",
+      "Tek Tahlil Sonucu için tahlil adını (örneğin HbA1c, Tam Kan Sayımı), tarihini, sonuç değerini ve notunuzu yazın; Çoklu Belge / PDF Paketi için ise Toplu Belge / Tahlil Paketi Başlığı (örneğin 15.10.2025 TAHLİLLERİM), tarih ve not alanını doldurun.",
+      "Dosya / PDF Yükle veya Kamera düğmesiyle bir ya da birden fazla fotoğraf ve PDF dosyasını ekleyin, ardından Kaydet düğmesine dokunun.",
+      "Kaydettiğiniz belgelerin küçük ön izlemelerine dokunarak tam boyutta inceleyin; dilediğiniz zaman kalem simgesiyle güncelleyin veya çöp kutusu simgesiyle silin."
     ]
   },
   {

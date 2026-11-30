@@ -2687,12 +2687,20 @@ window.AppStore = (() => {
 
         const nowIso = new Date().toISOString();
         const localToday = new Date().toLocaleDateString('en-CA');
+        const entryType = (entry.entryType === 'bundle' || entry.answers?.entryType === 'bundle') ? 'bundle' : 'single';
+        const resolvedName = String(
+            entryType === 'bundle'
+                ? (entry.bundleTitle ?? entry.name ?? entry.answers?.bundleTitle ?? entry.answers?.name ?? '')
+                : (entry.name ?? entry.answers?.name ?? '')
+        ).trim();
         const nextEntry = {
             id: recordId,
             answers: {
-                name: String(entry.name ?? entry.answers?.name ?? '').trim(),
+                entryType,
+                name: resolvedName,
+                ...(entryType === 'bundle' ? { bundleTitle: resolvedName } : {}),
                 date: String(entry.date ?? entry.answers?.date ?? localToday).trim(),
-                value: String(entry.value ?? entry.answers?.value ?? '').trim(),
+                value: entryType === 'bundle' ? '' : String(entry.value ?? entry.answers?.value ?? '').trim(),
                 note: String(entry.note ?? entry.answers?.note ?? '').trim()
             },
             attachments: keptAttachments,
