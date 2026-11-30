@@ -1,6 +1,6 @@
 // Build sürümünü her yayın sonrası güncelleyin; SW değişmezse yeni sürüm alınmaz.
 // Format: YYYYMMDD-Vxx-sss (sss: 001-999)
-const CACHE_VERSION = '20261130-66-511';
+const CACHE_VERSION = '20261130-66-512';
 const CACHE_NAME = `GLKOAI-${CACHE_VERSION}`;
 // HTTP Range header pattern - video kısmi indirme (206 Partial Content) için
 const RANGE_PATTERN = /bytes=(\d+)-(\d+)?/;
@@ -8,16 +8,16 @@ const ASSETS = [
     './',
     './index.html',
     './privacy.html',
-    './app.js?v=66.511',
+    './app.js?v=66.512',
     './food-nutrients.js?v=66.498',
-    './health-report.js?v=66.511',
+    './health-report.js?v=66.512',
     './alternative-report.js?v=66.482',
     './activity-energy.js?v=66.482',
     './activity-catalog.js?v=66.482',
     './activity-catalog-details.js?v=66.482',
     './duration-wheel.js?v=66.485',
     './profile-wizard.js?v=66.507',
-    './profile-page.js?v=66.511',
+    './profile-page.js?v=66.512',
     './profile-inputs.js?v=66.493',
     './body-tracker.js?v=66.506',
     './universal-wheel.js?v=66.485',
@@ -49,7 +49,7 @@ const ASSETS = [
     './language-test.js?v=66.503',
     './app-utils.js?v=66.482',
     './language.js',
-    './style.css?v=66.511',
+    './style.css?v=66.512',
     './yemekler.js',
     './guide_content.js?v=66.511',
     './guide-en.js?v=66.511',
@@ -65,6 +65,8 @@ const ASSETS = [
     './assets/libs/chartjs-plugin-zoom.min.js',
     './assets/libs/pdfmake.min.js',
     './assets/libs/vfs_fonts.js',
+    './assets/libs/pdf.min.mjs',
+    './assets/libs/pdf.worker.min.mjs',
     './assets/libs/marked.min.js',
     './assets/libs/sortable.min.js',
     './assets/libs/phosphor/ph-regular.css',

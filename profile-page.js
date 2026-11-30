@@ -1207,6 +1207,37 @@ const LabRepositoryModal=(()=>{
 
   applyMode(currentMode,false);
 
+  if(editingId){
+   const deleteRow=node('div',null,form,'lab-modal-danger-row');
+   const totalFilesCount=existingAttachments.length;
+   const deleteAllBtn=button('',deleteRow,()=>{
+    const labelName=(currentMode==='bundle'?bundleTitleInp.value.trim():nameInp.value.trim())||existing?.answers?.bundleTitle||existing?.answers?.name||say('Tahlil','Lab');
+    const fileInfo=totalFilesCount>0
+     ? say(` ve içindeki ${totalFilesCount} dosya/ek`,` and all ${totalFilesCount} attached file(s)`)
+     : say(' ve tüm ekleri',' and all its attachments');
+    UIEnhancer.showConfirm(
+     say(`“${labelName}” kaydı${fileInfo} kalıcı olarak silinsin mi?`,`Permanently delete “${labelName}”${fileInfo}?`),
+     async()=>{
+      deleteAllBtn.disabled=true;
+      try{
+       const targetId=editingId;
+       const cb=onSavedCallback;
+       await window.AppStore.deleteLab(targetId,{source:modalSource});
+       dialog.close();
+       if(cb)cb(null);
+      }catch(_){
+       errEl.textContent=say('Tahlil kaydı silinemedi.','Could not delete lab record.');
+       errEl.hidden=false;
+       deleteAllBtn.disabled=false;
+      }
+     },
+     say('Kaydı tüm ekleriyle sil','Delete record and all files'),
+     say('Tamamen Sil','Delete Permanently')
+    );
+   },'lab-delete-all-btn');
+   deleteAllBtn.innerHTML='<i class="ph-bold ph-trash" aria-hidden="true"></i><span>'+say('Kaydı Tüm Ekleriyle Sil','Delete Record & All Files')+'</span>';
+  }
+
   const actions=node('div',null,form,'app-quick-modal-actions');
   button(say('Vazgeç','Cancel'),actions,()=>dialog.close(),'app-quick-btn app-quick-btn--cancel');
   const saveBtn=button(say('Kaydet','Save'),actions,async()=>{
@@ -1280,10 +1311,13 @@ function renderLabsSection(parent){
    const editBtn=button('',btns,()=>LabRepositoryModal.open(rec.id,{source:'profile'}),'lab-icon-btn');
    editBtn.setAttribute('aria-label',say('Tahlili düzenle','Edit lab record'));
    editBtn.innerHTML='<i class="ph-bold ph-pencil-simple" aria-hidden="true"></i>';
-   const delBtn=trashButton(btns,say('Tahlili sil','Delete lab record'),()=>{
-    UIEnhancer.showConfirm(say(`“${rec.answers?.name||'Tahlil'}” kaydı ve ekli belgeleri silinsin mi?`,`Delete “${rec.answers?.name||'Lab'}” and its attachments?`),async()=>{
+   const delBtn=trashButton(btns,say('Kaydı tüm ekleriyle sil','Delete record and all files'),()=>{
+    const attCount=Array.isArray(rec.attachments)?rec.attachments.length:0;
+    const recLabel=rec.answers?.bundleTitle||rec.answers?.name||say('Tahlil','Lab');
+    const extra=attCount?say(` ve içindeki ${attCount} belge`,` and its ${attCount} attached file(s)`):say(' ve tüm ekleri',' and all attachments');
+    UIEnhancer.showConfirm(say(`“${recLabel}” kaydı${extra} kalıcı olarak silinsin mi?`,`Permanently delete “${recLabel}”${extra}?`),async()=>{
      await window.AppStore.deleteLab(rec.id,{source:'profile'});
-    },say('Tahlili sil','Delete lab'),say('Sil','Delete'));
+    },say('Kaydı tüm ekleriyle sil','Delete record and all files'),say('Tamamen Sil','Delete Permanently'));
    });
    btns.append(editBtn,delBtn);
 
@@ -1294,13 +1328,25 @@ function renderLabsSection(parent){
      if(!card.isConnected||!overlay||overlay.style.display!=='flex')return;
      strip.replaceChildren();
      for(const att of items){
-      if(String(att.type||'').startsWith('image/')&&att.blob){
+      if((window.LabDocumentRenderer?.isImageAttachment?.(att)||String(att.type||'').startsWith('image/'))&&att.blob){
        const url=window.LabPreviewRegistry?.create(att.blob,'profile-labs')||'';
        const imgBtn=button('',strip,()=>openAttachmentLightbox(att),'lab-mini-thumb-btn');
        const img=node('img',null,imgBtn,'lab-mini-thumb');img.src=url;img.alt=att.name;
       }else{
-       const pdfBtn=button('',strip,()=>openAttachmentLightbox(att),'lab-mini-pdf-btn');
-       pdfBtn.innerHTML='<i class="ph-fill ph-file-pdf" aria-hidden="true"></i><span>'+att.name+'</span>';
+       const pdfBtn=button('',strip,()=>openAttachmentLightbox(att),'lab-mini-pdf-btn lab-mini-pdf-btn--thumb');
+       const pdfIcon=node('i',null,pdfBtn,'ph-fill ph-file-pdf');pdfIcon.setAttribute('aria-hidden','true');
+       node('span',att.name,pdfBtn,'lab-mini-pdf-name');
+       if(att.blob&&window.LabDocumentRenderer?.renderPdfThumbnail){
+        window.LabDocumentRenderer.renderPdfThumbnail(att.blob,160).then(thumbUrl=>{
+         const activeOverlay=document.getElementById('profileOverlay');
+         if(!thumbUrl||!pdfBtn.isConnected||!activeOverlay||activeOverlay.style.display!=='flex')return;
+         const thumbImg=document.createElement('img');
+         thumbImg.className='lab-mini-pdf-preview';
+         thumbImg.src=thumbUrl;
+         thumbImg.alt=att.name;
+         pdfBtn.insertBefore(thumbImg,pdfBtn.firstChild);
+        }).catch(()=>{});
+       }
       }
      }
     }).catch(()=>{});
@@ -1543,12 +1589,15 @@ const AppQuickEditModal=(()=>{
       dialog.close();
       LabRepositoryModal.open(rec.id,{source,onSaved:()=>{if(typeof config.onSaved==='function')config.onSaved();open(config);}});
      }});
-     const db=trashButton(act,say('Sil','Delete'),()=>{
-      UIEnhancer.showConfirm(say(`“${rec.answers?.name||'Tahlil'}” kaydı silinsin mi?`,`Delete “${rec.answers?.name||'Lab'}”?`),async()=>{
+     const db=trashButton(act,say('Kaydı tüm ekleriyle sil','Delete record and all files'),()=>{
+      const attCount=Array.isArray(rec.attachments)?rec.attachments.length:0;
+      const recLabel=rec.answers?.bundleTitle||rec.answers?.name||say('Tahlil','Lab');
+      const extra=attCount?say(` ve içindeki ${attCount} belge`,` and its ${attCount} attached file(s)`):say(' ve tüm ekleri',' and all attachments');
+      UIEnhancer.showConfirm(say(`“${recLabel}” kaydı${extra} kalıcı olarak silinsin mi?`,`Permanently delete “${recLabel}”${extra}?`),async()=>{
        await window.AppStore.deleteLab(rec.id,{source});
        paintLabsModal();
        if(typeof config.onSaved==='function')config.onSaved();
-      },say('Tahlili sil','Delete lab'),say('Sil','Delete'));
+      },say('Kaydı tüm ekleriyle sil','Delete record and all files'),say('Tamamen Sil','Delete Permanently'));
      });
      act.append(eb,db);
      if(Array.isArray(rec.attachments)&&rec.attachments.length){

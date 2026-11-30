@@ -2445,6 +2445,197 @@ window.LabAttachmentStore = (() => {
     return { openDB, put, get, getByLabId, remove, deleteByLabId, clear, exportAll, validateBackupEntries, restoreAll, DB_NAME, STORE_NAME };
 })();
 
+window.LabDocumentRenderer = (() => {
+    let pdfJsPromise = null;
+
+    async function loadPdfJs() {
+        if (!pdfJsPromise) {
+            pdfJsPromise = import('./assets/libs/pdf.min.mjs')
+                .then(mod => {
+                    const lib = mod?.getDocument ? mod : (mod?.default || mod);
+                    if (lib?.GlobalWorkerOptions) {
+                        lib.GlobalWorkerOptions.workerSrc = './assets/libs/pdf.worker.min.mjs';
+                    }
+                    return lib;
+                })
+                .catch(err => {
+                    pdfJsPromise = null;
+                    throw err;
+                });
+        }
+        return pdfJsPromise;
+    }
+
+    function readBlobAsDataUrl(blob) {
+        return new Promise((resolve, reject) => {
+            const reader = new FileReader();
+            reader.onload = () => resolve(String(reader.result || ''));
+            reader.onerror = () => reject(reader.error || new Error('FileReader failed'));
+            reader.readAsDataURL(blob);
+        });
+    }
+
+    async function blobToImageDataUrl(blob, maxWidth = 1280) {
+        if (!blob) return '';
+        let objectUrl = '';
+        try {
+            objectUrl = URL.createObjectURL(blob);
+            const img = await new Promise((resolve, reject) => {
+                const el = new Image();
+                el.onload = () => resolve(el);
+                el.onerror = () => reject(new Error('Image decode failed'));
+                el.src = objectUrl;
+            });
+            const natW = img.naturalWidth || img.width || 1;
+            const natH = img.naturalHeight || img.height || 1;
+            const scale = natW > maxWidth ? (maxWidth / natW) : 1;
+            const w = Math.max(1, Math.round(natW * scale));
+            const h = Math.max(1, Math.round(natH * scale));
+            const canvas = document.createElement('canvas');
+            canvas.width = w;
+            canvas.height = h;
+            const ctx = canvas.getContext('2d');
+            if (!ctx) return await readBlobAsDataUrl(blob);
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(0, 0, w, h);
+            ctx.drawImage(img, 0, 0, w, h);
+            const dataUrl = canvas.toDataURL('image/jpeg', 0.88);
+            canvas.width = 0;
+            canvas.height = 0;
+            return dataUrl;
+        } catch (_) {
+            try { return await readBlobAsDataUrl(blob); } catch (__) { return ''; }
+        } finally {
+            if (objectUrl) {
+                try { URL.revokeObjectURL(objectUrl); } catch (_) {}
+            }
+        }
+    }
+
+    function isPdfAttachment(att) {
+        const type = String(att?.type || '').toLowerCase();
+        const name = String(att?.name || '').toLowerCase();
+        return type.includes('pdf') || name.endsWith('.pdf');
+    }
+
+    function isImageAttachment(att) {
+        const type = String(att?.type || '').toLowerCase();
+        const name = String(att?.name || '').toLowerCase();
+        return type.startsWith('image/') || /\.(png|jpe?g|webp|gif|bmp)$/i.test(name);
+    }
+
+    async function renderPdfPages(blob, options = {}) {
+        const maxPages = Number(options.maxPages) > 0 ? Number(options.maxPages) : 12;
+        const maxWidth = Number(options.maxWidth) > 0 ? Number(options.maxWidth) : 1200;
+        const baseScale = Number(options.scale) > 0 ? Number(options.scale) : 1.45;
+        if (!blob) return { pageCount: 0, pages: [], error: 'empty' };
+        let pdfDoc = null;
+        try {
+            const pdfjsLib = await loadPdfJs();
+            const raw = new Uint8Array(await blob.arrayBuffer());
+            const loadingTask = pdfjsLib.getDocument({
+                data: raw,
+                useSystemFonts: true,
+                disableAutoFetch: true,
+                disableStream: true
+            });
+            pdfDoc = await loadingTask.promise;
+            const pageCount = pdfDoc.numPages || 0;
+            const limit = Math.min(pageCount, maxPages);
+            const pages = [];
+            for (let p = 1; p <= limit; p++) {
+                const page = await pdfDoc.getPage(p);
+                const unscaled = page.getViewport({ scale: 1 });
+                const fittedScale = unscaled.width > 0 ? Math.min(baseScale, maxWidth / unscaled.width) : baseScale;
+                const viewport = page.getViewport({ scale: Math.max(0.5, fittedScale) });
+                const canvas = document.createElement('canvas');
+                canvas.width = Math.max(1, Math.round(viewport.width));
+                canvas.height = Math.max(1, Math.round(viewport.height));
+                const ctx = canvas.getContext('2d', { alpha: false });
+                if (ctx) {
+                    ctx.fillStyle = '#ffffff';
+                    ctx.fillRect(0, 0, canvas.width, canvas.height);
+                    await page.render({ canvasContext: ctx, viewport }).promise;
+                    const dataUrl = canvas.toDataURL('image/jpeg', 0.86);
+                    pages.push({ pageNumber: p, dataUrl, width: canvas.width, height: canvas.height });
+                }
+                canvas.width = 0;
+                canvas.height = 0;
+                try { page.cleanup?.(); } catch (_) {}
+            }
+            return { pageCount, pages, truncated: pageCount > limit };
+        } catch (err) {
+            console.warn('PDF page render fallback:', err);
+            return { pageCount: 0, pages: [], error: String(err?.message || err) };
+        } finally {
+            if (pdfDoc) {
+                try { await pdfDoc.destroy(); } catch (_) {}
+            }
+        }
+    }
+
+    async function renderPdfThumbnail(blob, maxWidth = 220) {
+        const res = await renderPdfPages(blob, { maxPages: 1, maxWidth, scale: 0.75 });
+        return res.pages[0]?.dataUrl || '';
+    }
+
+    async function renderLabAttachmentsForReport(labs = [], en = false) {
+        const mediaMap = {};
+        if (!Array.isArray(labs) || !labs.length) return mediaMap;
+        for (const rec of labs) {
+            const labId = String(rec.id || '');
+            if (!labId) continue;
+            const a = rec.answers || {};
+            const userTitle = String(a.bundleTitle || a.name || '').trim() || (en ? 'Untitled Lab Record' : 'Başlıksız Tahlil Kaydı');
+            let storedItems = [];
+            try {
+                storedItems = await window.LabAttachmentStore?.getByLabId(labId) || [];
+            } catch (_) {
+                storedItems = [];
+            }
+            const renderedItems = [];
+            for (const att of storedItems) {
+                if (!att || !att.blob) continue;
+                if (isImageAttachment(att)) {
+                    const dataUrl = await blobToImageDataUrl(att.blob, 1280);
+                    if (dataUrl) {
+                        renderedItems.push({
+                            kind: 'image',
+                            id: String(att.id || ''),
+                            name: String(att.name || (en ? 'Photo' : 'Fotoğraf')),
+                            labTitle: userTitle,
+                            dataUrl
+                        });
+                    }
+                } else if (isPdfAttachment(att)) {
+                    const pdfRes = await renderPdfPages(att.blob, { maxPages: 12, maxWidth: 1200, scale: 1.45 });
+                    renderedItems.push({
+                        kind: 'pdf',
+                        id: String(att.id || ''),
+                        name: String(att.name || 'tahlil.pdf'),
+                        labTitle: userTitle,
+                        pageCount: pdfRes.pageCount || 0,
+                        truncated: !!pdfRes.truncated,
+                        pages: pdfRes.pages || []
+                    });
+                }
+            }
+            mediaMap[labId] = {
+                id: labId,
+                title: userTitle,
+                entryType: a.entryType === 'bundle' ? 'bundle' : 'single',
+                date: String(a.date || '').trim(),
+                value: String(a.value || '').trim(),
+                note: String(a.note || '').trim(),
+                items: renderedItems
+            };
+        }
+        return mediaMap;
+    }
+
+    return { loadPdfJs, blobToImageDataUrl, renderPdfPages, renderPdfThumbnail, renderLabAttachmentsForReport, isPdfAttachment, isImageAttachment };
+})();
+
 window.AppStore = (() => {
     const listeners = new Set();
     let suppressDepth = 0;
