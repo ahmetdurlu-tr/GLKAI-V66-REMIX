@@ -1,598 +1,656 @@
+const APP_GUIDE_CHAPTERS = [
+  {
+    id: "home",
+    number: "1",
+    tabLabel: "1. Ana Sayfa",
+    title: "1. Başlangıç, Gezinme ve Ana Sayfa",
+    subtitle: "İlk açılış, ekran geçişleri, günlük özet ve pratik değer seçici",
+    icon: "ph-house"
+  },
+  {
+    id: "menu",
+    number: "2",
+    tabLabel: "2. Menü",
+    title: "2. Menü ve Uygulama Ayarları",
+    subtitle: "Görünüm, dil, yedekleme, veri güvenliği ve gizlilik",
+    icon: "ph-folder-open"
+  },
+  {
+    id: "profile",
+    number: "3",
+    tabLabel: "3. Profilim",
+    title: "3. Profilim, Sağlık Geçmişi ve Profil Özeti",
+    subtitle: "Temel bilgiler, sağlık kayıtları, süresiz tahlil arşivi ve tercihler",
+    icon: "ph-user"
+  },
+  {
+    id: "lifestyle",
+    number: "4",
+    tabLabel: "4. Yemek & Spor",
+    title: "4. Yemek & Spor",
+    subtitle: "Öğün kaydı, mutfak listeleri, yemek sihirbazı, aktivite ve kilo/bel",
+    icon: "ph-fork-knife"
+  },
+  {
+    id: "measurements",
+    number: "5",
+    tabLabel: "5. Ölçümler",
+    title: "5. Ölçümler ve Akıllı Hatırlatıcı",
+    subtitle: "Su, uyku, kan şekeri, tansiyon, belirti, vitamin/ilaç ve alarmlar",
+    icon: "ph-heartbeat"
+  },
+  {
+    id: "records",
+    number: "6",
+    tabLabel: "6. Kayıtlar & Rapor",
+    title: "6. Kayıtlar, Raporlar ve Hasta Öyküsü",
+    subtitle: "Geçmiş filtreleri, notlarım, takip grafikleri ve doktora hazır öykü",
+    icon: "ph-chart-line-up"
+  }
+];
+
 const APP_GUIDE_DATA = [
+  // =========================================================================
+  // 1. BAŞLANGIÇ, GEZİNME VE ANA SAYFA
+  // =========================================================================
   {
-    "id": "start",
-    "icon": "ph-house",
-    "color": "text-amber-300",
-    "title": "İlk kullanım ve ana ekran",
-    "desc": "Önce profilini oluştur; ardından ihtiyaç duyduğun takipleri ana ekrandan kullan.",
-    "features": [
-      "Önce profilini oluştur; ardından ihtiyaç duyduğun takipleri ana ekrandan kullan."
-    ],
-    "scenarios": [
-      "İlk açılışta Temel bilgiler alanını doldur. Daha sonra menüden Profilim ile aynı bilgilere dönebilirsin.",
-      "Alttaki simgelerle Ana Sayfa, Yemek/Spor, Ölçümler ve Kayıtlar arasında geçiş yap.",
-      "Ana sayfadaki modül satırının üzerine dokunarak o günün ayrıntılarını gör. + simgesi yeni girişe yönlendirir.",
-      "Örneğin su içtiğinde SU satırındaki + ile miktarı kaydet; günün toplamını aynı satırdan izle.",
-      "Pencereden çıkmak için sağ üstteki × simgesini kullan. Bir giriş formunda İptal veya Vazgeç, o girişten ayrılmanı sağlar."
-    ],
-    "tips": [],
-    "example": [
-      "ph-house::Ana Sayfa",
-      "ph-drop::SU",
-      "ph-plus::Yeni kayıt",
-      "ph-list-dashes::Kayıtlar"
+    id: "home-start",
+    chapterId: "home",
+    number: "1.1",
+    icon: "ph-sparkle",
+    title: "İlk Açılış, Tanıtım Ekranları ve Üst Çubuk",
+    path: "Üst Çubuk › GLK AI · ⓘ Kılavuz · Hatırlatma Zili · Menü",
+    benefit: "Uygulamayı açtığınız ilk andan itibaren tüm sağlık günlüğünüz tamamen kendi telefonunuzda tutulur; hiçbir bilginiz siz istemeden dışarıya gönderilmez. Üst çubuktaki üç sade erişim noktası sayesinde rehbere, hatırlatmalara ve ana menüye tek dokunuşla ulaşırsınız.",
+    steps: [
+      "Uygulamayı ilk kez açtığınızda ekrana gelen kısa tanıtım kartlarını İLERİ düğmesiyle inceleyin veya ATLA ile doğrudan başlayın.",
+      "Üst çubuğun solundaki GLK AI | ⓘ Kılavuz başlığına dokunarak bu Tanıtım ve Kullanım Rehberi ekranını istediğiniz zaman yeniden açın.",
+      "Üst sağdaki çan simgesine dokunarak Akıllı Hatırlatıcı bölümüne hızlıca geçin; aktif bir hatırlatma olduğunda simge üzerinde uyarı işareti görünür.",
+      "En sağdaki klasör görünümlü Menü düğmesine dokunarak Profilim, Tema, Dil, Ayarlar ve Gizlilik seçeneklerine ulaşın."
     ]
   },
   {
-    "id": "profile",
-    "icon": "ph-user",
-    "color": "text-amber-300",
-    "title": "Profilim: temel bilgiler ve takip tercihleri",
-    "desc": "Kişisel bilgilerini, kullanacağın modülleri ve kendi takip hedeflerini tek yerde düzenle.",
-    "features": [
-      "Kişisel bilgilerini, kullanacağın modülleri ve kendi takip hedeflerini tek yerde düzenle."
-    ],
-    "scenarios": [
-      "Menüyü açıp Profilim seç. Temel bilgiler başlığını aç; ad soyad, doğum tarihi, cinsiyet, boy, kilo ve bel çevresini gir.",
-      "Sayısal alanı kısa süre basılı tutarak kaydırmalı seçiciyi aç. Profilde bel çevresi ve boy gibi bilgiler uygunsa tahmini yağ oranını da görebilirsin.",
-      "Takip tercihlerinde kullanacağın modülleri etkinleştir. Günlük hareket, spor, uyku ve beslenme ayarlarını ilgili başlıkların altında düzenle.",
-      "Yanıtlanan alanlar ✓ ile, eksik alan bulunan bölümler kırmızı sayı ile belirtilir. Başlığı açarak eksik kalan soruya ulaş.",
-      "Değişiklikler otomatik saklanır; üstteki kayıt durumunu kontrol et. KAYDET ile de kaydı tamamlayabilirsin.",
-      "KAYDET yanındaki ünlem, profil kullanımı açıklamasını açar. Daha sonra bilgiler değişirse yalnız ilgili bölümü güncelle."
-    ],
-    "tips": [],
-    "example": [
-      "ph-user::Profilim",
-      "ph-identification-card::Temel bilgiler",
-      "ph-check::Yanıtlandı",
-      "ph-floppy-disk::KAYDET"
+    id: "home-nav",
+    chapterId: "home",
+    number: "1.2",
+    icon: "ph-compass",
+    title: "Alt Gezinme Çubuğu ve Ekranlar Arası Geçiş",
+    path: "Alt Çubuk › Ana Sayfa · Yemek & Spor · Ölçümler · Kayıtlar",
+    benefit: "Dört ana ekran parmağınızın hemen altında durur; seçili ekran portakal rengiyle net biçimde ayrılırken diğer sekmeler gözünüzü yormadan arka planda bekler. Böylece gün içinde aradığınız bölüme tek dokunuşla ve kaybolmadan geçersiniz.",
+    steps: [
+      "En soldaki ev simgesine dokunarak Ana Sayfa ekranına geçin ve o günün tüm özetini görün.",
+      "İkinci simgeye dokunarak Yemek & Spor ekranını açın; beslenme, aktivite ve kilo/bel girişlerinizi burada yapın.",
+      "Üçüncü simgeye dokunarak Ölçümler ekranına geçin; uyku, kan şekeri, tansiyon, belirti ve vitamin/ilaç kayıtlarını yönetin.",
+      "En sağdaki grafik simgesine dokunarak Kayıtlar ekranını açın; geçmiş günlerinize, notlarınıza, grafiklere ve hasta öyküsü oluşturucuya ulaşın.",
+      "Menü içinden açtığınız herhangi bir pencereyi sağ üstteki × düğmesiyle kapattığınızda doğrudan bir önceki Menü ekranına dönersiniz; Menü penceresinin kendi × düğmesine bastığınızda ise Ana Sayfa görünümüne geçersiniz."
     ]
   },
   {
-    "id": "clinical",
-    "icon": "ph-first-aid-kit",
-    "color": "text-amber-300",
-    "title": "Sağlık bilgilerim ve klinik profil",
-    "desc": "Sağlık geçmişini konulara ayrılmış kayıtlarla tut; her kişiyi ve olayı kendi kartında takip et.",
-    "features": [
-      "Sağlık geçmişini konulara ayrılmış kayıtlarla tut; her kişiyi ve olayı kendi kartında takip et."
-    ],
-    "scenarios": [
-      "Profilim içinde Sağlık bilgilerim bölümünü aç. Kronik hastalık, alerji, ameliyat, aile öyküsü, günlük yaşam, tetkik, cihaz ve aşı başlıklarından ilgili olanı seç.",
-      "Bir soruya verdiğin yanıta bağlı ayrıntılar aynı sorunun altında girintili açılır. Örneğin ilaç kullanımı seçilirse ilgili ürünü bağlayabilirsin.",
-      "Listelerde önce Kendim ekleyeyim bulunur; hazır seçenekler alfabetiktir. Bulamadığın adı kendin yaz.",
-      "Alerji kaydına alerjenin adını, reaksiyonları ve zamanı gir. Aynı kayıt içinde birden fazla reaksiyon seçebilirsin.",
-      "Ameliyat veya tedavi kaydında devam eden etkileri ve implantları aynı olay altında birden fazla öğe olarak ekle.",
-      "Aile öyküsünde anne için ayrı, baba için ayrı kayıt oluştur; her kişinin hastalıklarını kendi kartına ekle.",
-      "Kaydedilen kart kendi adıyla görünür. Kartın çöp simgesi o kaydı kaldırır. En alttaki özet, verdiğin yanıtları başlıklar altında rapor olarak gösterir."
-    ],
-    "tips": [],
-    "example": [
-      "ph-user::Anne",
-      "ph-list-checks::Anneye ait durumlar",
-      "ph-user::Baba",
-      "ph-list-checks::Babaya ait durumlar"
+    id: "home-summary",
+    chapterId: "home",
+    number: "1.3",
+    icon: "ph-squares-four",
+    title: "Bugünün Özeti ve Hızlı + Girişi",
+    path: "Ana Sayfa › BUGÜNÜN ÖZETİ",
+    benefit: "Gün boyunca içtiğiniz suyu, aldığınız kaloriyi, uykunuzu, hareketinizi, ölçümlerinizi ve ilaçlarınızı tek bir bakışta görürsünüz. Kartları kendi önceliğinize göre sıralayarak sabah ilk görmek istediğiniz bilgiyi en üste taşıyabilirsiniz.",
+    steps: [
+      "Ana Sayfa ekranında BUGÜNÜN ÖZETİ başlığı ve canlı saatin altında yer alan Su, Kalori, Uyku, Aktivite, Kilo/Bel, Kan şekeri, Tansiyon, Belirti ve Vitamin/İlaç satırlarını inceleyin.",
+      "Herhangi bir konuda hemen yeni kayıt eklemek için ilgili satırın sağındaki + düğmesine dokunun.",
+      "Su ve Kalori satırlarının altındaki ilerleme çubuğundan, profilinizde belirlediğiniz günlük hedefe ne kadar yaklaştığınızı takip edin.",
+      "Satırların sırasını değiştirmek için sol baştaki noktalı tutamacı basılı tutup yukarı veya aşağı sürükleyin ve istediğiniz yerde bırakın.",
+      "Günün en altında tarih bilgisini ve varsa kalori ya da günlük hatırlatma uyarılarını kontrol edin."
     ]
   },
   {
-    "id": "tracking",
-    "icon": "ph-toggle-right",
-    "color": "text-amber-300",
-    "title": "Takipleri açma, pasifleştirme ve sıralama",
-    "desc": "Görmek istediğin modülleri seç; ara verdiğin takibin geçmiş kayıtlarını koru.",
-    "features": [
-      "Görmek istediğin modülleri seç; ara verdiğin takibin geçmiş kayıtlarını koru."
-    ],
-    "scenarios": [
-      "Ana sayfada bir modülün ayrıntısını aç. Başlığın yanındaki TAKİP AKTİF / PASİF ayracıyla durumunu değiştir.",
-      "Pasif bir takip ana sayfanın günlük görünümünden kaldırılır. Geçmiş kayıtlarına Kayıtlar üzerinden ulaşmaya devam edebilirsin.",
-      "Alt menünün üzerindeki Pasif takipler ayracını aç. Her modül kendi renkli simgesiyle görünür; simgesine dokunarak yeniden etkinleştir.",
-      "Aynı tercihleri Profilim → Takip tercihleri alanından da düzenleyebilirsin.",
-      "Sıralanabilir kartın noktalı tutamacını basılı tutup sürükle; istediğin sırada bırak. Sürüklemeyi kartın içindeki giriş alanından başlatma."
-    ],
-    "tips": [],
-    "example": [
-      "ph-toggle-right::TAKİP AKTİF",
-      "ph-toggle-left::TAKİP PASİF",
-      "ph-squares-four::Pasif takipler"
+    id: "home-detail-passive",
+    chapterId: "home",
+    number: "1.4",
+    icon: "ph-toggle-right",
+    title: "Günlük Ayrıntılar ve Pasif Takipler",
+    path: "Ana Sayfa › Modül Satırı · PASİF TAKİPLER",
+    benefit: "O gün kullanmadığınız takip başlıklarını ana ekrandan gizleyerek sade bir görünüm elde edersiniz; üstelik ara verdiğiniz bir takibin eski kayıtları hiçbir zaman silinmez ve istediğiniz gün tek dokunuşla geri açılır.",
+    steps: [
+      "Ana Sayfa üzerinde herhangi bir modül satırının ortasına dokunarak o güne ait tüm kayıtları gösteren ayrıntı penceresini açın.",
+      "Pencerenin üst başlığındaki TAKİP AKTİF düğmesine dokunarak o modülü TAKİP PASİF konumuna alın; satır ana ekrandan kalkar ama eski kayıtlarınız Kayıtlar ekranında saklı kalır.",
+      "Pasif yaptığınız bir takibi yeniden açmak için alt gezinme çubuğunun hemen üzerindeki PASİF TAKİPLER sekmesine dokunun.",
+      "Açılan panelde pasif modül simgesine dokunun ve açılan pencerede TAKİP PASİF düğmesine tekrar basarak takibi yeniden etkinleştirin.",
+      "İşiniz bittiğinde sağ üstteki × düğmesiyle pencereden çıkın."
     ]
   },
   {
-    "id": "input",
-    "icon": "ph-hand-swipe-up",
-    "color": "text-amber-300",
-    "title": "Sayı, tarih ve saat girme",
-    "desc": "Kaydırmalı alanlarla klavye açmadan değer seç; işlemi Uygula ile tamamla.",
-    "features": [
-      "Kaydırmalı alanlarla klavye açmadan değer seç; işlemi Uygula ile tamamla."
-    ],
-    "scenarios": [
-      "Desteklenen giriş alanını kısa süre basılı tut. Sayı, tarih veya saat seçicisi açılır; hızlı bir dokunuşla sayfayı kaydırırken seçici açılmasını azaltmak için küçük bir bekleme vardır.",
-      "Rakam veya saat sütununu parmağınla yukarı-aşağı sürükle. Bilgisayarda sütun üzerindeyken fare tekerleğini de kullanabilirsin.",
-      "Üstteki toplam değeri kontrol et. BASAMAK ve ONDALIK düğmeleri, alan izin veriyorsa yalnız bir ek aşama açar; yeniden basınca başlangıç görünümüne döner.",
-      "TEMİZLE seçili değeri boşaltır; VAZGEÇ önceki değeri korur; UYGULA seçtiğin değeri alana taşır.",
-      "Örneğin aktivite süresinde saat ve dakika sütunlarını seçip Uygula de. Son olarak modülün kayıt düğmesine bas."
-    ],
-    "tips": [],
-    "example": [
-      "ph-hand-swipe-up::Kaydır",
-      "ph-eraser::TEMİZLE",
-      "ph-x::VAZGEÇ",
-      "ph-check::UYGULA"
+    id: "home-wheel-units",
+    chapterId: "home",
+    number: "1.5",
+    icon: "ph-hand-swipe-up",
+    title: "Kaydırmalı Değer Seçici ve Birim Değiştirme",
+    path: "Sayı, Tarih ve Saat Alanları › Basılı Tut · Birim Düğmeleri",
+    benefit: "Küçük ekranlarda klavye açıp rakam yazmakla uğraşmadan tek parmak hareketiyle hızlı, hatasız sayı, tarih ve saat seçebilirsiniz. Süre ve sıvı alanlarında dakika ile saat veya mililitre ile litre arasında anında geçiş yaparak kendi alışkanlığınıza göre giriş yaparsınız.",
+    steps: [
+      "Sayı, tarih veya saat girilen desteklenen bir kutuya kısa süre basılı tutarak kaydırmalı seçiciyi açın.",
+      "Rakam, tarih veya saat sütunlarını parmağınızla yukarı-aşağı kaydırarak istediğiniz değeri seçin ve üstteki toplamı kontrol edin.",
+      "İzin verilen alanlarda küsurat veya ek basamak girmek için BASAMAK ya da ONDALIK düğmelerini kullanın; temizlemek için TEMİZLE, vazgeçmek için VAZGEÇ, onaylamak için UYGULA düğmesine dokunun.",
+      "Süre girilen alanlarda üstteki dk / saat seçicisinden ya da kutunun sağındaki birim etiketine dokunarak dakikayı saate veya saati dakikaya çevirin.",
+      "Su hedefi ve sıvı alanlarında aynı şekilde ml / L seçicisiyle mililitre ve litre arasında kolayca geçiş yapın."
+    ]
+  },
+
+  // =========================================================================
+  // 2. MENÜ VE UYGULAMA AYARLARI
+  // =========================================================================
+  {
+    id: "menu-overview",
+    chapterId: "menu",
+    number: "2.1",
+    icon: "ph-folder-open",
+    title: "Menü Penceresi ve Katmanlı Gezinme",
+    path: "Üst Çubuk › Menü",
+    benefit: "Kişisel profiliniz, görünüm tercihleriniz, dil seçiminiz, veri yedeğiniz ve gizlilik bilgileriniz tek bir düzenli merkezde toplanır. Alt ekranlardan çıkarken her seferinde başa atılmadan doğrudan Menü penceresine dönersiniz.",
+    steps: [
+      "Üst çubuğun en sağındaki Menü simgesine dokunarak Menü penceresini açın.",
+      "Listeden Tema / Görünüm, Language / Dil, Profilim, Ayarlar veya Kullanım ve gizlilik satırlarından dilediğinize dokunun.",
+      "Açtığınız alt pencereyi × düğmesiyle kapattığınızda otomatik olarak Menü penceresine geri dönün ve başka bir ayara geçin.",
+      "Tüm işlemleriniz bittiğinde Menü penceresinin kendi × düğmesine dokunarak ana ekrana dönün."
     ]
   },
   {
-    "id": "water",
-    "icon": "ph-drop",
-    "color": "text-amber-300",
-    "title": "Su takibi",
-    "desc": "İçtiğin suyu miktar olarak kaydet; günlük toplamı ve hedef çubuğunu izle.",
-    "features": [
-      "İçtiğin suyu miktar olarak kaydet; günlük toplamı ve hedef çubuğunu izle."
-    ],
-    "scenarios": [
-      "Ana sayfada SU satırındaki + simgesine dokun.",
-      "Açılan girişte içtiğin miktarı ml cinsinden seç ve kaydet. Gün içinde her içişi ayrı kaydedebilirsin.",
-      "SU satırına dokunarak o günün kayıtlarını ve toplamını gör. Hedef çubuğu kayıtlı toplamın kişisel hedefine göre ilerlemesini gösterir.",
-      "Hedefi değiştirmek için Profilim içindeki Su ve kalori takibi ayarını kullan.",
-      "Yanlış miktar veya geçmiş tarihli kayıt için Kayıtlar bölümünde su filtresini aç; ilgili kaydı bulup düzenle veya sil."
-    ],
-    "tips": [],
-    "example": [
-      "ph-drop::SU",
-      "ph-plus::Miktar ekle",
-      "ph-chart-bar::Günlük toplam"
+    id: "menu-theme",
+    chapterId: "menu",
+    number: "2.2",
+    icon: "ph-sun-dim",
+    title: "Tema / Görünüm",
+    path: "Menü › Tema / Görünüm",
+    benefit: "Gündüz parlak ışıkta ferah açık görünüm, akşam ise gözünüzü yormayan koyu görünüm kullanarak uygulamayı günün her saatinde rahatça okuyabilirsiniz.",
+    steps: [
+      "Menü penceresinde Tema / Görünüm satırına dokunun.",
+      "Telefonunuzun kendi ayarına uyması için Sistem, aydınlık ekran için Açık veya karanlık ekran için Koyu seçeneğini işaretleyin.",
+      "Değişiklik ekrana anında yansır; sağ üstteki × düğmesine basarak Menü penceresine dönün."
     ]
   },
   {
-    "id": "nutrition",
-    "icon": "ph-carrot",
-    "color": "text-amber-300",
-    "title": "Yemek seçimi ve öğün kaydı",
-    "desc": "Yediklerini listeden seç, miktarlarını gir ve öğünü kaydet.",
-    "features": [
-      "Yediklerini listeden seç, miktarlarını gir ve öğünü kaydet."
-    ],
-    "scenarios": [
-      "Yemek/Spor sekmesinde Yediklerini seç / ara alanını aç. Arama kutusuna yemeğin adını yaz.",
-      "Yiyeceği seçip miktarını ve sunulan birimini belirle. Aynı öğüne birden fazla yiyecek ekle.",
-      "Seçili yiyecekleri ve miktarlarını gözden geçir; ÖĞÜNÜ KAYDET ile tamamla.",
-      "Ana sayfada kalori satırından günün kaydedilen besin enerjisini gör. Öğün ayrıntıları ve eski kayıtlar Kayıtlar bölümündedir.",
-      "Profilde kaçındığın yiyecekleri belirtirsen eşleşen yiyeceklerde kaçınma rozeti görünür. Rozetin örneği profil başlığında da bulunur.",
-      "Gerekirse öğünle birlikte aldığın ürünleri Öğün ilaçlarını seç alanından seç; sunulan ilgili kayıt düğmesini kullan."
-    ],
-    "tips": [],
-    "example": [
-      "ph-magnifying-glass::Yemek ara",
-      "ph-carrot::Yiyecek ve miktar",
-      "ph-floppy-disk::ÖĞÜNÜ KAYDET"
+    id: "menu-language",
+    chapterId: "menu",
+    number: "2.3",
+    icon: "ph-translate",
+    title: "Language / Dil",
+    path: "Menü › Language / Dil",
+    benefit: "Tek dokunuşla uygulama dilini Türkçe veya İngilizce olarak değiştirebilir, gerektiğinde yurt dışındaki bir hekime rapor ve ekranları kendi dilinde gösterebilirsiniz.",
+    steps: [
+      "Menü penceresinde Language / Dil satırına dokunun.",
+      "Açılan pencerede Türkçe veya English seçeneğini işaretleyin.",
+      "Tüm başlıklar, düğmeler ve rehber metinleri anında seçtiğiniz dile döner; × düğmesiyle Menü penceresine geri dönün."
     ]
   },
   {
-    "id": "food-lists",
-    "icon": "ph-globe",
-    "color": "text-amber-300",
-    "title": "Mutfaklar, diyetler ve kendi yemeklerin",
-    "desc": "Yüklü listeleri etkinleştir, arama havuzunu düzenle veya kendi yiyeceğini ekle.",
-    "features": [
-      "Yüklü listeleri etkinleştir, arama havuzunu düzenle veya kendi yiyeceğini ekle."
-    ],
-    "scenarios": [
-      "Yemek aramasının üstündeki TR, DASH, AKD gibi rozetlere veya bilgi simgesine dokun. Açılan pencerede kısaltmaları ve açık adlarını gör.",
-      "Listelerin seçim kutularını kullanarak etkinleştir veya pasifleştir. Pasif rozet yerinde kalır; o listeye ait yiyecekler seçim havuzundan çıkar.",
-      "Örneğin yalnız Türk mutfağını görmek için TR açık, diğer listeler pasif olsun. Daha geniş arama için birkaç listeyi birlikte aç.",
-      "Yeni yiyecek ekleme alanında ad, birim ve varsa enerji/besin bilgilerini gir. Değerlerin hangi miktar için verildiğine dikkat et.",
-      "Daha sonra kişisel yiyeceğini arama kutusundan adıyla bulabilir ve öğünlerine ekleyebilirsin."
-    ],
-    "tips": [],
-    "example": [
-      "ph-globe::TR",
-      "ph-list-checks::DASH",
-      "ph-check-square::Etkin liste",
-      "ph-plus::Kendi yiyeceğin"
+    id: "menu-settings-data",
+    chapterId: "menu",
+    number: "2.4",
+    icon: "ph-shield-check",
+    title: "Ayarlar & Veri (Yedekleme, Geri Yükleme ve Sıfırlama)",
+    path: "Menü › Ayarlar (Ayarlar & Veri)",
+    benefit: "Tüm ölçümleriniz, profiliniz, ilaçlarınız ve yüklediğiniz tahlil belgeleriniz buluta gönderilmeden yalnızca kendi cihazınızda saklanır. Tek dokunuşla eksiksiz yedek dosyası oluşturabilir, yeni bir telefona geçtiğinizde ya da tarayıcı temizliği yaptığınızda bütün geçmişinizi güvenle geri yükleyebilirsiniz.",
+    steps: [
+      "Menü penceresinde Ayarlar satırına dokunarak Ayarlar & Veri penceresini açın.",
+      "Uygulama Hakkında başlığı altındaki Tanıtımı İzle düğmesiyle ilk karşılama ekranlarını istediğiniz zaman yeniden izleyin.",
+      "Yedekleme bölümünde Yedek Kaydet düğmesine basarak tüm kayıtlarınızı, profilinizi ve tahlil belgelerinizi içeren yedek dosyasını cihazınıza indirin ve güvenli bir klasörde saklayın.",
+      "Eski yedeğinizi geri almak veya başka bir cihaza taşımak için Yedeği Yükle düğmesine dokunup yedek dosyanızı seçin; uygulama önce dosyayı doğrular, sorun yoksa tüm verilerinizi tek seferde geri yükler.",
+      "Tehlikeli Bölge altındaki Yemekleri Sıfırla düğmesi yalnızca yemek listelerini temizler; Her Şeyi Sil düğmesi ise onay penceresinden sonra tüm uygulamayı sıfırlar. Bu adımlardan önce mutlaka Yedek Kaydet yapın."
     ]
   },
   {
-    "id": "wizard",
-    "icon": "ph-sparkle",
-    "color": "text-amber-300",
-    "title": "Yemek sihirbazı ve liste ekleme",
-    "desc": "Seçtiğin mutfak ve beslenme tercihi için bir istem hazırla; yanıtı uygulamaya geri getir.",
-    "features": [
-      "Seçtiğin mutfak ve beslenme tercihi için bir istem hazırla; yanıtı uygulamaya geri getir."
-    ],
-    "scenarios": [
-      "Yemek sihirbazını aç. Mutfak tercihi alanındaki Seç kutusuna dokun; hazır mutfaklardan birini veya Ben yazayım seçeneğini kullan.",
-      "Diyet seç alanından istediğin beslenme listesini seç. Zaten uygulamada bulunan listeler yerine eklemek istediğin yeni liste üzerinde çalış.",
-      "Diğer seçimleri tamamla, kullanacağın yapay zekâ hizmetini seç ve İSTEMİ KOPYALA VE YAPAY ZEKÂYI AÇ düğmesine bas.",
-      "Yeni sekmede istemi sohbet alanına yapıştırıp gönder. Gelen yanıtı kopyala ve uygulamadaki yanıt alanına yapıştır.",
-      "Uygulamanın sunduğu ekleme adımıyla listeyi kaydet; yüklü listeler penceresinde etkin olduğunu kontrol et.",
-      "Mobilde yeni sekme açılmazsa ekranda sunulan istemi kopyala ve Yapay zekâyı aç düğmesini ayrıca kullan. KULLANIM ayracı ayrıntılı yardımı açar."
-    ],
-    "tips": [],
-    "example": [
-      "ph-globe::Mutfak seç",
-      "ph-copy::İstemi kopyala",
-      "ph-sparkle::YZ aç",
-      "ph-clipboard-text::Yanıtı yapıştır"
+    id: "menu-privacy",
+    chapterId: "menu",
+    number: "2.5",
+    icon: "ph-lock-key",
+    title: "Kullanım ve Gizlilik",
+    path: "Menü › Kullanım ve gizlilik",
+    benefit: "Uygulamanın tıbbi cihaz olmadığı, kayıtların yalnızca sizin kontrolünüzde kaldığı ve dış paylaşımın tamamen kendi onayınızla gerçekleştiği konusundaki tüm ilkeleri uygulama içinden ayrılmadan şeffafça inceleyebilirsiniz.",
+    steps: [
+      "Menü penceresinin en altındaki Kullanım ve gizlilik satırına (veya Kayıtlar ekranının altındaki Kullanım amacı ve gizlilik düğmesine) dokunun.",
+      "Uygulama içinde açılan pencerede Kullanım amacı, Cihazda saklanan bilgiler, Paylaşım sizin seçiminizdir, Silme, yedekleme ve cihaz güvenliği, Hatırlatmalar ve doğruluk ile Yayıncı ve iletişim başlıklarını okuyun.",
+      "İncelemeyi bitirdiğinizde alttaki TAMAM düğmesine veya sağ üstteki × düğmesine dokunarak geri dönün."
+    ]
+  },
+
+  // =========================================================================
+  // 3. PROFİLİM, SAĞLIK GEÇMİŞİ VE PROFİL ÖZETİ
+  // =========================================================================
+  {
+    id: "profile-basic",
+    chapterId: "profile",
+    number: "3.1",
+    icon: "ph-identification-card",
+    title: "Profilim ve Temel Bilgiler",
+    path: "Menü › Profilim › Temel bilgiler",
+    benefit: "Kişisel bilgilerinizi bir kez girdiğinizde uygulama boyunca her hesaplama ve rapor otomatik olarak size göre şekillenir. Doldurulan alanlar yeşil onay işaretiyle, eksik kalanlar kırmızı sayaçla net biçimde gösterildiği için nerede kaldığınızı hemen görürsünüz.",
+    steps: [
+      "Menü içinden Profilim satırına dokunun; başlık yanındaki ünlem simgesine basarak Profil açıklaması penceresini okuyabilirsiniz.",
+      "Temel bilgiler bölümünü açın; Sana nasıl hitap edelim?, Doğum tarihin nedir?, Boyun kaç santimetre?, Kilon kaç kilogram?, Bel çevresi ve Cinsiyet alanlarını doldurun.",
+      "Boy, bel çevresi, cinsiyet ve doğum tarihi girildiğinde Tahmini yağ oranı · RFM değerinin otomatik hesaplandığını görün.",
+      "Yaptığınız her değişiklik otomatik olarak kaydedilir; üstteki durum metninden kaydın tamamlandığını kontrol edebilir veya × ile çıkarken son değişikliklerinizin saklanmasını sağlayabilirsiniz."
     ]
   },
   {
-    "id": "activity",
-    "icon": "ph-person-simple-run",
-    "color": "text-amber-300",
-    "title": "Aktivite: seçim, süre, tempo ve kayıt",
-    "desc": "Hazır spor ve ev içi hareket türlerini kullan; kendi verdiğin adı benzer bir türe bağla.",
-    "features": [
-      "Hazır spor ve ev içi hareket türlerini kullan; kendi verdiğin adı benzer bir türe bağla."
-    ],
-    "scenarios": [
-      "Yemek/Spor → Aktivite bölümünü aç. Aktivite seç başlığının yanındaki Aktivite ekle ile yeni bir seçenek oluştur.",
-      "Adı yazarken eşleşen önerileri incele. Uygun seçeneği seç; yüzme ve benzeri dallarda sunulan ayrıntılı türü kullan.",
-      "Adın listede eşleşmiyorsa Kaydet sonrasında Hangi aktivite türüne benziyor? alanı açılır. Açılır listeden benzerini seç; kendi yazdığın isim korunur.",
-      "Aktivite kartını seç; süreyi kaydırmalı seçiciyle gir. Tür tempo seçimine uygunsa Hafif, Orta veya Yüksek simgesini seç.",
-      "Rahat, İdeal veya Yorucu ile zorluk hissini belirt. Kalori kutusunda tahmini enerji gösterilir; bilgi/ünlem simgesi hesap ayrıntısını veya eksik bilgi nedenini açar.",
-      "Aktiviteyi kayıt düğmesiyle tamamla. Ana sayfadaki aktivite satırı günün görünümüne, Kayıtlar ise ayrıntılı geçmişe erişim sağlar.",
-      "Tanımlı aktiviteyi kaldırmak için yanındaki çöp simgesini veya uzun basmayı kullan. Kayıt geçmişindeki tek bir etkinliği silmek için Kayıtlar içindeki ilgili kartı aç."
-    ],
-    "tips": [],
-    "example": [
-      "ph-person-simple-run::Aktivite seç",
-      "ph-timer::Süre",
-      "ph-gauge::Tempo",
-      "ph-floppy-disk::Kaydet"
+    id: "profile-chronic",
+    chapterId: "profile",
+    number: "3.2",
+    icon: "ph-first-aid-kit",
+    title: "Sağlık Bilgilerim — Kronik Hastalıklar ve İlişkili İlaçlar",
+    path: "Menü › Profilim › Sağlık bilgilerim › Kronik hastalıklar",
+    benefit: "Diyabet, yüksek tansiyon, tiroid, astım veya böbrek gibi kronik durumlarınızı ve her biri için kullandığınız ilaçları düzenli kartlar halinde tutarsınız. Böylece yeni bir doktora gittiğinizde hangi ilacı hangi rahatsızlık için kullandığınızı saniyeler içinde eksiksiz aktarabilirsiniz.",
+    steps: [
+      "Profilim ekranında Sağlık bilgilerim başlığını, ardından Kronik hastalıklar kartını açın.",
+      "Hastalık seç veya Hastalık ara kutusundan mevcut durumunuzu seçin; aradığınız rahatsızlık listede yoksa Kendim ekleyeyim seçeneğiyle kendi ifadenizi yazın.",
+      "Seçtiğiniz hastalığın altında açılan devam sorularını (devam ediyor mu, yaklaşık tanı yılı, doktorun verdiği evde tansiyon hedefi veya sıvı önerisi gibi) yanıtlayın.",
+      "İlaç kullanıyorsanız açılan Bu durum için kullandığın ürünleri ekle alanından mevcut ilaçlarınızı bağlayın veya yeni ürün ekleyin.",
+      "Kayıtlı bir hastalığı kaldırmak isterseniz kart üzerindeki silme simgesine dokunun."
     ]
   },
   {
-    "id": "body",
-    "icon": "ph-scales",
-    "color": "text-amber-300",
-    "title": "Kilo, bel çevresi ve yağ oranı",
-    "desc": "Ölçümlerini tarih ve saatle kaydet; başlangıç bilgilerini ve zaman içindeki değişimi gör.",
-    "features": [
-      "Ölçümlerini tarih ve saatle kaydet; başlangıç bilgilerini ve zaman içindeki değişimi gör."
-    ],
-    "scenarios": [
-      "Yemek/Spor sekmesinde KİLO/BEL modülünü aç veya ana sayfadaki + ile girişe git.",
-      "Tarih ve saati kontrol et; kilo ve bel çevresini gir. Boy, bel ve gerekli profil bilgileri mevcutsa tahmini yağ oranı otomatik görünür.",
-      "Not ekleyebilirsin. ÖLÇÜMÜ KAYDET kaydı saklar; İPTAL girişten vazgeçer.",
-      "Modülün en altında profilinde ilk girilen ölçümler bilgi kartında bulunur; yeni ölçümlerden ayrı başlangıç bilgisi olarak durur.",
-      "Ana sayfadaki KİLO/BEL satırında değerler / ile ayrılır. Satıra dokununca yalnız o günün ölçüm ayrıntılarını görürsün.",
-      "Düzenleme ve silme için Kayıtlar → terazi filtresini kullan. Grafik ve raporlar üzerinden kilo, bel ve tahmini yağ oranının geçmişini incele.",
-      "Haftalık kilo ve aylık bel hatırlatmaları başlangıçta açıktır. Her yeni ölçüm ilgili takvimi yeniler; istemiyorsan Akıllı hatırlatıcıdan kapatabilirsin."
-    ],
-    "tips": [],
-    "example": [
-      "ph-scales::Kilo",
-      "ph-ruler::Bel çevresi",
-      "ph-percent::Yağ tahmini",
-      "ph-floppy-disk::ÖLÇÜMÜ KAYDET"
+    id: "profile-allergies-history-family",
+    chapterId: "profile",
+    number: "3.3",
+    icon: "ph-heartbeat",
+    title: "Sağlık Bilgilerim — Alerjiler, Ameliyatlar ve Aile Öyküsü",
+    path: "Menü › Profilim › Sağlık bilgilerim › Alerjiler · Ameliyatlar · Aile öyküsü",
+    benefit: "Acil durumlarda veya poliklinik görüşmelerinde en kritik bilgiler olan ilaç/besin alerjileri, geçmiş ameliyatlar, implantlar ve anne-baba hastalık geçmişiniz ayrı ayrı düzenli kartlarda elinizin altında olur.",
+    steps: [
+      "Alerjiler ve reaksiyonlar bölümünü açıp + ALERJİ KAYDI EKLE düğmesine dokunun; alerjenin adını, türünü (İlaç, Yiyecek, İçecek, Çevresel), yaşadığınız tepkiyi ve yaklaşık tarihini kaydedin.",
+      "Ameliyat, kaza ve tedaviler bölümünde + YENİ KAYIT EKLE ile işlem türünü, açıklamasını, tarihini, varsa devam eden etkileri ve implant/protez bilgisini girin.",
+      "Aile öyküsü bölümünde her yakınınız için (örneğin Anne veya Baba) ayrı bir kart oluşturup ilgili sağlık durumunu ve yaklaşık tanı yaşını ekleyin.",
+      "Hatalı veya artık gerek olmayan bir kartı kart üzerindeki çöp kutusu simgesiyle silin."
     ]
   },
   {
-    "id": "sleep",
-    "icon": "ph-moon-stars",
-    "color": "text-amber-300",
-    "title": "Uyku kaydını başlatma ve bitirme",
-    "desc": "Uyku zamanını kaydet; tamamlandıktan sonra uykuya ilişkin durumları ekle.",
-    "features": [
-      "Uyku zamanını kaydet; tamamlandıktan sonra uykuya ilişkin durumları ekle."
-    ],
-    "scenarios": [
-      "Profilde uyku takibini etkinleştir ve varsa alışılmış yatış/kalkış saatlerini belirt.",
-      "Ana sayfadaki UYKU satırının + simgesine veya Ölçümler içindeki uyku modülüne git.",
-      "UYKU KAYDINI BAŞLAT ile kaydı başlat. Devam eden kayıt ana ekranda sürüyor olarak görünür.",
-      "Uyandığında UYKU KAYDINI BİTİR düğmesine bas. Durum simgeleri bu aşamada görünür; uyanma, yorgunluk gibi yaşadıklarını seçip sunulan tamamlama adımını kullan.",
-      "Uyku ayrıntılarındaki saat çizelgesinde son üç kaydı gör. Süreler barın içinde, eklenen durumlar simgelerle gösterilir.",
-      "Ana sayfa son kaydı özetler. Önceki günlerin uyku kayıtları için Kayıtlar bölümünde ay simgesini seç."
-    ],
-    "tips": [],
-    "example": [
-      "ph-moon-stars::UYKU KAYDINI BAŞLAT",
-      "ph-check::UYKU KAYDINI BİTİR",
-      "ph-eye::Durum ekle"
+    id: "profile-lifestyle-clinical",
+    chapterId: "profile",
+    number: "3.4",
+    icon: "ph-clipboard-text",
+    title: "Sağlık Bilgilerim — Günlük Yaşam, Şikâyetler, Alışkanlıklar, Cihazlar ve Aşılar",
+    path: "Menü › Profilim › Sağlık bilgilerim › Alt Kartlar",
+    benefit: "Yürüme zorluğu, kulak çınlaması, baş dönmesi gibi süregelen şikâyetlerinizi, sigara/alkol geçmişinizi, kullandığınız tıbbi cihazları ve aşı tarihlerinizi tek bir çatı altında saklayarak sağlık geçmişinizde hiçbir boşluk bırakmazsınız.",
+    steps: [
+      "Günlük yaşam ve kısıtlılıklar bölümünde yürüme, denge, görme, işitme veya kişisel bakım alanlarında yaşadığınız zorlukları işaretleyip kısa açıklama ekleyin.",
+      "Şikâyet hatırlatıcıları başlığı altında size uyan belirtileri seçin; ne zamandan beri sürdüğünü, sıklığını ve son dönemdeki değişimini işaretleyin.",
+      "Tütün ve alkol kartında kullanım durumunuzu, yaklaşık süresini ve isterseniz ayrıntılarını belirtin.",
+      "Cihazlar ve implantlar ile Aşılar bölümlerinde + YENİ KAYIT EKLE düğmesiyle kullandığınız cihazları ve yaptırdığınız aşıları tarihleriyle kaydedin."
     ]
   },
   {
-    "id": "glucose",
-    "icon": "ph-drop",
-    "color": "text-amber-300",
-    "title": "Kan şekeri kaydı",
-    "desc": "Cihazında gördüğün ölçümü zaman ve ölçüm bağlamıyla birlikte sakla.",
-    "features": [
-      "Cihazında gördüğün ölçümü zaman ve ölçüm bağlamıyla birlikte sakla."
-    ],
-    "scenarios": [
-      "Ölçümler → Kan şekeri alanına veya ana sayfadaki + simgesine git.",
-      "Tarih ve saati kontrol et. Açlık, yemek öncesi, yemek sonrası veya kontrol seçeneklerinden ölçümüne uygun olanı seç.",
-      "Cihazında gördüğün mg/dL değerini gir; ilgili kayıt düğmesine bas.",
-      "İlgili alanda ilaç kaydı sunuluyorsa aldığın ürünü ayrıca seçip kaydet. Ölçüm değeri ile ürün kaydı farklı bilgi türleridir.",
-      "Yanlış bağlam veya değer seçtiysen Kayıtlar içinde damla filtresinden kaydı düzenle.",
-      "Takip Grafik ve Verileri sayfası farklı ölçüm bağlamlarını ayrı çizgi ve açıklamalarla sunar; Verileri göster ile tarihli ölçüm tablosunu aç."
-    ],
-    "tips": [],
-    "example": [
-      "ph-drop::Bağlam seç",
-      "ph-numpad::mg/dL",
-      "ph-floppy-disk::Ölçümü kaydet"
+    id: "profile-labs",
+    chapterId: "profile",
+    number: "3.5",
+    icon: "ph-flask",
+    title: "Tahliller ve Kontroller (Süresiz Belge Arşivi)",
+    path: "Menü › Profilim › Sağlık bilgilerim › Tahliller ve kontroller",
+    benefit: "Kan tahlilleriniz, görüntüleme raporlarınız ve kontrol sonuçlarınız kâğıt yığınları arasında kaybolmaz. Fotoğraf, kamera çekimi veya PDF olarak eklediğiniz tüm belgeler telefonunuzda süresiz bir kişisel tahlil arşivi olarak saklanır ve dilediğiniz an tek dokunuşla görüntülenir.",
+    steps: [
+      "Sağlık bilgilerim içindeki Tahliller ve kontroller bölümünü açın ve yeni tahlil ekleme düğmesine dokunun.",
+      "Tahlilin adını (örneğin HbA1c, Tam Kan Sayımı veya Tiroid Paneli), tarihini, varsa sonuç değerini ve kısa notunuzu yazın.",
+      "Belge ekleme alanından telefonunuzdaki bir fotoğrafı veya PDF dosyasını seçin ya da kameranızla doğrudan tahlil kâğıdının fotoğrafını çekin.",
+      "Kaydettiğiniz tahlillerin küçük ön izlemelerine dokunarak belgeleri uygulama içinde tam boyutta inceleyin.",
+      "Değiştirmek istediğiniz bir tahlili düzenleme düğmesiyle güncelleyin veya çöp kutusu simgesiyle silin."
     ]
   },
   {
-    "id": "bp",
-    "icon": "ph-heartbeat",
-    "color": "text-amber-300",
-    "title": "Tansiyon ve nabız",
-    "desc": "Büyük/küçük tansiyon ve nabzı aynı ölçüm kaydında tut.",
-    "features": [
-      "Büyük/küçük tansiyon ve nabzı aynı ölçüm kaydında tut."
-    ],
-    "scenarios": [
-      "Ölçümler → Tansiyon alanını aç veya ana sayfadaki ilgili + simgesini kullan.",
-      "Ölçümün tarih ve saatini seç. Büyük tansiyon, küçük tansiyon ve varsa nabız değerini cihazındaki şekliyle gir.",
-      "Kayıt düğmesine bas; günlük ayrıntıları ana sayfadaki tansiyon satırından kontrol et.",
-      "Birden fazla ölçüm yaptıysan her birini ayrı tarih/saat kaydıyla ekleyebilirsin.",
-      "Kayıtlar içindeki kalp filtresiyle geçmiş ölçümlere ulaş. Grafiklerde sistolik/diyastolik serilerini ve ayrı nabız grafiğini incele."
-    ],
-    "tips": [],
-    "example": [
-      "ph-heartbeat::Büyük / Küçük",
-      "ph-heart::Nabız",
-      "ph-floppy-disk::Kaydet"
+    id: "profile-meds",
+    chapterId: "profile",
+    number: "3.6",
+    icon: "ph-pill",
+    title: "Vitamin/İlaçlarım (Merkezi Ürün Listesi)",
+    path: "Menü › Profilim › Vitamin/İlaçlarım",
+    benefit: "Kullandığınız tüm ilaç, vitamin ve takviyeleri tek bir merkezden yönetirsiniz. Burada eklediğiniz veya güncellediğiniz her ürün; Ana Sayfa, Beslenme, Aktivite, Ölçümler ve Hasta Öyküsü ekranlarının tamamında anında aynı haliyle güncellenir.",
+    steps: [
+      "Profilim ekranında Vitamin/İlaçlarım başlığını açın.",
+      "Yeni ürün eklemek için İlaç ekle düğmesine basıp ürün adı, türü, gücü, kullanım sıklığı, kullanım zamanlaması ve görünmesini istediğiniz modülleri seçip KAYDET düğmesine dokunun.",
+      "Mevcut bir ürünün dozunu, saatini veya kullanım tipini değiştirmek için kartındaki düzenleme düğmesini kullanın.",
+      "Artık kullanmadığınız bir ürünü silme simgesiyle listeden kaldırın."
     ]
   },
   {
-    "id": "symptoms",
-    "icon": "ph-smiley-sad",
-    "color": "text-amber-300",
-    "title": "Belirti ve hissiyat",
-    "desc": "Yaşadığın belirtileri ve sunulan şiddet seçeneklerini zaman bilgisiyle kaydet.",
-    "features": [
-      "Yaşadığın belirtileri ve sunulan şiddet seçeneklerini zaman bilgisiyle kaydet."
-    ],
-    "scenarios": [
-      "Ana sayfadaki Belirti + simgesini veya ilgili belirti alanını aç.",
-      "Listeden bir ya da birden fazla belirti seç. Aradığın ad yoksa yeni belirti ekleme seçeneğiyle kendi adını yaz.",
-      "Sunulan şiddet seçeneklerinden uygun olanı belirt, tarih/saatini kontrol edip belirtiyi kaydet.",
-      "Ana sayfa günün belirtilerini özetler. Satırın üzerine dokunarak ayrıntıları aç.",
-      "Kayıtlar içindeki belirti filtresiyle eski girişleri düzenle; grafiklerde belirtilerin kayıt sıklığını incele."
-    ],
-    "tips": [],
-    "example": [
-      "ph-smiley-sad::Belirti seç",
-      "ph-list-checks::Şiddet",
-      "ph-floppy-disk::Kaydet"
+    id: "profile-preferences",
+    chapterId: "profile",
+    number: "3.7",
+    icon: "ph-sliders-horizontal",
+    title: "Tercih ve Takiplerim (Adım Adım Kişiselleştirme)",
+    path: "Menü › Profilim › Tercih ve Takiplerim",
+    benefit: "Uygulamayı kendi yaşam ritminize göre adım adım kurarsınız. Hangi modülleri takip edeceğinizi, günlük su, kalori ve hareket hedeflerinizi, uyku saatlerinizi ve kaçındığınız yiyecekleri sade bir sırayla belirleyerek gereksiz kalabalıktan kurtulursunuz.",
+    steps: [
+      "Profilim ekranının alt bölümündeki Tercih ve Takiplerim başlığını açın; her alt adım birbirini kapatarak ekranda tek bir odak alanı bırakır.",
+      "Günlük hareket ve egzersiz ile Spor ve toparlanma ayrıntıları adımlarında yaptığınız aktiviteleri ve günlük hareket hedefinizi dk veya saat biriminde belirleyin.",
+      "Uyku takibi adımında uyku takibini etkinleştirip alışılmış yatış ve uyanış saatlerinizi girin.",
+      "Tedavi ve Doktor Özel Önerileri adımında uzman sıvı planınızı, günlük su hedefinizi (ml veya L), kalori hedefinizi ve hareket hedefinizi yazın.",
+      "Beslenme tercihleri adımında kaçındığınız yiyecekleri seçin; bu yiyecekler yemek aramasında özel kaçınma rozetiyle işaretlenir.",
+      "Takip Modülleri adımında her modülün yanındaki anahtarla Aktif / Pasif durumunu ayarlayın; pasife aldığınız modülde isterseniz Hatırlatmaları da durdur kutusunu işaretleyin."
     ]
   },
   {
-    "id": "medication",
-    "icon": "ph-pill",
-    "color": "text-amber-300",
-    "title": "Vitamin/İlaç: ürün tanımı ve alım kaydı",
-    "desc": "Önce ürünü tanımla; daha sonra gerçekten aldığın zamanı ayrı bir kayıt olarak sakla.",
-    "features": [
-      "Önce ürünü tanımla; daha sonra gerçekten aldığın zamanı ayrı bir kayıt olarak sakla."
-    ],
-    "scenarios": [
-      "Vitamin/İlaç modülünde İlaç ekle düğmesine bas. Ad, güç/gramaj, bir kullanım miktarı, kullanım periyodu ve saatleri aynı pencerede doldur.",
-      "Ürünün hangi ölçüm modüllerinde görüneceğini seçip kaydet. Profilde eklenen ürünler de ortak ürün listesinde kullanılır.",
-      "Çan simgesi ürün adıyla hatırlatma kurulumunu açar; saatleri ve tekrarını kontrol et.",
-      "İçtiğin ürünü ilgili alanda seçip İLACI KAYDET ile alım kaydı oluştur. Ürün listesini düzenlemek ile alım kaydetmek farklı işlemlerdir.",
-      "Ana sayfada alınan ürünler ilaç rengiyle görünür; satıra dokunarak günün ayrıntılarına ulaş.",
-      "Tanımlı ürünü kaldırmak için yanındaki çöp simgesini veya uzun basmayı kullan. Geçmiş alım kayıtlarını Kayıtlar bölümünde ürün filtresiyle bul."
-    ],
-    "tips": [],
-    "example": [
-      "ph-plus::İlaç ekle",
-      "ph-pill::Ürünü tanımla",
-      "ph-bell::Hatırlat",
-      "ph-check::Alımı kaydet"
+    id: "profile-summary",
+    chapterId: "profile",
+    number: "3.8",
+    icon: "ph-file-magnifying-glass",
+    title: "Profil Özeti / Kişisel Profil Raporu ve Hızlı Düzenleme",
+    path: "Menü › Profilim › Profil özeti (KİŞİSEL PROFİL RAPORU)",
+    benefit: "Profilinize girdiğiniz tüm bilgileri başlıklar altında tertemiz bir özet rapor halinde görürsünüz. Bir satırda hata veya değişiklik fark ettiğinizde ilgili bölüme geri dönmeden doğrudan sağdaki portakal kalem simgesiyle saniyeler içinde güncelleyebilirsiniz.",
+    steps: [
+      "Profilim ekranının en altındaki Profil özeti bölümünü açarak KİŞİSEL PROFİL RAPORU görünümünü inceleyin.",
+      "Güncellemek istediğiniz satırın sağındaki portakal renkli kalem simgesine dokunarak hızlı düzenleme penceresini açın.",
+      "Değişikliğinizi yapıp KAYDET düğmesine bastığınızda yeni bilgi uygulama genelindeki tüm ekranlara ve raporlara anında yansır.",
+      "Fikrinizi değiştirirseniz VAZGEÇ düğmesine dokunun; hiçbir kayıt değişmez. Kaydı kaldırmak isterseniz tek satırdaki Sil düğmesini kullanın.",
+      "Üzerinde kırmızı çizgili ve pasif kalem simgesi görünen satırlar (örneğin Tahmini yağ oranı · RFM) otomatik hesaplanan alanlardır; doğrudan düzenlenemez, ilgili boy veya bel ölçüsü değiştiğinde kendiliğinden güncellenir."
+    ]
+  },
+
+  // =========================================================================
+  // 4. YEMEK & SPOR
+  // =========================================================================
+  {
+    id: "lifestyle-nutrition",
+    chapterId: "lifestyle",
+    number: "4.1",
+    icon: "ph-carrot",
+    title: "Beslenme — Yemek Arama, Porsiyon ve Öğün Kaydı",
+    path: "Yemek & Spor › BESLENME › YEDİKLERİNİ SEÇ / ARA",
+    benefit: "Yediklerinizi hızlı arama ve hazır ölçülerle saniyeler içinde kaydeder, günün kalori ve besin dengesini zahmetsizce takip edersiniz. Profilinizde kaçındığınız yiyecekler varsa arama listesinde anında uyarı rozetiyle fark edersiniz.",
+    steps: [
+      "Alt çubuktan Yemek & Spor sekmesine geçip BESLENME bölümünü açın.",
+      "YEDİKLERİNİ SEÇ / ARA kutusuna yemeğin veya içeceğin adını yazın ve sonuç listesinden seçin.",
+      "Miktarını ve uygun birimi (Gram, Mililitre, Adet, Porsiyon, Kase, Bardak, Dilim, Fincan) belirleyip EKLE düğmesine dokunun.",
+      "Aynı öğünde tükettiğiniz tüm yiyecekleri Yediklerim, İçtiklerim listesinde kontrol edin; gerekirse tarih ve saati düzenleyin.",
+      "Alttaki KAYDET düğmesine dokunarak öğünü kaydedin; günlük toplamınız Ana Sayfa üzerindeki Kalori satırında hemen güncellenir."
     ]
   },
   {
-    "id": "assistant",
-    "icon": "ph-bell-ringing",
-    "color": "text-amber-300",
-    "title": "Akıllı hatırlatıcı ve notlar",
-    "desc": "Seçtiğin zamanlarda hatırlatma oluştur; mevcut hatırlatmaları aç/kapat ve not tut.",
-    "features": [
-      "Seçtiğin zamanlarda hatırlatma oluştur; mevcut hatırlatmaları aç/kapat ve not tut."
-    ],
-    "scenarios": [
-      "Üst bölümdeki çan simgesinden Akıllı hatırlatıcıyı aç. Hatırlatma menüsü açık görünür.",
-      "Alarm ekle ile ad, saat ve sunulan tekrar günlerini seç. Tek seferlik hatırlatmada tarih ve saat belirle.",
-      "Modüldeki çanla başladığında ürün veya tanımlı aktivite adı hazır gelebilir; yeniden yazmadan seçip devam et.",
-      "Hatırlatma kartındaki AÇIK/KAPALI düğmesiyle durumunu değiştir. Düzenleme ve silme simgeleri sunulan kartlarda ilgili işlemi yap.",
-      "Haftalık kilo ve aylık bel hatırlatmaları hazırdır. Yeni kilo kaydı kilo tarihini, yeni bel kaydı bel tarihini yeniler; kapatma tercihin korunur.",
-      "Not ekle ile kendi notunu sakla. Takvime aktar seçeneğini kullanırsan indirilen dosyayı telefonunun/bilgisayarının takviminde açıp ekleme işlemini tamamla."
-    ],
-    "tips": [],
-    "example": [
-      "ph-bell-ringing::Alarm ekle",
-      "ph-toggle-right::AÇIK",
-      "ph-note::Not ekle",
-      "ph-calendar::Takvime aktar"
+    id: "lifestyle-meal-meds",
+    chapterId: "lifestyle",
+    number: "4.2",
+    icon: "ph-pill",
+    title: "Öğün İlaçları Kartı",
+    path: "Yemek & Spor › BESLENME › ÖĞÜN İLAÇLARI",
+    benefit: "Yemekle, yemek öncesi veya yemek sonrası almanız gereken ilaç ve takviyeleri ekran değiştirmeden tam öğün kaydı sırasında tek dokunuşla işaretlersiniz. Sade tam satır kart tasarımı sayesinde ilaç adları kırpılmadan net okunur.",
+    steps: [
+      "BESLENME bölümünün içindeki ÖĞÜN İLAÇLARI başlığını açın.",
+      "İlacı aldığınızı kaydetmek için ilgili ilaç kartının ana alanına dokunun; kart pasif görünümden canlı görünüme geçer ve sağdaki sayaç anında güncellenir.",
+      "Günde tek doz olarak tanımlı ilaçlar 1/1 tamamlandığında tekrar basılsa bile fazla sayım yapmaz; öğünle alınan çoklu doz ilaçlar ise her dokunuşta 1/3, 2/3 şeklinde ilerler.",
+      "Yanlışlıkla dokunduysanız veya düzenleme yapacaksanız kartın sağındaki kalem simgesine basıp alt kontrol çubuğunu açın; geri al (↻), düzenle, sil veya hatırlatma seçeneklerinden istediğinizi kullanın."
     ]
   },
   {
-    "id": "records",
-    "icon": "ph-list-dashes",
-    "color": "text-amber-300",
-    "title": "Kayıtlar: bulma, filtreleme ve düzeltme",
-    "desc": "Tüm günlerin kayıtlarını aynı yerde gör; modül simgeleriyle aradığın veri türünü seç.",
-    "features": [
-      "Tüm günlerin kayıtlarını aynı yerde gör; modül simgeleriyle aradığın veri türünü seç."
-    ],
-    "scenarios": [
-      "Alttaki Kayıtlar sekmesine geç. Gün veya dönem seçicisiyle inceleyeceğin aralığı belirle.",
-      "İki satırlı filtre simgelerinde uyku, su, tansiyon, beslenme, kilo/bel, aktivite, belirti ve ilaç türlerini aç/kapat.",
-      "Birden fazla simgeyi birlikte seçebilirsin. Seçili filtreler canlı kenarlık ve işaretle ayırt edilir.",
-      "Gün başlığına dokunup o günün kartlarını aç. Kartın renk çizgisi ve köşe ayracı kayıt türünü gösterir.",
-      "Düzenleme simgesiyle ilgili kaydı değiştir; çöp simgesiyle o kaydı sil. İşlemin hangi kartta yapıldığına dikkat et.",
-      "Örneğin yalnız terazi ve ay simgelerini seçerek kilo/bel ve uyku kayıtlarını birlikte inceleyebilirsin."
-    ],
-    "tips": [],
-    "example": [
-      "ph-funnel::Filtreler",
-      "ph-scales::Kilo/Bel",
-      "ph-moon-stars::Uyku",
-      "ph-pencil::Düzenle",
-      "ph-trash::Sil"
+    id: "lifestyle-food-lists",
+    chapterId: "lifestyle",
+    number: "4.3",
+    icon: "ph-globe",
+    title: "Liste Ayarları — Mutfaklar, Diyetler ve Yüklü Listelerim",
+    path: "Yemek & Spor › BESLENME › LİSTE AYARLARI › MUTFAK VE DİYET",
+    benefit: "Yemek arama listenizi damak tadınıza ve beslenme düzeninize göre tamamen özelleştirirsiniz. Yalnızca kullandığınız mutfak ve diyet listelerini açık tutarak aradığınız yemeğe kalabalık içinde kaybolmadan ulaşırsınız.",
+    steps: [
+      "BESLENME altında LİSTE AYARLARI ve ardından MUTFAK VE DİYET bölümünü açın.",
+      "HAZIR LİSTELER düğmesine dokunarak MUTFAK LİSTELERİ (Türk Mutfağı, İtalyan Mutfağı, Fransız Mutfağı, Alman Mutfağı, İngiliz Mutfağı, Japon Mutfağı, Çin Mutfağı, Hint Mutfağı, Meksika Mutfağı, Tayland Mutfağı) ve hazır diyet listelerini (DASH, Akdeniz tipi, Ketojenik, Paleo, Düşük karbonhidrat, Düşük yağ, Yüksek protein, Vejetaryen, Vegan) görüntüleyin.",
+      "İstediğiniz listelerin kutularını işaretleyip Listeleri ekle düğmesine basın.",
+      "YÜKLÜ LİSTELERİM başlığından ya da yemek aramasının üstündeki kısaltma rozetlerinden istediğiniz listeyi geçici olarak açıp kapatın.",
+      "Arama listesini baştan düzenlemek isterseniz Tüm yemek listesini temizle düğmesini kullanın."
     ]
   },
   {
-    "id": "reports",
-    "icon": "ph-chart-line-up",
-    "color": "text-amber-300",
-    "title": "Takip Grafik ve Verileri",
-    "desc": "Kayıtlarını çizgiler, özet tablolar ve açılabilir tarihli veri listeleriyle incele.",
-    "features": [
-      "Kayıtlarını çizgiler, özet tablolar ve açılabilir tarihli veri listeleriyle incele."
-    ],
-    "scenarios": [
-      "Kayıtlar → Özet ve Raporlar → Takip Grafikleri düğmesine bas. Takip Grafik ve Verileri penceresi açılır.",
-      "Her kartta bir takip konusu bulunur. Üstteki kompakt tabloda mevcut serilerin ortalama, medyan, min–maks ve n (ölçüm sayısı) bilgilerini gör.",
-      "Grafik açıklamasındaki renk, çizgi ve nokta şekillerini kullanarak serileri ayırt et; örneğin yemek öncesi ve sonrası şekeri ayrı izle.",
-      "Kartın sağ altındaki VERİLERİ GÖSTER ayracı tarih/saat ve değer tablosunu açar. VERİLERİ GİZLE ile tekrar kapat.",
-      "Çıktıya ayrıntılı tablo eklemek istediğin kartların verisini aç; istemediklerini kapalı bırak. HTML ve PDF bu seçimi korur.",
-      "HTML İNDİR ile dosya al veya YAZDIR / PDF ile çıktı önizlemesini aç. Aç/gizle düğmeleri çıktıda görünmez; HTML’de her grafik ayrı satırda tam genişlikte yer alır.",
-      "Başlıktaki bilgi simgesi grafiklere ilişkin açıklamayı açar. Kayıtsız günleri tabloda ve çizgideki boşluklarla birlikte değerlendir."
-    ],
-    "tips": [],
-    "example": [
-      "ph-chart-line-up::Grafik",
-      "ph-table::Özet istatistikler",
-      "ph-toggle-right::VERİLERİ GÖSTER",
-      "ph-download::HTML"
+    id: "lifestyle-diet-custom",
+    chapterId: "lifestyle",
+    number: "4.4",
+    icon: "ph-notebook",
+    title: "Diyet / Öğün Düzeni, Kendi Yiyeceğin ve Mutfak Ekleme",
+    path: "BESLENME › LİSTE AYARLARI › DİYET/ÖĞÜN DÜZENİ · Yiyeceği düzenle · MUTFAK EKLE",
+    benefit: "Evde sık pişirdiğiniz yöresel bir yemeği, özel bir tarifi ya da kişisel diyet hedeflerinizi doğrudan uygulamaya ekleyebilirsiniz. Böylece hazır listelerde olmayan yiyecekler de tam besin değerleriyle öğün hesabınıza katılır.",
+    steps: [
+      "Diyet planınızı, öğün yapınızı ve kişisel hedeflerinizi belirlemek için LİSTE AYARLARI içindeki DİYET/ÖĞÜN DÜZENİ düğmesine dokunun; ayarlarınızı yapıp KAYDET ile onaylayın.",
+      "Mevcut bir yiyeceğin değerlerini güncellemek veya yeni yiyecek tanımlamak için Yiyeceği düzenle penceresini açıp Yiyecek adı, Birim ile Protein, Karbonhidrat, Şeker, Yağ ve Tuz değerlerini girip Kaydet düğmesine basın.",
+      "Artık kullanmadığınız bir yiyeceği aynı penceredeki YİYECEĞİ LİSTEDEN KALDIR düğmesiyle çıkarın.",
+      "Hazır mutfaklar dışında yeni bir mutfak listesi oluşturmak için HAZIR LİSTELER penceresindeki MUTFAK EKLE düğmesine dokunun; mutfak adını, yiyecek sayısını ve yapay zekâ seçiminizi yapıp MUTFAĞI EKLE adımını izleyin."
     ]
   },
   {
-    "id": "history",
-    "icon": "ph-file-text",
-    "color": "text-amber-300",
-    "title": "Hasta öyküsü oluşturma ve bölüm sıralama",
-    "desc": "Profil ve takip bilgilerini seçerek görüşmeye götüreceğin raporu kendin düzenle.",
-    "features": [
-      "Profil ve takip bilgilerini seçerek görüşmeye götüreceğin raporu kendin düzenle."
-    ],
-    "scenarios": [
-      "Kayıtlar → Özet ve Raporlar → Hasta Öyküsü Oluştur düğmesini seç. Bölümler her açılışta kapalı gelir.",
-      "Hasta öyküsü – Yeni şikayetler alanına görüşmede paylaşmak istediğin durumu kendi cümlelerinle yaz.",
-      "Raporda bulunacak Temel bilgiler, Sağlık bilgilerim, Vitamin ve ilaçlarım ve takip bölümlerinin sağındaki kutuları işaretle. İstemediğin bölümün işaretini kaldır.",
-      "Bir başlığı açarak bilgilerin raporda görüneceği kart önizlemesini incele. Seçim kutusuyla başlığı açıp kapatma farklı işlemlerdir.",
-      "Soldaki noktalı tutamacı tutup sürükle. Kartlar yer açarak kayar; ekran kenarına yaklaşınca liste kayar. İstediğin sırada bırak.",
-      "En alttaki Ayarlar kartından sunulan yerleşim ve görünüm seçeneklerini belirle. Ardından RAPORU ÖNİZLE düğmesine bas.",
-      "Önizlemede ad, bölüm sırası, seçili bilgiler ve tabloları kontrol et. Eksik veya yanlışsa geri dönüp seçimleri düzenle."
-    ],
-    "tips": [],
-    "example": [
-      "ph-check-square::Bölümleri seç",
-      "ph-dots-six-vertical::Sürükle ve sırala",
-      "ph-gear::Ayarlar",
-      "ph-eye::RAPORU ÖNİZLE"
+    id: "lifestyle-wizard",
+    chapterId: "lifestyle",
+    number: "4.5",
+    icon: "ph-magic-wand",
+    title: "Yemek Sihirbazı (Yapay Zekâ ile Liste Oluşturma)",
+    path: "Yemek & Spor › BESLENME › LİSTE AYARLARI › YEMEK SİHİRBAZI",
+    benefit: "Diyetisyeninizin verdiği özel listeyi ya da seçtiğiniz bir mutfağa uygun yemekleri tek tek yazmak zorunda kalmazsınız. Yemek Sihirbazı sizin için hazır metni oluşturur; aldığınız yanıtı tek hamlede yemek arama listenize dönüştürür.",
+    steps: [
+      "BESLENME › LİSTE AYARLARI içindeki YEMEK SİHİRBAZI bölümünü açın; ayrıntılı açıklamayı görmek isterseniz KULLANIM düğmesine dokunun.",
+      "Mutfak tercihi alanında hazır bir mutfak seçin veya Ben Yazayım ile kendi mutfağınızı yazın; Diyet listesi ve YEMEK SAYISI alanlarını belirleyin.",
+      "YAPAY ZEKÂ MODELİNİ SEÇİNİZ satırından Gemini, GPT, Claude, DeepSeek veya Grok seçeneklerinden birini işaretleyin.",
+      "İSTEMİ KOPYALA VE YAPAY ZEKÂYI AÇ düğmesine dokunun; açılan sohbet ekranına metni yapıştırıp gönderin ve gelen yanıtı kopyalayın.",
+      "Uygulamaya dönüp ELİMDE YANIT VAR › Liste Yapıştır alanına geçin, Panodan yapıştır düğmesine basın ve LİSTEYE EKLE ile yeni yemeklerinizi arama havuzuna aktarın."
     ]
   },
   {
-    "id": "print",
-    "icon": "ph-printer",
-    "color": "text-amber-300",
-    "title": "HTML, yazdırma ve PDF seçenekleri",
-    "desc": "Raporu ekranda incele, dosya olarak sakla veya yazdırma ekranından PDF üret.",
-    "features": [
-      "Raporu ekranda incele, dosya olarak sakla veya yazdırma ekranından PDF üret."
-    ],
-    "scenarios": [
-      "Takip grafiklerini veya hasta öyküsünü hazırladıktan sonra çıktı önizlemesini aç.",
-      "Sunulan görünüm seçeneklerinden mobil veya A4 yerleşimini, siyah-beyaz ya da renkli sunumu seç.",
-      "YAZDIR / PDF düğmesi cihazın yazdırma ekranını açar. Yazıcı bölümünde PDF olarak kaydet varsa bunu seç; kâğıt boyutu ve sayfa yönünü kontrol et.",
-      "Siyah-beyaz baskıda serileri çizgi desenleri ve nokta şekilleriyle ayırt edebilirsin. Önizlemede tablo ve grafiklerin sayfaya oturduğunu gözden geçir.",
-      "HTML İNDİR bir tarayıcıda açılabilen dosya oluşturur. Paylaşmadan önce dosyayı açıp seçtiğin kişisel bilgileri ve veri tablolarını kontrol et.",
-      "Örneğin doktora kısa öykü için temel bilgiler, sağlık geçmişi ve ilaçları seç; ayrıntılı takip için grafikler ve istediğin tarihli veri tablolarını ekle."
-    ],
-    "tips": [],
-    "example": [
-      "ph-eye::Önizle",
-      "ph-file-html::HTML indir",
-      "ph-printer::Yazdır",
-      "ph-file-pdf::PDF kaydet"
+    id: "lifestyle-activity",
+    chapterId: "lifestyle",
+    number: "4.6",
+    icon: "ph-person-simple-run",
+    title: "Aktivite Takibi ve Aktivite Takviyeleri",
+    path: "Yemek & Spor › AKTİVİTE · AKTİVİTE TAKVİYELERİ",
+    benefit: "Yürüyüşten yüzmeye, ev içi hareketlerden kuvvet antrenmanına kadar tüm hareketlerinizi süre, tempo ve zorluk hissiyle kaydedersiniz. Hareketin tahmini enerji karşılığını anında görür ve sporla birlikte aldığınız takviyeleri aynı ekrandan işaretlersiniz.",
+    steps: [
+      "Yemek & Spor sekmesinde AKTİVİTE bölümünü açın ve kayıtlı aktivite kartlarından yaptığınız etkinliği seçin.",
+      "Aradığınız hareket listede yoksa AKTİVİTE EKLE düğmesine dokunun; adını yazıp seçin veya özel bir ad girdiyseniz açılan listeden en benzer aktivite türünü eşleştirin.",
+      "Süre alanını dk veya saat biriminde seçin; aktivite destekliyorsa Tempo (Hafif, Orta, Yüksek) ve zorluk hissini (Rahat, İdeal, Yorucu) işaretleyin.",
+      "Tahmini yakılan kalori kutusunun yanındaki bilgi simgesine dokunarak hesaplama ayrıntısını inceleyin.",
+      "Spor öncesi veya sporla birlikte aldığınız bir ürün varsa AKTİVİTE TAKVİYELERİ bölümünden işaretleyin ve alttaki KAYDET düğmesiyle aktiviteyi tamamlayın."
     ]
   },
   {
-    "id": "settings-data",
-    "icon": "ph-database",
-    "color": "text-amber-300",
-    "title": "Yedekleme, geri yükleme ve cihaz değişimi",
-    "desc": "JSON yedeğiyle kayıtlarını sakla ve ihtiyaç halinde başka kuruluma taşı.",
-    "features": [
-      "JSON yedeğiyle kayıtlarını sakla ve ihtiyaç halinde başka kuruluma taşı."
-    ],
-    "scenarios": [
-      "Menü → Ayarlar ve Veri → Yedek Kaydet yoluyla JSON dosyasını indir. Dosyayı tarihli bir adla güvenli bir konuma taşı.",
-      "Başka telefona geçmeden, tarayıcı verisini temizlemeden veya büyük bir içe aktarmadan önce güncel yedek al.",
-      "Geri yüklemek için Yedeği Yükle seçeneğinden kendi JSON dosyanı seç. İşlem kayıtları, profili ve dosyada bulunan diğer desteklenen ayarları geri yükler.",
-      "Yükleme mevcut kayıtların yerini alır; birleştirme yerine geri yükleme işlemi olarak kullan. Önce mevcut durumun yedeğini al.",
-      "Yeni cihazda aynı dosyayı yükleyip profil adını, son kayıtları, ürünleri ve hatırlatmaları kontrol et.",
-      "HTML/PDF paylaşım içindir; uygulamaya geri yüklenecek dosya JSON yedeğidir. Aynı uygulamayı farklı tarayıcı veya adreste açarsan ayrı bir kayıt alanı görebilirsin."
-    ],
-    "tips": [],
-    "example": [
-      "ph-download::Yedek Kaydet",
-      "ph-file-code::JSON dosyası",
-      "ph-upload::Yedeği Yükle"
+    id: "lifestyle-body",
+    chapterId: "lifestyle",
+    number: "4.7",
+    icon: "ph-scales",
+    title: "Kilo, Bel Çevresi ve Tahmini Yağ Oranı",
+    path: "Yemek & Spor › KİLO/BEL (veya Ana Sayfa › Kilo/Bel +)",
+    benefit: "Kilonuzu, bel çevrenizi ve tahmini yağ oranınızı düzenli aralıklarla kaydederek zaman içindeki gerçek değişiminizi net biçimde görürsünüz. Akıllı geri sayım sayacı önce gün, son günde ise saat olarak bir sonraki ölçüm zamanını size hatırlatır.",
+    steps: [
+      "Yemek & Spor sekmesinde KİLO/BEL kartını açın veya Ana Sayfa üzerindeki Kilo/Bel satırının + düğmesine dokunun.",
+      "Tarih ve saati kontrol edin; Kilo (kg), Bel çevresi (cm), isterseniz ölçülmüş Yağ oranı ve kısa notunuzu girin.",
+      "Profilinizde boy, cinsiyet ve doğum tarihi kayıtlıysa Tahmini yağ oranı · RFM değerinin bel ölçünüzle birlikte otomatik hesaplandığını görün.",
+      "KAYDET düğmesine dokunun; ölçüm kaydedildiği anda hatırlatma geri sayımı (örneğin 6 gün kaldı → 23 saat kaldı → Ölçüm zamanı) yeni dönem için otomatik sıfırlanır.",
+      "Kartın altındaki Profil başlangıç ölçümleri alanından ilk günkü değerlerinizle güncel durumunuzu karşılaştırın."
+    ]
+  },
+
+  // =========================================================================
+  // 5. ÖLÇÜMLER VE AKILLI HATIRLATICI
+  // =========================================================================
+  {
+    id: "measurements-water",
+    chapterId: "measurements",
+    number: "5.1",
+    icon: "ph-drop",
+    title: "Su Takibi",
+    path: "Ana Sayfa › Su + (veya Ölçümler › Su)",
+    benefit: "Gün içinde içtiğiniz her bardak ya da şişe suyu saniyeler içinde işleyerek susuz kalmanın önüne geçersiniz. İlerleme çubuğu sayesinde günlük hedefinizin neresinde olduğunuzu her bakışta görürsünüz.",
+    steps: [
+      "Ana Sayfa üzerinde Su satırının sağındaki + düğmesine dokunun.",
+      "İçtiğiniz miktarı ml veya L biriminde seçip onaylayın.",
+      "Gün içinde her su içişinizi ayrı ayrı ekleyin; toplam miktar ve ilerleme çubuğu anında güncellenir.",
+      "O günün tüm su girişlerini görmek için Su satırının ortasına dokunun; eski bir kaydı düzeltmek veya silmek için Kayıtlar ekranındaki su filtresini kullanın."
     ]
   },
   {
-    "id": "sharing",
-    "icon": "ph-share-network",
-    "color": "text-amber-300",
-    "title": "Paylaşılacak metni seçme",
-    "desc": "Kayıt metnini dışarı göndermeden önce kapsamını ve içeriğini gözden geçir.",
-    "features": [
-      "Kayıt metnini dışarı göndermeden önce kapsamını ve içeriğini gözden geçir."
-    ],
-    "scenarios": [
-      "Menüde rapor/metin paylaşımı seçeneğini aç. Önizleme alanında ölçümler, günlük kayıtlar ve profil gibi sunulan kapsam kutularını incele.",
-      "Paylaşmak istediklerini işaretle. Profil bilgisi eklemek istiyorsan ayrıca seç; kapsam değişince önizlemeyi yeniden kontrol et.",
-      "Kopyalama seçeneğiyle metni panoya al. İstediğin mesaj, belge veya dış hizmete kendin yapıştır.",
-      "Yapay zekâ hizmeti seçiyorsan açılan sekmeye yalnız gözden geçirdiğin metni gönder.",
-      "Düzenli görünüm ve yazıcı çıktısı için Hasta Öyküsü Oluştur akışını; uygulamaya geri yükleme için JSON yedeğini kullan."
-    ],
-    "tips": [],
-    "example": [
-      "ph-check-square::Kapsam seç",
-      "ph-eye::Metni incele",
-      "ph-copy::Kopyala",
-      "ph-share-network::Kendin paylaş"
+    id: "measurements-sleep",
+    chapterId: "measurements",
+    number: "5.2",
+    icon: "ph-moon-stars",
+    title: "Uyku Takibi",
+    path: "Ölçümler › UYKU (veya Ana Sayfa › Uyku +)",
+    benefit: "Gece yatarken ve sabah uyandığınızda tek dokunuşla uyku sürenizi kayıt altına alırsınız. Son üç uykunuzu yan yana saat çizelgesinde görerek uyku düzeninizdeki dalgalanmaları kolayca fark edersiniz.",
+    steps: [
+      "Ölçümler ekranında UYKU kartını açın veya Ana Sayfa üzerindeki Uyku satırının + düğmesine dokunun.",
+      "Uyumadan önce UYKU KAYDINI BAŞLAT düğmesine basın; uyku sürerken ana ekranda Sürüyor bilgisi görünür.",
+      "Uyandığınızda UYKU KAYDINI BİTİR düğmesine dokunun; bu aşamada açılan uyanma, yorgunluk veya gece bölünmesi gibi durum simgelerinden size uyanları işaretleyip kaydı tamamlayın.",
+      "Ana Sayfa üzerindeki Uyku satırına dokunarak SON UYKU SÜRESİ penceresini açın ve son üç uykunuzun saat dağılımını inceleyin."
     ]
   },
   {
-    "id": "warnings",
-    "icon": "ph-warning",
-    "color": "text-amber-300",
-    "title": "Uyarılar ve desteklenmeyen işlemler",
-    "desc": "Tahminlerin, hatırlatmaların, yerel saklamanın ve dış hizmetlerin sınırlarını burada birlikte incele.",
-    "features": [
-      "Tahminlerin, hatırlatmaların, yerel saklamanın ve dış hizmetlerin sınırlarını burada birlikte incele."
-    ],
-    "scenarios": [
-      "Uygulama kişisel kayıt ve sunum aracıdır. Tanı, tedavi seçimi, ilaç/doz değişikliği veya acil durum değerlendirmesi yapmaz; rapor klinik değerlendirme yerine geçmez.",
-      "Kan şekeri, tansiyon ve diğer cihaz değerleri kullanıcı tarafından girilir. Cihazla otomatik ölçüm/aktarım ve arka planda sürekli sağlık izlemesi bu web sürümünün standart işlevi değildir.",
-      "MET enerjisi ve RFM yağ oranı tahmindir. Eksik bilgilerde hesap gösterilmeyebilir. Bunlar cihaz ölçümü, laboratuvar sonucu veya kişiye kesin enerji/yağ ölçümü değildir.",
-      "Kayıtlı hedefler kullanıcı tercihidir. Boş gün sıfır ölçüm anlamına gelmez. Grafiklerdeki birliktelik, uygulamanın bir neden-sonuç ya da iyileşme kararı verdiği anlamına gelmez.",
-      "Web hatırlatmaları uygulama açıkken veya yeniden açıldığında görünür. Uygulama kapalıyken telefon bildirimi garantisi yoktur. Takvim dosyasını dışa aktarmak, takvim uygulamasına ayrıca ekleme gerektirir.",
-      "Veriler kullanılan tarayıcı/adresin yerel alanında saklanır; cihazlar arasında kendiliğinden eşitlenmez. Tarayıcı verisini temizlemek, özel gezinmeyi kapatmak veya adres değiştirmek kayıtlara erişimi etkileyebilir.",
-      "Yedek yükleme mevcut kayıtların yerini alır. Uygulama ekranını açmadan önceki son yedeği ayrı sakla. PDF/HTML dosyaları seçtiğin kişisel sağlık bilgilerini içerebilir.",
-      "Yapay zekâ ve diğer dış hizmetler yeni sekmede açılır; gönderdiğin metin o hizmetin koşullarına tabidir. Yanıtları inceleyerek aktar; liste rozetleri her içerik veya alerjeni kesin tespit etme garantisi değildir.",
-      "PDF kaydetme, yeni sekme açma, pano ve web kurulumu cihaz/tarayıcı desteğine bağlıdır. Yerel HTTP adresinde bazı özellikler HTTPS kuruluma göre kısıtlı olabilir."
-    ],
-    "tips": [],
-    "example": [
-      "ph-info::Tahminler",
-      "ph-bell::Web hatırlatmaları",
-      "ph-lock-key::Yerel veriler",
-      "ph-warning::Dış hizmetler"
+    id: "measurements-glucose",
+    chapterId: "measurements",
+    number: "5.3",
+    icon: "ph-drop-half-bottom",
+    title: "Kan Şekeri Ölçümü",
+    path: "Ölçümler › KAN ŞEKERİ (veya Ana Sayfa › Kan şekeri +)",
+    benefit: "Ölçüm cihazınızda gördüğünüz değeri açlık, yemek öncesi, yemek sonrası 2. saat veya kontrol bağlamıyla birlikte saklarsınız. Böylece günün farklı saatlerindeki şeker seyrinizi birbirine karıştırmadan takip edersiniz.",
+    steps: [
+      "Alt çubuktan Ölçümler sekmesine geçip KAN ŞEKERİ bölümünü açın.",
+      "Tarih ve saati kontrol ettikten sonra ölçüm bağlamını seçin: Sabah Açlık, Yemek Öncesi Açlık, Yemek Sonrası Tokluk (2. saat) veya Kontrol.",
+      "KAN ŞEKERİ (mg/dL) alanına cihazınızda gördüğünüz değeri yazın veya kaydırmalı seçiciyle belirleyin.",
+      "Ölçümle ilişkili bir ilaç aldıysanız alttaki ilaç bölümünden ilgili kartı işaretleyin ve KAYDET düğmesine dokunun.",
+      "Hatalı bir ölçümü sonradan düzeltmek için Kayıtlar sekmesinde damla filtresini açın."
+    ]
+  },
+  {
+    id: "measurements-bp",
+    chapterId: "measurements",
+    number: "5.4",
+    icon: "ph-heartbeat",
+    title: "Tansiyon ve Nabız",
+    path: "Ölçümler › TANSİYON (veya Ana Sayfa › Tansiyon +)",
+    benefit: "Büyük tansiyon, küçük tansiyon ve nabız ölçümlerinizi tek kayıtta düzenli tutar, doktorunuzun belirlediği evde ölçüm hedefini de yanınızda taşırsınız. Gün içinde birden fazla ölçüm yaptığınızda hepsi saatleriyle ayrı ayrı saklanır.",
+    steps: [
+      "Ölçümler sekmesinde TANSİYON bölümünü açın.",
+      "Ölçüm tarihini ve saatini kontrol edin.",
+      "Cihazınızda gördüğünüz BÜYÜK, KÜÇÜK ve NABIZ değerlerini ilgili kutulara girin.",
+      "Profilinizde doktorunuzun verdiği ev tansiyon hedefi tanımlıysa üstteki hedef bilgi kartından referansınızı kontrol edin.",
+      "KAYDET düğmesine dokunun; günün tüm ölçümlerini Ana Sayfa üzerindeki Tansiyon satırından veya Kayıtlar sekmesinden inceleyin."
+    ]
+  },
+  {
+    id: "measurements-symptoms",
+    chapterId: "measurements",
+    number: "5.5",
+    icon: "ph-smiley-nervous",
+    title: "Belirti ve Belirti İlaçları",
+    path: "Ölçümler › BELİRTİ · BELİRTİ İLAÇLARI",
+    benefit: "Baş ağrısı, terleme, titreme, halsizlik veya açlık hissi gibi belirtileri tam yaşandığı saat ve şiddet derecesiyle kaydederek bunların hangi öğün, ilaç veya ölçümle çakıştığını netleştirebilirsiniz.",
+    steps: [
+      "Ölçümler sekmesinde BELİRTİ bölümünü açın (veya Ana Sayfa üzerindeki Belirti + düğmesine dokunun).",
+      "Hazır seçeneklerden (Baş Ağrısı, Terleme, Titreme, Halsizlik, Açlık Hissi) birini ya da birkaçını seçin; aradığınız belirti yoksa + Ekle ile kendi belirtinizi ekleyin.",
+      "Açılan şiddet penceresinde Hafif, Orta veya Şiddetli derecesini belirleyin.",
+      "Bu belirti için aldığınız bir ilaç veya takviye varsa BELİRTİ İLAÇLARI bölümünden işaretleyin.",
+      "KAYDET düğmesine basarak kaydı tamamlayın."
+    ]
+  },
+  {
+    id: "measurements-medication",
+    chapterId: "measurements",
+    number: "5.6",
+    icon: "ph-pill",
+    title: "Vitamin/İlaç Kartları, Sayaç ve Kalem Alt Menüsü",
+    path: "Ölçümler › VİTAMİN/İLAÇ",
+    benefit: "Günün ilaçlarını tek dokunuşla ve ekranda dikkat dağıtan uyarı kutuları çıkmadan sessizce kaydedersiniz. Kartın canlı görünüme geçmesi ve sağdaki sayaç rozeti işlemin tamamlandığını anında gösterir; tüm düzenleme ve geri alma araçları kalem alt menüsünde derli toplu durur.",
+    steps: [
+      "Ölçümler sekmesinde VİTAMİN/İLAÇ bölümünü açın; yeni bir ürün tanımlamak için İLAÇ EKLE düğmesine dokunun.",
+      "Açılan pencerede ürün adı, ürün türü, kart rengi, gücü/gramajı, bir kullanımdaki miktar, kullanım sıklığı, kullanım zamanlaması (Günde 1 / Tek Doz, Öğünle, Öğün Öncesi, Öğün Sonrası, Aktivite öncesi, Akşam / gece veya Gerektiğinde), isteğe bağlı günlük hedef adet ve görünmesini istediğiniz modülleri seçip KAYDET düğmesine basın.",
+      "İlacı aldığınızda sade kartın üzerine tek kez dokunun; kart canlı hale gelir ve sağdaki sayaç (örneğin 1/1 veya 1/3) anında güncellenir.",
+      "Son alımı geri çekmek, ürün bilgilerini değiştirmek, hatırlatma kurmak veya ürünü silmek için kartın sağındaki kalem simgesine dokunarak alt kontrol çubuğunu açın.",
+      "Açılan çubukta geri al (↻), düzenle, hatırlat veya sil simgelerinden ihtiyacınız olanı kullanın."
+    ]
+  },
+  {
+    id: "measurements-reminders",
+    chapterId: "measurements",
+    number: "5.7",
+    icon: "ph-bell-ringing",
+    title: "Akıllı Hatırlatıcı",
+    path: "Üst Çubuk › Çan Simgesi (AKILLI HATIRLATICI)",
+    benefit: "İlaç saatlerinizi, aktivite günlerinizi, kilo ve bel ölçümlerinizi veya kişisel hatırlatmalarınızı tek bir ekranda toplarsınız. İstediğiniz alarmı tek dokunuşla açıp kapatabilir, telefonunuzun kendi takvimine de kolayca aktarabilirsiniz.",
+    steps: [
+      "Üst çubuktaki çan simgesine dokunarak AKILLI HATIRLATICI ekranını açın.",
+      "Yeni hatırlatma oluştur başlığına dokunun; Ne hatırlatılsın? kutusuna başlığı yazın ve Bir kez ya da Tekrarlayan seçeneğini işaretleyin.",
+      "Bir kez için tarih ve saat, Tekrarlayan için saat ve haftanın günlerini (Pzt–Paz) seçip Kaydet düğmesine basın.",
+      "Listelenen hatırlatma kartlarında AÇIK / KAPALI düğmesiyle alarmı duraklatın ya da açın; düzenleme ve silme düğmeleriyle kartı güncelleyin.",
+      "Hatırlatmanın cihaz takviminizde de çalması için Takvime Aktar düğmesine dokunup indirilen dosyayı telefonunuzun takvim uygulamasıyla açın."
+    ]
+  },
+
+  // =========================================================================
+  // 6. KAYITLAR, RAPORLAR VE HASTA ÖYKÜSÜ
+  // =========================================================================
+  {
+    id: "records-history",
+    chapterId: "records",
+    number: "6.1",
+    icon: "ph-list-dashes",
+    title: "Kayıtlar, Dönem Seçimi ve Modül Filtreleri",
+    path: "Kayıtlar › KAYITLAR (Geçmiş Veriler)",
+    benefit: "Geçmiş günlere ait tüm kayıtlarınız kronolojik düzende elinizin altındadır. İki satırlı modül simgeleriyle istediğiniz veri türlerini birlikte süzebilir, yalnızca incelemek istediğiniz gün ve ölçümlere saniyeler içinde odaklanırsınız.",
+    steps: [
+      "Alt çubuktan Kayıtlar sekmesine geçin ve KAYITLAR başlığının yanındaki dönem kutusundan 7 Gün, 15 Gün, 30 Gün veya Tümü aralığını seçin.",
+      "Altındaki modül filtre simgelerinden (uyku, su, tansiyon, beslenme, kilo/bel, aktivite, belirti, ilaç) görmek istediklerinizi seçin; birden fazla simgeyi aynı anda açık bırakabilirsiniz.",
+      "Bir gün başlığına dokunarak o güne ait kayıt kartlarını açın.",
+      "Düzeltmek istediğiniz kaydın düzenleme simgesine dokunup güncelleyin; kaldırmak istediğiniz kaydı çöp kutusu simgesiyle silin."
+    ]
+  },
+  {
+    id: "records-notes",
+    chapterId: "records",
+    number: "6.2",
+    icon: "ph-note-pencil",
+    title: "Notlarım",
+    path: "Kayıtlar › Notlarım › Not Ekle",
+    benefit: "Doktorunuza sormak istediğiniz soruları, ilaç değişiklik notlarını veya günlük gözlemlerinizi sağlık kayıtlarınızın hemen yanında saklarsınız. İsterseniz önemli bir notu seçtiğiniz tarih ve saatte ekranda bildirim olarak gösterebilirsiniz.",
+    steps: [
+      "Kayıtlar sekmesinde Notlarım bölümünü açıp Not Ekle düğmesine dokunun.",
+      "Notunuz alanına hatırlamak istediğiniz bilgiyi yazın.",
+      "Notun zamanı geldiğinde ekranda görünmesini isterseniz Bildirim olarak göster kutusunu işaretleyin; Gösterim tarihi ve saati ile Süreli (dakika belirterek) veya Sürekli seçeneğini belirleyin.",
+      "Notu kaydet düğmesine dokunun; kayıtlı notları dilediğiniz zaman aynı bölümden düzenleyin veya silin."
+    ]
+  },
+  {
+    id: "records-charts",
+    chapterId: "records",
+    number: "6.3",
+    icon: "ph-chart-line-up",
+    title: "Özet ve Raporlar — Takip Grafik ve Verileri",
+    path: "Kayıtlar › Özet ve Raporlar › Takip Grafikleri",
+    benefit: "Haftalar ve aylar boyunca kan şekerinizin, tansiyonunuzun, kilonuzun, uykunuzun ve günlük alışkanlıklarınızın nasıl seyrettiğini anlaşılır grafikler, ortalama/medyan özetleri ve dönem karşılaştırmalarıyla görürsünüz.",
+    steps: [
+      "Kayıtlar ekranının en üstündeki Özet ve Raporlar başlığını açın ve Takip Grafikleri düğmesine dokunun.",
+      "Üst kısımdan Başlangıç ve Bitiş tarihlerini belirleyin ya da hızlı 7 GÜN, 30 GÜN, 90 GÜN düğmelerinden birini seçin.",
+      "Her takip kartının üstündeki özet tablodan ortalama, medyan, en düşük–en yüksek değerleri ve ölçüm sayısını inceleyin; grafiklerin anlamını görmek için başlıktaki ⓘ düğmesine basın.",
+      "Tarih ve saatli ayrıntı tablosunu görmek istediğiniz kartın sağ altındaki VERİLERİ GÖSTER anahtarını açın; gizlemek için VERİLERİ GİZLE konumuna getirin.",
+      "Grafikleri tarayıcı dosyası olarak saklamak için HTML İNDİR, yazdırmak veya PDF oluşturmak için YAZDIR / PDF düğmesine dokunun; isterseniz alttaki İsteğe bağlı dış paylaşım bölümünden özet metni yapay zekâ araçlarına aktarabilirsiniz."
+    ]
+  },
+  {
+    id: "records-story-builder",
+    chapterId: "records",
+    number: "6.4",
+    icon: "ph-file-text",
+    title: "Hasta Öyküsü Oluşturma",
+    path: "Kayıtlar › Özet ve Raporlar › Hasta Öyküsü Oluştur",
+    benefit: "Doktor muayenesine giderken dağınık notlar ve tahlil kâğıtları taşımak yerine tüm profilinizi, ilaçlarınızı, tahlil belgelerinizi ve ölçüm özetlerinizi tek bir düzenli hasta öyküsünde toplarsınız. Hangi bölümün raporda yer alacağını ve sırasını tamamen kendiniz belirlersiniz.",
+    steps: [
+      "Kayıtlar ekranında Özet ve Raporlar başlığını açıp Hasta Öyküsü Oluştur düğmesine dokunun.",
+      "Hasta öyküsü - Yeni şikayetler kutusuna bu görüşmede doktorunuza aktarmak istediğiniz yeni durumları kendi cümlelerinizle yazın.",
+      "Raporda görünmesini istediğiniz bölümlerin (Temel bilgiler, Sağlık bilgilerim, Tahliller ve kontroller, Vitamin ve ilaçlarım, kayıtlı ölçümler vb.) sağındaki kutuları işaretleyin veya kaldırın.",
+      "Bölümlerin sırasını değiştirmek için sollarındaki noktalı tutamacı tutup sürükleyin.",
+      "Herhangi bir başlığı açıp içeriği kontrol edin; eksiklik görürseniz satırın sağındaki portakal kalem simgesiyle doğrudan o pencereden düzenleyin (otomatik hesaplanan alanlar kırmızı çizgili pasif kalemle korunur).",
+      "En alttaki AYARLAR bölümünde Yerleşim (A4 / PDF veya Mobil) ve Görünüm (Siyah-beyaz veya Renkli) tercihini seçip sağ alttaki ÖNİZLE düğmesine dokunun."
+    ]
+  },
+  {
+    id: "records-story-preview",
+    chapterId: "records",
+    number: "6.5",
+    icon: "ph-printer",
+    title: "Hasta Öyküsü Ön İzleme, Son Düzenleme ve Paylaşım",
+    path: "Hasta Öyküsü Oluştur › ÖNİZLE › HASTA ÖYKÜSÜ",
+    benefit: "Raporunuzu doktorunuza sunmadan önce tam çıktısı gibi ekranda inceler, gözünüze çarpan en küçük ayrıntıyı bile ön izleme içinden tek dokunuşla düzeltirsiniz. Yazdırılan veya PDF indirilen son belgede düzenleme simgeleri gizlenir; elinizde tertemiz, profesyonel bir sağlık özeti olur.",
+    steps: [
+      "HASTA ÖYKÜSÜ ön izleme penceresinde tüm başlıkları, sıralamayı, ilaçlarınızı, tahlillerinizi ve ölçüm tablolarınızı gözden geçirin.",
+      "Ön izleme sırasında bir değeri düzeltmek isterseniz o satırın sağındaki portakal kalem simgesine dokunun; açılan pencerede değişikliği yapıp KAYDET dediğinizde hem ön izleme hem de uygulamadaki ilgili ekran anında güncellenir.",
+      "Belgeyi kâğıda yazdırmak veya cihazın yazdırma penceresinden kaydetmek için YAZDIR / PDF KAYDET düğmesine dokunun.",
+      "Doğrudan PDF dosyası olarak indirmek için portakal renkli PDF İNDİR düğmesini kullanın; indirilen belgede hiçbir düzenleme kalemi görünmez.",
+      "İşiniz bittiğinde sağ üstteki × düğmesiyle ön izlemeden çıkın."
     ]
   }
 ];
+
 const ONBOARDING_SLIDES = [
   {
     "image": "",

@@ -21,9 +21,11 @@
         function closePicker() {
             picker.style.display = 'none';
             openPicker.setAttribute('aria-expanded', 'false');
-            openPicker.focus();
+            const returned = window.MenuNavStack?.returnFromChild('languagePickerOverlay');
+            if (!returned) openPicker.focus();
         }
         openPicker.addEventListener('click', function () {
+            window.MenuNavStack?.enterFromMenu('languagePickerOverlay', openPicker);
             picker.style.display = 'flex';
             openPicker.setAttribute('aria-expanded', 'true');
             const selected = Array.from(languageOptions).find(function (option) { return option.checked; });
@@ -95,6 +97,7 @@
             if (typeof FoodLists !== 'undefined') FoodLists.renderManager();
             if (typeof FoodLibraryManager !== 'undefined') { FoodLibraryManager.renderGrid(document.getElementById('foodSearchInput')?.value || ''); if (FoodLibraryManager.editingItem) FoodLibraryManager.updateEditorPanel(); }
             if (typeof schedulePostMealReminder === 'function') schedulePostMealReminder();
+            window.CentralMedTracker?.refreshAll();
             if (typeof renderList === 'function') {
                 try { renderList(); } catch (error) { console.error('Record display refresh failed:', error); }
             }

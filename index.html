@@ -68,31 +68,31 @@
     <script src="./assets/libs/marked.min.js"></script>
     <script src="./assets/libs/sortable.min.js"></script>
     <script src="yemekler.js"></script> 
-    <script src="guide_content.js?v=66.482"></script>
-    <script src="guide-en.js?v=66.482"></script>
+    <script src="guide_content.js?v=66.509"></script>
+    <script src="guide-en.js?v=66.509"></script>
     <script src="app-utils.js?v=66.482"></script>
     <script src="activity-catalog.js?v=66.482"></script>
     <script src="activity-catalog-details.js?v=66.482"></script>
     <script src="activity-energy.js?v=66.482"></script>
-    <script src="app.js?v=66.501"></script>
+    <script src="app.js?v=66.509"></script>
     <script src="food-nutrients.js?v=66.498"></script>
-    <script src="language-test.js?v=66.485"></script>
-    <script src="food-lists.js?v=66.498"></script>
+    <script src="language-test.js?v=66.503"></script>
+    <script src="food-lists.js?v=66.506"></script>
     <script src="diet-plan.js?v=66.501"></script>
     <script src="custom-cuisine.js"></script>
-    <script src="health-report.js?v=66.500"></script>
+    <script src="health-report.js?v=66.508"></script>
     <script src="alternative-report.js?v=66.482"></script>
     <script defer src="duration-wheel.js?v=66.485"></script>
-    <script defer src="medication-editor.js?v=66.501"></script>
-    <script defer src="medication-module.js?v=66.500"></script>
+    <script defer src="medication-editor.js?v=66.505"></script>
+    <script defer src="medication-module.js?v=66.505"></script>
     <script defer src="sleep-tracker.js?v=66.482"></script>
-    <script defer src="profile-wizard.js?v=66.494"></script>
+    <script defer src="profile-wizard.js?v=66.507"></script>
     <script defer src="universal-wheel.js?v=66.485"></script>
-    <script defer src="body-tracker.js?v=66.491"></script>
-    <script defer src="profile-page.js?v=66.501"></script>
+    <script defer src="body-tracker.js?v=66.506"></script>
+    <script defer src="profile-page.js?v=66.507"></script>
     <script defer src="profile-inputs.js?v=66.493"></script>
 
-    <link rel="stylesheet" href="style.css?v=66.501">
+    <link rel="stylesheet" href="style.css?v=66.509">
     
     <style>
         /* Profilim bölümündeki tüm label'lar için standart font ve hizalama */
@@ -219,7 +219,7 @@
 
         <section id="reportSection" class="hidden mb-4 bg-slate-800 rounded-2xl p-4 border border-slate-700">
  <div class="diary-report-head glk-orange-divider glk-orange-divider--heading"><h2 data-test-tr="TAKİP GRAFİK VE VERİLERİ" data-test-en="TRACKING CHARTS AND DATA">TAKİP GRAFİK VE VERİLERİ</h2><button type="button" class="report-help-button" onclick="HealthReport.showHelp('charts')" aria-label="Grafik ve veri açıklaması" data-test-aria-label-tr="Grafik ve veri açıklaması" data-test-aria-label-en="Charts and data help">ⓘ</button><button id="btnCloseReport" type="button" aria-label="Kapat" data-test-aria-label-tr="Kapat" data-test-aria-label-en="Close">×</button></div>
- <div class="diary-report-controls"><label><span data-test-tr="Başlangıç" data-test-en="Start">Başlangıç</span><input type="date" id="diaryDashboardStart"></label><label><span data-test-tr="Bitiş" data-test-en="End">Bitiş</span><input type="date" id="diaryDashboardEnd"></label><div class="diary-range-buttons"><button type="button" onclick="HealthReport.chooseRange(7)">7 <span data-test-tr="gün" data-test-en="days">gün</span></button><button type="button" onclick="HealthReport.chooseRange(30)">30 <span data-test-tr="gün" data-test-en="days">gün</span></button><button type="button" onclick="HealthReport.chooseRange(90)">90 <span data-test-tr="gün" data-test-en="days">gün</span></button></div></div>
+ <div class="diary-report-controls"><label><span data-test-tr="Başlangıç" data-test-en="Start">Başlangıç</span><input type="date" id="diaryDashboardStart"></label><label><span data-test-tr="Bitiş" data-test-en="End">Bitiş</span><input type="date" id="diaryDashboardEnd"></label><div class="diary-range-buttons"><button type="button" data-range="7" aria-pressed="false" onclick="HealthReport.chooseRange(7)">7 <span data-test-tr="gün" data-test-en="days">gün</span></button><button type="button" data-range="30" class="is-active" aria-pressed="true" onclick="HealthReport.chooseRange(30)">30 <span data-test-tr="gün" data-test-en="days">gün</span></button><button type="button" data-range="90" aria-pressed="false" onclick="HealthReport.chooseRange(90)">90 <span data-test-tr="gün" data-test-en="days">gün</span></button></div></div>
  <div class="diary-report-actions"><button type="button" onclick="HealthReport.exportCharts('html')"><i class="ph-bold ph-download-simple"></i><span data-test-tr="HTML İNDİR" data-test-en="DOWNLOAD HTML">HTML İNDİR</span></button><button type="button" onclick="HealthReport.exportCharts('print')"><i class="ph-bold ph-printer"></i><span data-test-tr="YAZDIR / PDF" data-test-en="PRINT / PDF">YAZDIR / PDF</span></button></div>
  <div id="diaryDashboard" aria-live="polite"></div>
  <details class="diary-external-sharing"><summary data-test-tr="İsteğe bağlı dış paylaşım" data-test-en="Optional external sharing">İsteğe bağlı dış paylaşım</summary><div><button type="button" onclick="startAiAnalysis('gemini')">Gemini</button><button type="button" onclick="startAiAnalysis('chatgpt')">GPT</button><button type="button" onclick="startAiAnalysis('claude')">Claude</button><button type="button" onclick="startAiAnalysis('deepseek')">DeepSeek</button><button type="button" onclick="startAiAnalysis('grok')">Grok</button><button type="button" onclick="startAiAnalysis('qwen')">Qwen</button></div></details>
@@ -872,7 +872,7 @@
         <div class="bg-slate-900 border border-slate-700 w-full max-w-md rounded-3xl shadow-2xl flex flex-col overflow-hidden max-h-[90vh]">
             <div class="flex justify-between items-center border-b border-slate-800 p-4 shrink-0 bg-slate-900 glk-orange-divider glk-orange-divider--heading">
                 <h3 id="languageTestSettingsTitle" class="text-xl font-bold text-white flex items-center gap-2"><i class="ph-fill ph-gear text-indigo-400 glk-icon-md" aria-hidden="true"></i><span data-test-tr="Ayarlar &amp; Veri" data-test-en="Settings &amp; Data">Ayarlar &amp; Veri</span></h3>
-                <button type="button" id="btnCloseSettings" onclick="document.getElementById('settingsOverlay').style.display='none'" aria-label="Kapat" data-test-aria-label-tr="Kapat" data-test-aria-label-en="Close" class="settings-close-btn bg-slate-800 text-slate-400 hover:text-white p-2 rounded-lg transition"><i class="ph-bold ph-x text-xl"></i></button>
+                <button type="button" id="btnCloseSettings" onclick="window.closeSettingsOverlay ? window.closeSettingsOverlay() : (document.getElementById('settingsOverlay').style.display='none')" aria-label="Kapat" data-test-aria-label-tr="Kapat" data-test-aria-label-en="Close" class="settings-close-btn bg-slate-800 text-slate-400 hover:text-white p-2 rounded-lg transition"><i class="ph-bold ph-x text-xl"></i></button>
             </div>
             
             <div class="p-5 space-y-4 overflow-y-auto no-scrollbar flex-1">
@@ -1240,16 +1240,16 @@
         </div>
     </div>
 
-    <!-- YENİ: KULLANIM REHBERİ MODALI -->
-    <div id="guideOverlay" class="fixed inset-0 bg-black/90 hidden items-center justify-center z-[140] px-4 py-6 no-print">
-        <div class="bg-slate-900 border border-slate-700 w-full max-w-md h-[85vh] rounded-3xl shadow-2xl flex flex-col overflow-hidden">
-            <div class="flex justify-between items-center border-b border-slate-800 p-4 shrink-0 bg-slate-900 glk-orange-divider glk-orange-divider--heading">
-                <h3 class="text-xl font-bold text-white flex items-center gap-2"><i class="ph-fill ph-book-bookmark text-indigo-400"></i> <span data-test-tr="Kullanım Rehberi" data-test-en="User guide">Kullanım Rehberi</span></h3>
-                <button onclick="document.getElementById('guideOverlay').style.display='none'" class="bg-slate-800 text-slate-400 hover:text-white p-2 rounded-lg transition"><i class="ph-bold ph-x text-xl"></i></button>
+    <!-- YENİ: KULLANIM REHBERİ PENCERESİ -->
+    <div id="guideOverlay" class="fixed inset-0 bg-black/90 hidden items-center justify-center z-[140] px-2.5 sm:px-4 py-4 sm:py-6 no-print" role="dialog" aria-modal="true" aria-labelledby="guideModalHeading">
+        <div class="guide-shell bg-slate-900 border border-slate-700 w-full max-w-lg h-[88vh] rounded-3xl shadow-2xl flex flex-col overflow-hidden">
+            <div class="guide-top-bar flex justify-between items-center gap-2 border-b border-slate-800 px-3.5 py-3 shrink-0 bg-slate-900 glk-orange-divider glk-orange-divider--heading">
+                <h3 id="guideModalHeading" class="text-[15px] sm:text-base font-bold text-white flex items-center gap-2 min-w-0 leading-snug"><i class="ph-fill ph-book-bookmark text-orange-400 shrink-0" aria-hidden="true"></i> <span data-test-tr="Tanıtım ve Kullanım Rehberi" data-test-en="Introduction & User Guide">Tanıtım ve Kullanım Rehberi</span></h3>
+                <button type="button" id="guideCloseBtn" onclick="closeGuideModal()" aria-label="Kapat" data-test-aria-label-tr="Kapat" data-test-aria-label-en="Close" class="guide-close-btn bg-slate-800 text-slate-300 hover:text-white p-2 rounded-xl transition shrink-0"><i class="ph-bold ph-x text-lg" aria-hidden="true"></i></button>
             </div>
-            <div class="flex flex-col flex-1 overflow-hidden">
-                <div class="guide-header p-4 space-y-4 border-b border-slate-800/80 shrink-0 overflow-hidden"></div>
-                <div id="guideContent" class="flex-1 overflow-y-auto p-4 space-y-4 no-scrollbar">
+            <div class="flex flex-col flex-1 min-h-0 overflow-hidden">
+                <div class="guide-header shrink-0"></div>
+                <div id="guideContent" class="flex-1 min-h-0 overflow-y-auto px-3.5 sm:px-4 py-3.5 space-y-5 no-scrollbar">
                     <!-- JS ile doldurulacak -->
                 </div>
             </div>
@@ -1306,11 +1306,11 @@
     </div>
 
     <!-- YENİ: ANA MENÜ MODALI -->
-    <div id="mainMenuOverlay" class="fixed inset-0 bg-black/90 hidden items-start justify-center z-[100] px-4 py-20 no-print animate-fade-in" onclick="if(event.target === this) this.style.display='none'">
+    <div id="mainMenuOverlay" class="fixed inset-0 bg-black/90 hidden items-start justify-center z-[100] px-4 py-20 no-print animate-fade-in" onclick="if(event.target === this) (window.MenuNavStack ? window.MenuNavStack.closeMainMenu() : (this.style.display='none'))">
         <div class="bg-slate-900 border border-slate-700 w-full max-w-sm max-h-[calc(100vh-10rem)] rounded-3xl shadow-2xl flex flex-col overflow-hidden animate-slide-up">
             <div class="flex justify-between items-center border-b border-slate-800 p-4 shrink-0 bg-slate-900 glk-orange-divider glk-orange-divider--heading">
                 <h3 class="text-xl font-bold text-white flex items-center gap-2"><i class="ph-fill ph-squares-four text-indigo-400 glk-icon-md" aria-hidden="true"></i><span data-test-tr="Menü" data-test-en="Menu">Menü</span></h3>
-                <button onclick="document.getElementById('mainMenuOverlay').style.display='none'" class="bg-slate-800 text-slate-400 hover:text-white p-2 rounded-lg transition min-w-[44px] min-h-[44px] flex items-center justify-center"><i class="ph-bold ph-x text-xl"></i></button>
+                <button type="button" id="btnCloseMainMenu" onclick="window.MenuNavStack ? window.MenuNavStack.closeMainMenu() : (document.getElementById('mainMenuOverlay').style.display='none')" aria-label="Kapat" data-test-aria-label-tr="Kapat" data-test-aria-label-en="Close" class="bg-slate-800 text-slate-400 hover:text-white p-2 rounded-lg transition min-w-[44px] min-h-[44px] flex items-center justify-center"><i class="ph-bold ph-x text-xl"></i></button>
             </div>
             
             <div class="p-4 space-y-3 overflow-y-auto no-scrollbar">
@@ -1490,8 +1490,8 @@
  <label for="medicineStrength"><span data-test-tr="Gücü / gramajı" data-test-en="Strength / amount per unit">Gücü / gramajı</span></label><input id="medicineStrength" type="text" inputmode="text" autocomplete="off" placeholder="Örn. 500 mg, 5/160 mg, 1000 IU" data-test-placeholder-tr="Örn. 500 mg, 5/160 mg, 1000 IU" data-test-placeholder-en="E.g. 500 mg, 5/160 mg, 1000 IU">
  <label for="medicineAmount"><span data-test-tr="Bir kullanımda alınan miktar" data-test-en="Amount per intake">Bir kullanımda alınan miktar</span></label><input id="medicineAmount" type="text" inputmode="text" autocomplete="off" placeholder="Örn. 1 tablet veya 5 ml" data-test-placeholder-tr="Örn. 1 tablet veya 5 ml" data-test-placeholder-en="E.g. 1 tablet or 5 ml" maxlength="80">
  <label for="medicineFrequency"><span data-test-tr="Kullanım sıklığı" data-test-en="Frequency">Kullanım sıklığı</span></label><select id="medicineFrequency" aria-label="Kullanım sıklığı" data-test-aria-label-tr="Kullanım sıklığı" data-test-aria-label-en="Frequency"><option value="daily" data-test-tr="Her gün" data-test-en="Every day">Her gün</option><option value="days" data-test-tr="Belirli günler" data-test-en="Selected days">Belirli günler</option><option value="occasional" data-test-tr="Ara sıra" data-test-en="Occasionally">Ara sıra</option><option value="needed" data-test-tr="Gerektiğinde" data-test-en="As needed">Gerektiğinde</option></select>
- <label for="medicineTiming"><span data-test-tr="Kullanım zamanlaması" data-test-en="Usage timing">Kullanım zamanlaması</span></label><select id="medicineTiming" aria-label="Kullanım zamanlaması" data-test-aria-label-tr="Kullanım zamanlaması" data-test-aria-label-en="Usage timing"><option value="any" data-test-tr="Genel / Saatlere göre" data-test-en="General / By schedule">Genel / Saatlere göre</option><option value="with_meal" data-test-tr="Öğün öncesi / öğünle birlikte" data-test-en="Before or with meals">Öğün öncesi / öğünle birlikte</option><option value="with_activity" data-test-tr="Aktivite öncesi / sporla birlikte" data-test-en="Before or with activity">Aktivite öncesi / sporla birlikte</option><option value="morning_single" data-test-tr="Sabah / tek doz" data-test-en="Morning / single dose">Sabah / tek doz</option><option value="evening" data-test-tr="Akşam / gece dozu" data-test-en="Evening / night dose">Akşam / gece dozu</option><option value="as_needed" data-test-tr="Gerektiğinde" data-test-en="As needed">Gerektiğinde</option></select>
- <label for="medicineDailyTarget"><span data-test-tr="Günlük hedef doz sayısı (isteğe bağlı)" data-test-en="Daily target doses (optional)">Günlük hedef doz sayısı (isteğe bağlı)</span></label><input id="medicineDailyTarget" type="number" min="1" max="12" step="1" inputmode="numeric" placeholder="Örn. 2 veya 3" data-test-placeholder-tr="Örn. 2 veya 3" data-test-placeholder-en="E.g. 2 or 3">
+ <label for="medicineTiming"><span data-test-tr="Kullanım zamanlaması" data-test-en="Usage timing">Kullanım zamanlaması</span></label><select id="medicineTiming" aria-label="Kullanım zamanlaması" data-test-aria-label-tr="Kullanım zamanlaması" data-test-aria-label-en="Usage timing"><option value="once_daily" data-test-tr="Günde 1 / Tek Doz" data-test-en="Once daily / Single dose">Günde 1 / Tek Doz</option><option value="with_meal" data-test-tr="Öğünle" data-test-en="With meal">Öğünle</option><option value="before_meal" data-test-tr="Öğün Öncesi" data-test-en="Before meal">Öğün Öncesi</option><option value="after_meal" data-test-tr="Öğün Sonrası" data-test-en="After meal">Öğün Sonrası</option><option value="with_activity" data-test-tr="Aktivite öncesi / sporla birlikte" data-test-en="Before or with activity">Aktivite öncesi / sporla birlikte</option><option value="evening" data-test-tr="Akşam / gece dozu" data-test-en="Evening / night dose">Akşam / gece dozu</option><option value="as_needed" data-test-tr="Gerektiğinde" data-test-en="As needed">Gerektiğinde</option><option value="any" data-test-tr="Genel / Saatlere göre" data-test-en="General / By schedule">Genel / Saatlere göre</option></select>
+ <label for="medicineDailyTarget"><span data-test-tr="Günlük hedef adedi (isteğe bağlı)" data-test-en="Daily target count (optional)">Günlük hedef adedi (isteğe bağlı)</span></label><input id="medicineDailyTarget" type="number" min="1" max="12" step="1" inputmode="numeric" placeholder="Örn. 2 veya 3 (boş = serbest)" data-test-placeholder-tr="Örn. 2 veya 3 (boş = serbest)" data-test-placeholder-en="E.g. 2 or 3 (blank = free)">
  <fieldset id="medicineDays" class="medicine-choice-grid" hidden><legend data-test-tr="Kullanım günleri" data-test-en="Days of use">Kullanım günleri</legend><label><input type="checkbox" name="medicineDay" value="1"><span data-test-tr="Pzt" data-test-en="Mon">Pzt</span></label><label><input type="checkbox" name="medicineDay" value="2"><span data-test-tr="Sal" data-test-en="Tue">Sal</span></label><label><input type="checkbox" name="medicineDay" value="3"><span data-test-tr="Çar" data-test-en="Wed">Çar</span></label><label><input type="checkbox" name="medicineDay" value="4"><span data-test-tr="Per" data-test-en="Thu">Per</span></label><label><input type="checkbox" name="medicineDay" value="5"><span data-test-tr="Cum" data-test-en="Fri">Cum</span></label><label><input type="checkbox" name="medicineDay" value="6"><span data-test-tr="Cmt" data-test-en="Sat">Cmt</span></label><label><input type="checkbox" name="medicineDay" value="0"><span data-test-tr="Paz" data-test-en="Sun">Paz</span></label></fieldset>
  <div class="medicine-times-heading"><strong data-test-tr="Kullanım saatleri" data-test-en="Intake times">Kullanım saatleri</strong><button type="button" id="medicineTimeAdd" class="medicine-icon-button" aria-label="Saat ekle" data-test-aria-label-tr="Saat ekle" data-test-aria-label-en="Add time" title="Saat ekle" data-test-title-tr="Saat ekle" data-test-title-en="Add time"><i class="ph-bold ph-plus" aria-hidden="true"></i></button></div><div id="medicineTimes"></div>
  <fieldset class="medicine-choice-grid"><legend data-test-tr="Hangi modüllerde görünsün?" data-test-en="Show in which modules?">Hangi modüllerde görünsün?</legend><label><input name="medicineArea" type="checkbox" value="glucose"><span data-test-tr="Kan şekeri" data-test-en="Blood glucose">Kan şekeri</span></label><label><input name="medicineArea" type="checkbox" value="pressure"><span data-test-tr="Tansiyon" data-test-en="Blood pressure">Tansiyon</span></label><label><input name="medicineArea" type="checkbox" value="nutrition"><span data-test-tr="Beslenme" data-test-en="Nutrition">Beslenme</span></label><label><input name="medicineArea" type="checkbox" value="activity"><span data-test-tr="Aktivite" data-test-en="Activity">Aktivite</span></label><label><input name="medicineArea" type="checkbox" value="symptom"><span data-test-tr="Belirti" data-test-en="Symptoms">Belirti</span></label></fieldset>

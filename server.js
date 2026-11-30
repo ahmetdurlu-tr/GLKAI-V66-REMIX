@@ -5,6 +5,23 @@ const app = express();
 const PORT = Number(process.env.PORT) || 3000;
 const HOST = '0.0.0.0';
 
+const fs = require('fs');
+
+app.get('/downloads/:filename', (req, res) => {
+  const safeName = path.basename(String(req.params.filename || ''));
+  if (!/^[A-Za-z0-9._-]+\.zip$/.test(safeName)) {
+    return res.status(400).send('Invalid archive name');
+  }
+  const archivePath = path.join(__dirname, 'downloads', safeName);
+  if (!fs.existsSync(archivePath)) {
+    return res.status(404).send('Archive not found');
+  }
+  res.setHeader('Content-Type', 'application/zip');
+  res.setHeader('Content-Disposition', `attachment; filename="${safeName}"`);
+  res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
+  return res.sendFile(archivePath);
+});
+
 app.use(express.static(__dirname, {
   index: 'index.html',
   extensions: ['html'],

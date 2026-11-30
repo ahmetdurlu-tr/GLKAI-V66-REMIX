@@ -12,14 +12,36 @@
         if (times.some(time => !/^([01]\d|2[0-3]):[0-5]\d$/.test(time))) throw Error(say('Geçerli kullanım saatleri seç.', 'Choose valid intake times.'));
         const days = [...new Set(values.days || [])].filter(day => Number.isInteger(day) && day >= 0 && day <= 6);
         if (values.frequency === 'days' && !days.length) throw Error(say('En az bir kullanım günü seç.', 'Choose at least one day.'));
-        const timing = ['any','with_meal','morning_single','evening','with_activity','as_needed'].includes(values.timing) ? values.timing : (previous.usageTiming || 'any');
+        const VALID_TIMINGS = ['once_daily','with_meal','before_meal','after_meal','any','morning_single','evening','with_activity','as_needed'];
+        const timing = VALID_TIMINGS.includes(values.timing) ? values.timing : (previous.usageTiming || 'once_daily');
+        const mealScoped = ['with_meal','before_meal','after_meal'].includes(timing);
         const areas = (values.areas || []).filter(area => ['glucose','pressure','nutrition','symptom','activity'].includes(area));
-        if (timing === 'with_meal' && !areas.includes('nutrition')) areas.push('nutrition');
+        if (mealScoped && !areas.includes('nutrition')) areas.push('nutrition');
         if ((timing === 'with_activity' || values.kind === 'sports') && !areas.includes('activity')) areas.push('activity');
-        const rawTarget = Number(values.dailyTarget);
-        const dailyTarget = Number.isInteger(rawTarget) && rawTarget >= 1 && rawTarget <= 12 ? rawTarget : (times.length > 0 ? times.length : (previous.dailyTarget || null));
+        const rawTargetStr = String(values.dailyTarget ?? '').trim();
+        const rawTarget = Number(rawTargetStr);
+        let dailyTarget;
+        if (timing === 'once_daily' || timing === 'morning_single') {
+            dailyTarget = 1;
+        } else if (timing === 'as_needed') {
+            dailyTarget = 0;
+        } else if (rawTargetStr !== '' && Number.isInteger(rawTarget) && rawTarget >= 1 && rawTarget <= 12) {
+            dailyTarget = rawTarget;
+        } else if (mealScoped) {
+            dailyTarget = 0;
+        } else {
+            dailyTarget = times.length > 0 ? times.length : (previous.dailyTarget || 1);
+        }
         const strength = normalizeMedicationStrength(values.strength);
-        return { ...previous, name, ...strength, productKind: values.kind || 'medicine', color: values.color || previous.color || '#a78bfa', intakeAmount: String(values.amount || '').trim(), frequency: values.frequency || 'daily', usageTiming: timing, dailyTarget, scheduleDays: days, intakeTimes: times, time: times.join(', '), displayAreas: areas, isDiabetesMed: areas.includes('glucose'), isGlucoseMed: areas.includes('glucose'), isBpMed: areas.includes('pressure'), isOtherMed: true };
+        const result = { ...previous, name, ...strength, productKind: values.kind || 'medicine', color: values.color || previous.color || '#a78bfa', intakeAmount: String(values.amount || '').trim(), frequency: values.frequency || 'daily', usageTiming: timing, dailyTarget, scheduleDays: days, intakeTimes: times, time: times.join(', '), displayAreas: areas, isDiabetesMed: areas.includes('glucose'), isGlucoseMed: areas.includes('glucose'), isBpMed: areas.includes('pressure'), isOtherMed: true };
+        if (timing === 'once_daily' || timing === 'morning_single') {
+            result.doseCount = 1;
+        } else if (dailyTarget >= 1) {
+            result.doseCount = dailyTarget;
+        } else {
+            delete result.doseCount;
+        }
+        return result;
     }
     function refresh() {
         for (const name of ['renderMainPageMeds','renderProfileMeds','renderProfileBpMeds','renderProfileAnticoagulantMeds','renderProfileOtherMeds','renderGlucoseEntryMeds','renderBpEntryMeds','renderNutritionMeds','renderActivityMeds','renderSymptomMeds','updateHeaderStats']) {
@@ -27,6 +49,7 @@
         }
         window.MedicationModule?.render();
         window.ProfilePage?.refreshProducts();
+        if (typeof window.schedulePostMealReminder === 'function') window.schedulePostMealReminder();
     }
     function addTime(value = '') {
         const row = document.createElement('div'); row.className = 'medicine-time-row';
@@ -40,14 +63,32 @@
         field('medicineEditorTitle').textContent = med ? say('VİTAMİN/İLAÇ DÜZENLE', 'EDIT VITAMIN/MEDICINE') : say('VİTAMİN/İLAÇ EKLE', 'ADD VITAMIN/MEDICINE');
         field('medicineEditorError').textContent = '';
         field('medicineName').value = med?.name || options.initialName || '';
-        field('medicineStrength').value = med?.strengthText || (med?.dose ? med.dose + ' mg' : '');
+        field('medicineStrength').value = typeof formatMedicationStrength === 'function' ? formatMedicationStrength(med) : (med?.strengthText || med?.dose || '');
         field('medicineKind').value = ['medicine','vitamin','sports','herbal','other'].includes(med?.productKind) ? med.productKind : 'medicine';
         field('medicineAmount').value = med?.intakeAmount || '';
         field('medicineFrequency').value = ['daily','days','occasional','needed'].includes(med?.frequency) ? med.frequency : 'daily';
         const timingEl = field('medicineTiming');
-        if (timingEl) timingEl.value = ['any','with_meal','morning_single','evening','with_activity','as_needed'].includes(med?.usageTiming) ? med.usageTiming : 'any';
+        const validEditorTimings = ['once_daily','with_meal','before_meal','after_meal','any','morning_single','evening','with_activity','as_needed'];
+        if (timingEl) {
+            if (validEditorTimings.includes(med?.usageTiming)) {
+                timingEl.value = med.usageTiming === 'morning_single' ? 'once_daily' : med.usageTiming;
+            } else if (!med || window.CentralMedTracker?.isSingleDoseMed?.(med)) {
+                timingEl.value = 'once_daily';
+            } else {
+                timingEl.value = 'any';
+            }
+        }
         const targetEl = field('medicineDailyTarget');
-        if (targetEl) targetEl.value = (Number.isInteger(Number(med?.dailyTarget)) && Number(med.dailyTarget) >= 1) ? String(med.dailyTarget) : '';
+        if (targetEl) {
+            const tVal = timingEl?.value || 'once_daily';
+            if (tVal === 'once_daily') {
+                targetEl.value = '1';
+                targetEl.disabled = true;
+            } else {
+                targetEl.disabled = false;
+                targetEl.value = (Number.isInteger(Number(med?.dailyTarget)) && Number(med.dailyTarget) >= 1) ? String(med.dailyTarget) : '';
+            }
+        }
         field('medicineColor').value = /^#[a-f0-9]{6}$/i.test(med?.color || '') ? med.color : '#a78bfa';
         field('medicineDays').hidden = field('medicineFrequency').value !== 'days';
         document.querySelectorAll('[name=medicineDay]').forEach(input => { input.checked = (med?.scheduleDays || [1,2,3,4,5,6,0]).includes(Number(input.value)); });
@@ -129,5 +170,19 @@
         field('medicineEditorCancel').onclick = () => field('medicineEditorDialog').close();
         field('medicineTimeAdd').onclick = () => addTime();
         field('medicineFrequency').onchange = () => { field('medicineDays').hidden = field('medicineFrequency').value !== 'days'; };
+        const timingSelect = field('medicineTiming');
+        if (timingSelect) {
+            timingSelect.onchange = () => {
+                const targetEl = field('medicineDailyTarget');
+                if (!targetEl) return;
+                if (timingSelect.value === 'once_daily') {
+                    targetEl.value = '1';
+                    targetEl.disabled = true;
+                } else {
+                    targetEl.disabled = false;
+                    if (targetEl.value === '1' && ['with_meal','before_meal','after_meal'].includes(timingSelect.value)) targetEl.value = '';
+                }
+            };
+        }
     });
 })();

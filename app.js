@@ -310,10 +310,19 @@ const UIEnhancer = {
     setupBackdropClicks() {
         window.addEventListener('click', (e) => {
             const targetId = e.target.id;
-            const modals = ['medicationModal', 'aiPromptModal', 'infoModal', 'symptomModal', 'activityModal', 'profileOverlay', 'settingsOverlay', 'medColorEditor', 'aiHistoryModal', 'mainMenuOverlay', 'themePickerOverlay'];
+            const modals = ['medicationModal', 'aiPromptModal', 'infoModal', 'symptomModal', 'activityModal', 'profileOverlay', 'settingsOverlay', 'medColorEditor', 'aiHistoryModal', 'mainMenuOverlay'];
             if (modals.includes(targetId)) {
-                if(targetId === 'medColorEditor') closeModal('medColorEditor');
-                else if(targetId === 'activityModal') closeModal('activityModal');
+                if (targetId === 'medColorEditor') closeModal('medColorEditor');
+                else if (targetId === 'activityModal') closeModal('activityModal');
+                else if (targetId === 'mainMenuOverlay') window.MenuNavStack?.closeMainMenu();
+                else if (targetId === 'settingsOverlay') window.closeSettingsOverlay?.();
+                else if (targetId === 'profileOverlay') {
+                    if (window.ProfilePage?.close) window.ProfilePage.close();
+                    else {
+                        document.getElementById('profileOverlay').style.display = 'none';
+                        window.MenuNavStack?.returnFromChild('profileOverlay');
+                    }
+                }
                 else document.getElementById(targetId).style.display = 'none';
             }
             if (targetId === 'guideOverlay') {
@@ -321,7 +330,102 @@ const UIEnhancer = {
             }
             if(targetId === 'customConfirmModal') document.getElementById('btnConfirmCancel')?.click();
         });
+        document.addEventListener('keydown', (e) => {
+            if (e.key !== 'Escape') return;
+            if (document.querySelector('dialog[open]')) return;
+            const confirmModal = document.getElementById('customConfirmModal');
+            if (confirmModal && !confirmModal.classList.contains('hidden')) return;
+            const onboarding = document.getElementById('onboardingModal');
+            if (onboarding && onboarding.style.display === 'flex') return;
+            const settings = document.getElementById('settingsOverlay');
+            if (settings && settings.style.display === 'flex') {
+                e.preventDefault();
+                window.closeSettingsOverlay?.();
+                return;
+            }
+            const profile = document.getElementById('profileOverlay');
+            if (profile && profile.style.display === 'flex') {
+                e.preventDefault();
+                if (window.ProfilePage?.close) window.ProfilePage.close();
+                else {
+                    profile.style.display = 'none';
+                    window.MenuNavStack?.returnFromChild('profileOverlay');
+                }
+                return;
+            }
+            if (window.MenuNavStack?.isMainMenuOpen()) {
+                e.preventDefault();
+                window.MenuNavStack.closeMainMenu();
+            }
+        });
     }
+};
+
+// ==========================================
+// 2.1.1 MENÜ NAVİGASYON YIĞINI (MENU NAVIGATION STACK)
+// ==========================================
+window.MenuNavStack = (() => {
+    const stack = [];
+    const getMenu = () => document.getElementById('mainMenuOverlay');
+    const isMainMenuOpen = () => {
+        const menu = getMenu();
+        return !!(menu && menu.style.display === 'flex');
+    };
+    const openMainMenu = (focusTarget) => {
+        const menu = getMenu();
+        if (!menu) return;
+        menu.classList.remove('hidden');
+        menu.style.display = 'flex';
+        if (focusTarget) {
+            const el = typeof focusTarget === 'string' ? document.querySelector(focusTarget) : focusTarget;
+            if (el && el.isConnected && typeof el.focus === 'function') {
+                requestAnimationFrame(() => { if (isMainMenuOpen()) el.focus(); });
+            }
+        }
+    };
+    const closeMainMenu = () => {
+        stack.length = 0;
+        const menu = getMenu();
+        if (menu) menu.style.display = 'none';
+    };
+    const enterFromMenu = (childId, triggerEl, options = {}) => {
+        const fromMenu = options.force === true || isMainMenuOpen();
+        if (!fromMenu) return false;
+        const existingIdx = stack.findIndex(item => item.childId === childId);
+        if (existingIdx !== -1) stack.splice(existingIdx, 1);
+        stack.push({ childId, returnTo: 'mainMenuOverlay', triggerEl: triggerEl || null });
+        const menu = getMenu();
+        if (menu) menu.style.display = 'none';
+        return true;
+    };
+    const returnFromChild = (childId, options = {}) => {
+        let idx = -1;
+        for (let i = stack.length - 1; i >= 0; i--) {
+            if (stack[i].childId === childId) { idx = i; break; }
+        }
+        if (idx === -1) return false;
+        const [entry] = stack.splice(idx, 1);
+        if (options.skipRestore) return false;
+        if (entry.returnTo === 'mainMenuOverlay') {
+            openMainMenu(entry.triggerEl);
+            return true;
+        }
+        return false;
+    };
+    const clear = (childId) => {
+        if (!childId) { stack.length = 0; return; }
+        for (let i = stack.length - 1; i >= 0; i--) {
+            if (stack[i].childId === childId) stack.splice(i, 1);
+        }
+    };
+    const has = (childId) => stack.some(item => item.childId === childId);
+    return { isMainMenuOpen, openMainMenu, closeMainMenu, enterFromMenu, returnFromChild, clear, has };
+})();
+
+window.closeSettingsOverlay = function closeSettingsOverlay() {
+    const settings = document.getElementById('settingsOverlay');
+    if (settings) settings.style.display = 'none';
+    window.MenuNavStack?.returnFromChild('settingsOverlay');
 };
 
 // ==========================================
@@ -1698,6 +1802,7 @@ const DataManager = {
             this._profile = this._tagProfile(merged, encoded);
             try { window.StandardBodyReminders?.sync(); }
             catch (error) { console.error('Profile saved, but reminder synchronization failed:', error); }
+            try { window.AppStore?._emitFromDataManager('profile'); } catch (_) {}
             return merged;
         } catch (error) {
             // Some legacy callers edit the live object returned by getProfile()
@@ -1771,6 +1876,7 @@ const DataManager = {
         this._data = records;
         try { window.StandardBodyReminders?.sync(); }
         catch (error) { console.error('Records saved, but reminder synchronization failed:', error); }
+        try { window.AppStore?._emitFromDataManager('records'); } catch (_) {}
     },
     _safeRead(key, fallback) {
         const expectsArray = Array.isArray(fallback);
@@ -1836,7 +1942,7 @@ const DataManager = {
         openDiarySharePreview();
     },
 
-    clearAll() {
+    async clearAll() {
         const keys = [
             'sugarData',
             'userProfile',
@@ -1857,10 +1963,19 @@ const DataManager = {
             'customCuisineLists'
         ];
         keys.forEach(key => localStorage.removeItem(key));
+        try { await window.LabAttachmentStore?.clear(); } catch (_) {}
         location.reload();
     },
     async exportJSON() {
+        let labAttachments = [];
+        try {
+            labAttachments = await window.LabAttachmentStore?.exportAll() || [];
+        } catch (err) {
+            console.error('Could not read lab attachments for backup:', err);
+            labAttachments = [];
+        }
         const dataStr = JSON.stringify({ 
+            backupSchemaVersion: 2,
             sugarData: this._data, 
             userProfile: this._profile, 
             customFoodLibrary: FoodLibraryManager.library.filter(item => !item._pendingFood),
@@ -1876,7 +1991,8 @@ const DataManager = {
             cardOrder: safeParseStorage('cardOrder', []),
             todaySummaryCardOrder: safeParseStorage('todaySummaryCardOrder', []),
             patientHistorySectionOrder: safeParseStorage('patientHistorySectionOrder', []),
-            glkoaiLanguageTest: localStorage.getItem('glkoaiLanguageTest')
+            glkoaiLanguageTest: localStorage.getItem('glkoaiLanguageTest'),
+            labAttachments
         }, null, 2);
 
         const d = new Date();
@@ -1901,15 +2017,17 @@ const DataManager = {
 
         const blob = new Blob([dataStr], { type: 'application/json' });
         const a = document.createElement('a');
-        a.href = URL.createObjectURL(blob);
+        const blobUrl = URL.createObjectURL(blob);
+        a.href = blobUrl;
         a.download = fileName;
         document.body.appendChild(a);
         a.click();
         document.body.removeChild(a);
+        setTimeout(() => URL.revokeObjectURL(blobUrl), 10000);
         markBackupCompleted();
         showToast('Yedek kaydedildi.', 'success');
     },
-    restoreBackup(backup) {
+    _validateBackupPayload(backup) {
         const isObject = value => value !== null && typeof value === 'object' && !Array.isArray(value);
         const isJsonTree = (value, seen = new WeakSet(), depth = 0) => {
             if (value === null || typeof value === 'string' || typeof value === 'boolean') return true;
@@ -1927,6 +2045,11 @@ const DataManager = {
         const objectList = value => Array.isArray(value) && value.every(item => isObject(item) && isJsonTree(item));
         const stringList = value => Array.isArray(value) && value.every(item => typeof item === 'string');
         if (!isObject(backup) || !isJsonTree(backup)) throw new Error('Invalid backup');
+        if (Object.hasOwn(backup, 'labAttachments')) {
+            if (!window.LabAttachmentStore?.validateBackupEntries(backup.labAttachments)) {
+                throw new Error('Invalid labAttachments in backup');
+            }
+        }
         const fields = {
             sugarData: objectList,
             userProfile: value => isObject(value) && isJsonTree(value) && (!Object.hasOwn(value, 'sleepDiary') || objectList(value.sleepDiary)),
@@ -1949,6 +2072,10 @@ const DataManager = {
         if (!supplied.length || supplied.some(key => !fields[key](backup[key]))) {
             throw new Error('Invalid backup fields');
         }
+        return supplied;
+    },
+    restoreBackup(backup) {
+        const supplied = this._validateBackupPayload(backup);
         const changes = supplied.map(key => {
             let value = backup[key];
             if (key === 'sugarData') value = [...value].sort((a, b) => b.timestamp - a.timestamp);
@@ -1981,6 +2108,37 @@ const DataManager = {
             }
             throw error;
         }
+        return changes;
+    },
+    async restoreBackupFull(backup) {
+        // Validate both JSON payload and IndexedDB attachment entries BEFORE mutating anything.
+        this._validateBackupPayload(backup);
+        const hasAttachments = Object.hasOwn(backup, 'labAttachments') && Array.isArray(backup.labAttachments);
+        const previousIdb = hasAttachments && window.LabAttachmentStore ? await window.LabAttachmentStore.exportAll().catch(() => null) : null;
+        const localChanges = this.restoreBackup(backup);
+        if (hasAttachments && window.LabAttachmentStore) {
+            try {
+                await window.LabAttachmentStore.restoreAll(backup.labAttachments);
+            } catch (idbError) {
+                const rollbackErrors = [];
+                for (const change of localChanges.slice().reverse()) {
+                    try {
+                        if (change.previous === null) localStorage.removeItem(change.key);
+                        else localStorage.setItem(change.key, change.previous);
+                    } catch (re) { rollbackErrors.push(re); }
+                }
+                if (previousIdb) {
+                    try { await window.LabAttachmentStore.restoreAll(previousIdb); }
+                    catch (re) { rollbackErrors.push(re); }
+                }
+                if (rollbackErrors.length) {
+                    throw new AggregateError([idbError, ...rollbackErrors], 'Backup IndexedDB rollback failed');
+                }
+                throw idbError;
+            }
+        }
+        this.init();
+        try { window.AppStore?.emit({ source: 'backupRestore', scope: 'all', fieldKey: 'all', recordId: null }); } catch (_) {}
     },
     importJSON(event) {
         const file = event.target.files[0];
@@ -1992,9 +2150,10 @@ const DataManager = {
             showToast(english ? 'Could not restore this backup.' : 'Bu yedek geri yüklenemedi.', 'error');
         };
         reader.onerror = reportFailure;
-        reader.onload = () => {
+        reader.onload = async () => {
             try {
-                this.restoreBackup(JSON.parse(reader.result));
+                const parsed = JSON.parse(reader.result);
+                await this.restoreBackupFull(parsed);
             } catch (error) {
                 if (error instanceof AggregateError) {
                     event.target.value = '';
@@ -2007,6 +2166,569 @@ const DataManager = {
         reader.readAsText(file);
     },
 };
+
+// ==========================================
+// TEK VERİ MERKEZİ (AppStore), TAHLİL INDEXEDDB (LabAttachmentStore),
+// BLOB ÖN İZLEME TEMİZLİĞİ, ÖLÇÜM GERİ SAYIMI & 180MS GEÇİŞLER
+// ==========================================
+window.GLKTransition = (() => {
+    function enter(el) {
+        if (!el || typeof el.classList === 'undefined') return;
+        el.classList.remove('glk-soft-enter');
+        void el.offsetWidth;
+        el.classList.add('glk-soft-enter');
+    }
+    return { enter };
+})();
+
+window.formatBodyMeasurementCountdown = function formatBodyMeasurementCountdown(dueAt, now = Date.now(), english = false) {
+    if (!Number.isFinite(dueAt)) {
+        return { state: 'none', text: english ? 'Reminder off' : 'Hatırlatma kapalı', value: 0 };
+    }
+    const diffMs = dueAt - now;
+    if (diffMs <= 0) {
+        return { state: 'due', text: english ? 'Time to measure' : 'Ölçüm zamanı', value: 0 };
+    }
+    const DAY_MS = 86400000;
+    const HOUR_MS = 3600000;
+    if (diffMs >= DAY_MS) {
+        const days = Math.floor(diffMs / DAY_MS);
+        return {
+            state: 'days',
+            value: days,
+            text: english ? `${days} ${days === 1 ? 'day' : 'days'} left` : `${days} gün kaldı`
+        };
+    }
+    const hours = Math.min(23, Math.max(1, Math.floor(diffMs / HOUR_MS) || 1));
+    return {
+        state: 'hours',
+        value: hours,
+        text: english ? `${hours} ${hours === 1 ? 'hour' : 'hours'} left` : `${hours} saat kaldı`
+    };
+};
+
+window.LabPreviewRegistry = (() => {
+    const scopes = new Map();
+    function create(blob, scope = 'global') {
+        if (!blob) return '';
+        const url = URL.createObjectURL(blob);
+        if (!scopes.has(scope)) scopes.set(scope, new Set());
+        scopes.get(scope).add(url);
+        return url;
+    }
+    function revoke(url) {
+        if (!url) return;
+        try { URL.revokeObjectURL(url); } catch (_) {}
+        for (const set of scopes.values()) set.delete(url);
+    }
+    function revokeScope(scope = 'global') {
+        const set = scopes.get(scope);
+        if (!set) return;
+        for (const url of set) {
+            try { URL.revokeObjectURL(url); } catch (_) {}
+        }
+        set.clear();
+        scopes.delete(scope);
+    }
+    function revokeAll() {
+        for (const scope of [...scopes.keys()]) revokeScope(scope);
+    }
+    function activeCount() {
+        let count = 0;
+        for (const set of scopes.values()) count += set.size;
+        return count;
+    }
+    window.addEventListener('beforeunload', revokeAll);
+    return { create, revoke, revokeScope, revokeAll, activeCount };
+})();
+
+window.LabAttachmentStore = (() => {
+    const DB_NAME = 'GLKOAI_LabDB';
+    const STORE_NAME = 'labAttachments';
+    const DB_VERSION = 1;
+    let dbPromise = null;
+
+    function openDB() {
+        if (dbPromise) return dbPromise;
+        dbPromise = new Promise((resolve, reject) => {
+            if (typeof indexedDB === 'undefined') {
+                reject(new Error('IndexedDB unavailable'));
+                return;
+            }
+            const req = indexedDB.open(DB_NAME, DB_VERSION);
+            req.onupgradeneeded = () => {
+                const db = req.result;
+                if (!db.objectStoreNames.contains(STORE_NAME)) {
+                    const store = db.createObjectStore(STORE_NAME, { keyPath: 'id' });
+                    store.createIndex('by_labId', 'labId', { unique: false });
+                }
+            };
+            req.onsuccess = () => resolve(req.result);
+            req.onerror = () => { dbPromise = null; reject(req.error || new Error('IndexedDB open failed')); };
+        });
+        return dbPromise;
+    }
+
+    function arrayBufferToBase64(buffer) {
+        const bytes = new Uint8Array(buffer);
+        const chunk = 0x8000;
+        let binary = '';
+        for (let i = 0; i < bytes.length; i += chunk) {
+            binary += String.fromCharCode.apply(null, bytes.subarray(i, i + chunk));
+        }
+        return btoa(binary);
+    }
+
+    function base64ToBlob(base64, mimeType) {
+        const binary = atob(base64);
+        const len = binary.length;
+        const bytes = new Uint8Array(len);
+        for (let i = 0; i < len; i++) bytes[i] = binary.charCodeAt(i);
+        return new Blob([bytes], { type: mimeType || 'application/octet-stream' });
+    }
+
+    async function put(record) {
+        const db = await openDB();
+        const blob = record.blob instanceof Blob ? record.blob : (record.data instanceof Blob ? record.data : null);
+        if (!blob) throw new Error('Attachment blob required');
+        const buffer = await blob.arrayBuffer();
+        const item = {
+            id: String(record.id || ('att-' + Date.now() + '-' + Math.random().toString(36).slice(2, 8))),
+            labId: String(record.labId || ''),
+            name: String(record.name || 'belge'),
+            type: String(record.type || blob.type || 'application/octet-stream'),
+            size: Number(record.size || blob.size || buffer.byteLength || 0),
+            createdAt: Number(record.createdAt || Date.now()),
+            buffer
+        };
+        return new Promise((resolve, reject) => {
+            const tx = db.transaction(STORE_NAME, 'readwrite');
+            tx.objectStore(STORE_NAME).put(item);
+            tx.oncomplete = () => resolve({ id: item.id, labId: item.labId, name: item.name, type: item.type, size: item.size, createdAt: item.createdAt });
+            tx.onerror = () => reject(tx.error || new Error('IndexedDB put failed'));
+        });
+    }
+
+    async function get(id) {
+        const db = await openDB();
+        return new Promise((resolve, reject) => {
+            const tx = db.transaction(STORE_NAME, 'readonly');
+            const req = tx.objectStore(STORE_NAME).get(String(id));
+            req.onsuccess = () => {
+                const rec = req.result;
+                if (!rec) { resolve(null); return; }
+                const blob = rec.buffer ? new Blob([rec.buffer], { type: rec.type || 'application/octet-stream' }) : (rec.blob instanceof Blob ? rec.blob : null);
+                resolve({ id: rec.id, labId: rec.labId, name: rec.name, type: rec.type, size: rec.size, createdAt: rec.createdAt, blob });
+            };
+            req.onerror = () => reject(req.error || new Error('IndexedDB get failed'));
+        });
+    }
+
+    async function getAllRaw() {
+        const db = await openDB();
+        return new Promise((resolve, reject) => {
+            const tx = db.transaction(STORE_NAME, 'readonly');
+            const req = tx.objectStore(STORE_NAME).getAll();
+            req.onsuccess = () => resolve(Array.isArray(req.result) ? req.result : []);
+            req.onerror = () => reject(req.error || new Error('IndexedDB getAll failed'));
+        });
+    }
+
+    async function getByLabId(labId) {
+        const all = await getAllRaw();
+        return all
+            .filter(rec => String(rec.labId) === String(labId))
+            .map(rec => ({
+                id: rec.id,
+                labId: rec.labId,
+                name: rec.name,
+                type: rec.type,
+                size: rec.size,
+                createdAt: rec.createdAt,
+                blob: rec.buffer ? new Blob([rec.buffer], { type: rec.type || 'application/octet-stream' }) : (rec.blob instanceof Blob ? rec.blob : null)
+            }));
+    }
+
+    async function remove(id) {
+        const db = await openDB();
+        return new Promise((resolve, reject) => {
+            const tx = db.transaction(STORE_NAME, 'readwrite');
+            tx.objectStore(STORE_NAME).delete(String(id));
+            tx.oncomplete = () => resolve(true);
+            tx.onerror = () => reject(tx.error || new Error('IndexedDB delete failed'));
+        });
+    }
+
+    async function deleteByLabId(labId) {
+        const items = await getByLabId(labId);
+        for (const item of items) await remove(item.id);
+        return items.length;
+    }
+
+    async function clear() {
+        const db = await openDB();
+        return new Promise((resolve, reject) => {
+            const tx = db.transaction(STORE_NAME, 'readwrite');
+            tx.objectStore(STORE_NAME).clear();
+            tx.oncomplete = () => resolve(true);
+            tx.onerror = () => reject(tx.error || new Error('IndexedDB clear failed'));
+        });
+    }
+
+    async function exportAll() {
+        try {
+            const all = await getAllRaw();
+            const out = [];
+            for (const rec of all) {
+                let buf = rec.buffer;
+                if (!buf && rec.blob instanceof Blob) buf = await rec.blob.arrayBuffer();
+                if (!buf) continue;
+                out.push({
+                    id: String(rec.id),
+                    labId: String(rec.labId || ''),
+                    name: String(rec.name || 'belge'),
+                    type: String(rec.type || 'application/octet-stream'),
+                    size: Number(rec.size || buf.byteLength || 0),
+                    createdAt: Number(rec.createdAt || Date.now()),
+                    dataBase64: arrayBufferToBase64(buf)
+                });
+            }
+            return out;
+        } catch (err) {
+            console.warn('LabAttachmentStore.exportAll skipped:', err);
+            return [];
+        }
+    }
+
+    function validateBackupEntries(list) {
+        if (!Array.isArray(list)) return false;
+        const b64Regex = /^[A-Za-z0-9+/]*={0,2}$/;
+        for (const item of list) {
+            if (!item || typeof item !== 'object' || Array.isArray(item)) return false;
+            if (typeof item.id !== 'string' || !item.id.trim()) return false;
+            if (typeof item.labId !== 'string') return false;
+            if (typeof item.name !== 'string') return false;
+            if (typeof item.type !== 'string') return false;
+            if (typeof item.dataBase64 !== 'string' || item.dataBase64.length % 4 !== 0 || !b64Regex.test(item.dataBase64)) return false;
+            try { atob(item.dataBase64.slice(0, 64)); } catch (_) { return false; }
+        }
+        return true;
+    }
+
+    async function restoreAll(entries) {
+        if (!validateBackupEntries(entries)) throw new Error('Invalid lab attachment entries');
+        const prepared = [];
+        for (const item of entries) {
+            const blob = base64ToBlob(item.dataBase64, item.type);
+            const buffer = await blob.arrayBuffer();
+            prepared.push({
+                id: String(item.id),
+                labId: String(item.labId || ''),
+                name: String(item.name || 'belge'),
+                type: String(item.type || 'application/octet-stream'),
+                size: Number(item.size || buffer.byteLength || 0),
+                createdAt: Number(item.createdAt || Date.now()),
+                buffer
+            });
+        }
+        const db = await openDB();
+        return new Promise((resolve, reject) => {
+            const tx = db.transaction(STORE_NAME, 'readwrite');
+            const store = tx.objectStore(STORE_NAME);
+            store.clear();
+            for (const row of prepared) store.put(row);
+            tx.oncomplete = () => resolve(prepared.length);
+            tx.onerror = () => reject(tx.error || new Error('IndexedDB restore failed'));
+        });
+    }
+
+    return { openDB, put, get, getByLabId, remove, deleteByLabId, clear, exportAll, validateBackupEntries, restoreAll, DB_NAME, STORE_NAME };
+})();
+
+window.AppStore = (() => {
+    const listeners = new Set();
+    let suppressDepth = 0;
+
+    function clone(val) {
+        return JSON.parse(JSON.stringify(val ?? {}));
+    }
+
+    function getLabs(profile = DataManager.getProfile()) {
+        const entries = profile?.clinicalWizard?.topics?.tests?.entries;
+        if (!Array.isArray(entries)) return [];
+        return entries.map(rec => ({
+            id: String(rec.id),
+            answers: { ...(rec.answers || {}) },
+            attachments: Array.isArray(rec.attachments) ? rec.attachments.map(att => ({ ...att })) : [],
+            updatedAt: rec.updatedAt || ''
+        }));
+    }
+
+    function getState() {
+        const profile = DataManager.getProfile();
+        return {
+            profile,
+            records: DataManager.getAll(),
+            labs: getLabs(profile),
+            preferences: {
+                modules: profile.modulePreferences || {},
+                reminderPause: profile.moduleReminderPause || {},
+                nutrition: profile.clinicalWizard?.topics?.nutritionPreferences?.answers || profile.nutritionPreferences || {}
+            }
+        };
+    }
+
+    function subscribe(listener) {
+        if (typeof listener !== 'function') return () => {};
+        listeners.add(listener);
+        return () => listeners.delete(listener);
+    }
+
+    function emit(detail = {}) {
+        const payload = {
+            source: detail.source || 'app',
+            scope: detail.scope || 'all',
+            fieldKey: detail.fieldKey || null,
+            recordId: detail.recordId ?? null,
+            timestamp: Date.now()
+        };
+        for (const fn of [...listeners]) {
+            try { fn(payload); } catch (err) { console.error('AppStore subscriber error:', err); }
+        }
+        try {
+            window.dispatchEvent(new CustomEvent('stateChanged', { detail: payload }));
+        } catch (_) {}
+        return payload;
+    }
+
+    function _emitFromDataManager(scope) {
+        if (suppressDepth > 0) return;
+        emit({ source: 'DataManager', scope, fieldKey: null, recordId: null });
+    }
+
+    function syncDependents(scope = 'profile') {
+        try { if (typeof loadProfile === 'function') loadProfile(); } catch (_) {}
+        try { if (typeof updateHeaderStats === 'function') updateHeaderStats(); } catch (_) {}
+        try { if (typeof schedulePostMealReminder === 'function') schedulePostMealReminder(); } catch (_) {}
+        try { window.BodyTracker?.refresh(); } catch (_) {}
+        try { window.BodyTracker?.previewFat(); } catch (_) {}
+        try { window.HealthReport?.renderDashboard(); } catch (_) {}
+        try { window.MedicationModule?.render(); } catch (_) {}
+        try { window.CentralMedTracker?.refreshAll(); } catch (_) {}
+        try { window.ProfilePage?.applyModules?.(); } catch (_) {}
+    }
+
+    function updateProfile(mutator, meta = {}) {
+        const baseline = DataManager.getProfileSnapshot?.() || null;
+        const latest = clone(DataManager.getProfile());
+        latest.clinicalWizard ||= { version: 3, topics: {} };
+        latest.clinicalWizard.topics ||= {};
+        mutator(latest);
+        suppressDepth++;
+        let saved;
+        try {
+            saved = DataManager.saveProfile(latest, baseline);
+        } finally {
+            suppressDepth--;
+        }
+        syncDependents(meta.scope || 'profile');
+        emit({
+            source: meta.source || 'AppStore',
+            scope: meta.scope || 'profile',
+            fieldKey: meta.fieldKey || null,
+            recordId: meta.recordId ?? null
+        });
+        return saved;
+    }
+
+    function setField(fieldKey, value, meta = {}) {
+        const nowIso = new Date().toISOString();
+        const nowDate = new Date();
+        const localToday = `${nowDate.getFullYear()}-${String(nowDate.getMonth() + 1).padStart(2, '0')}-${String(nowDate.getDate()).padStart(2, '0')}`;
+        return updateProfile(profile => {
+            const topics = profile.clinicalWizard.topics;
+            if (fieldKey.startsWith('basic.')) {
+                const key = fieldKey.slice(6);
+                const basicTopic = (topics.basic ||= { answers: {} });
+                basicTopic.answers ||= {};
+                basicTopic.updatedAt = nowIso;
+                basicTopic.updatedLocalDate = localToday;
+                if (['height', 'weight', 'waist'].includes(key)) {
+                    const numVal = String(value ?? '').trim() === '' ? '' : Number(String(value).replace(',', '.'));
+                    if (numVal !== '' && (!Number.isFinite(numVal) || numVal <= 0)) throw new Error('Invalid numeric value');
+                    basicTopic.answers[key] = numVal;
+                    if (key === 'height' || key === 'weight') profile[key] = numVal;
+                    if (key === 'waist') {
+                        profile.waist = numVal;
+                        basicTopic.waistUpdatedAt = nowIso;
+                        basicTopic.waistRecordedDate = localToday;
+                    }
+                    if (key === 'weight' && numVal !== '') {
+                        basicTopic.weightRecordedDate = localToday;
+                        basicTopic.weightUpdatedAt = nowIso;
+                    }
+                } else if (key === 'sex') {
+                    basicTopic.answers.sex = value;
+                    profile.gender = ({ male: 'erkek', female: 'kadın', other: 'other' })[value] || value;
+                } else {
+                    basicTopic.answers[key] = value;
+                    if (key === 'name' || key === 'birth') profile[key] = value;
+                }
+            } else if (fieldKey.startsWith('restrictions.')) {
+                const key = fieldKey.slice(13);
+                const resTopic = (topics.restrictions ||= { answers: {} });
+                resTopic.answers ||= {};
+                resTopic.updatedAt = nowIso;
+                resTopic.updatedLocalDate = localToday;
+                if (['waterTarget', 'calorieTarget', 'exerciseTarget', 'fluidAmount', 'otherDrinksMl'].includes(key)) {
+                    const numVal = String(value ?? '').trim() === '' ? '' : Number(String(value).replace(',', '.'));
+                    if (numVal !== '' && (!Number.isFinite(numVal) || numVal <= 0)) throw new Error('Invalid numeric value');
+                    resTopic.answers[key] = numVal;
+                    if (['waterTarget', 'calorieTarget', 'exerciseTarget'].includes(key)) {
+                        profile[key] = numVal;
+                    }
+                } else {
+                    resTopic.answers[key] = Array.isArray(value) ? [...value] : value;
+                }
+            } else if (fieldKey.startsWith('nutritionPreferences.')) {
+                const key = fieldKey.slice(21);
+                const nutTopic = (topics.nutritionPreferences ||= { answers: {} });
+                nutTopic.answers ||= {};
+                nutTopic.answers[key] = Array.isArray(value) ? [...value] : value;
+                nutTopic.updatedAt = nowIso;
+                nutTopic.updatedLocalDate = localToday;
+                profile.nutritionPreferences = clone(nutTopic.answers);
+            } else {
+                const dot = fieldKey.indexOf('.');
+                const topicId = dot >= 0 ? fieldKey.slice(0, dot) : fieldKey;
+                const qId = dot >= 0 ? fieldKey.slice(dot + 1) : '';
+                if (topicId && qId) {
+                    const t = (topics[topicId] ||= {});
+                    if (meta.recordId) {
+                        t.entries = Array.isArray(t.entries) ? t.entries.slice() : [];
+                        const rec = t.entries.find(r => String(r.id) === String(meta.recordId));
+                        if (rec) {
+                            rec.answers ||= {};
+                            rec.answers[qId] = Array.isArray(value) ? [...value] : value;
+                            rec.updatedAt = nowIso;
+                            rec.updatedLocalDate = localToday;
+                        }
+                    } else {
+                        t.answers ||= {};
+                        t.answers[qId] = Array.isArray(value) ? [...value] : value;
+                    }
+                    t.updatedAt = nowIso;
+                    t.updatedLocalDate = localToday;
+                }
+            }
+        }, { ...meta, fieldKey });
+    }
+
+    function saveTopicRecord(topicId, recordId, answers, meta = {}) {
+        const nowIso = new Date().toISOString();
+        const nowDate = new Date();
+        const localToday = `${nowDate.getFullYear()}-${String(nowDate.getMonth() + 1).padStart(2, '0')}-${String(nowDate.getDate()).padStart(2, '0')}`;
+        const finalId = String(recordId || ('e' + Date.now() + Math.random().toString(36).slice(2, 7)));
+        updateProfile(profile => {
+            const topics = profile.clinicalWizard.topics;
+            const t = (topics[topicId] ||= { entries: [] });
+            t.entries = Array.isArray(t.entries) ? t.entries.slice() : [];
+            const idx = t.entries.findIndex(r => String(r.id) === finalId);
+            const cleanAnswers = clone(answers || {});
+            if (idx >= 0) {
+                t.entries[idx] = { ...t.entries[idx], id: finalId, answers: cleanAnswers, updatedAt: nowIso, updatedLocalDate: localToday, complete: true };
+            } else {
+                t.entries.push({ id: finalId, answers: cleanAnswers, updatedAt: nowIso, updatedLocalDate: localToday, complete: true });
+            }
+            t.updatedAt = nowIso;
+            t.updatedLocalDate = localToday;
+        }, { ...meta, scope: topicId, fieldKey: topicId, recordId: finalId });
+        return finalId;
+    }
+
+    function deleteTopicRecord(topicId, recordId, meta = {}) {
+        const nowIso = new Date().toISOString();
+        const nowDate = new Date();
+        const localToday = `${nowDate.getFullYear()}-${String(nowDate.getMonth() + 1).padStart(2, '0')}-${String(nowDate.getDate()).padStart(2, '0')}`;
+        const targetId = String(recordId);
+        updateProfile(profile => {
+            const t = profile.clinicalWizard?.topics?.[topicId];
+            if (!t || !Array.isArray(t.entries)) return;
+            t.entries = t.entries.filter(r => String(r.id) !== targetId);
+            t.updatedAt = nowIso;
+            t.updatedLocalDate = localToday;
+        }, { ...meta, scope: topicId, fieldKey: topicId, recordId: targetId });
+        return true;
+    }
+
+    async function saveLab(entry, filesToAdd = [], attachmentIdsToRemove = [], meta = {}) {
+        const recordId = String(entry.id || ('lab-' + Date.now() + '-' + Math.random().toString(36).slice(2, 7)));
+        const removeSet = new Set((attachmentIdsToRemove || []).map(String));
+        const existingLabs = getLabs();
+        const existingRec = existingLabs.find(r => r.id === recordId);
+        let keptAttachments = (existingRec?.attachments || []).filter(att => !removeSet.has(String(att.id)));
+
+        for (const remId of removeSet) {
+            try { await window.LabAttachmentStore?.remove(remId); } catch (_) {}
+        }
+
+        for (const file of (filesToAdd || [])) {
+            if (!file) continue;
+            const stored = await window.LabAttachmentStore.put({
+                id: 'att-' + Date.now() + '-' + Math.random().toString(36).slice(2, 8),
+                labId: recordId,
+                name: file.name || (file.type === 'application/pdf' ? 'tahlil.pdf' : 'tahlil.jpg'),
+                type: file.type || 'application/octet-stream',
+                size: file.size || 0,
+                blob: file
+            });
+            keptAttachments.push(stored);
+        }
+
+        const nowIso = new Date().toISOString();
+        const localToday = new Date().toLocaleDateString('en-CA');
+        const nextEntry = {
+            id: recordId,
+            answers: {
+                name: String(entry.name ?? entry.answers?.name ?? '').trim(),
+                date: String(entry.date ?? entry.answers?.date ?? localToday).trim(),
+                value: String(entry.value ?? entry.answers?.value ?? '').trim(),
+                note: String(entry.note ?? entry.answers?.note ?? '').trim()
+            },
+            attachments: keptAttachments,
+            updatedAt: nowIso
+        };
+
+        updateProfile(profile => {
+            const testsTopic = (profile.clinicalWizard.topics.tests ||= { entries: [] });
+            testsTopic.entries = Array.isArray(testsTopic.entries) ? testsTopic.entries.slice() : [];
+            const idx = testsTopic.entries.findIndex(r => String(r.id) === recordId);
+            if (idx >= 0) testsTopic.entries[idx] = nextEntry;
+            else testsTopic.entries.unshift(nextEntry);
+            testsTopic.updatedAt = nowIso;
+            testsTopic.updatedLocalDate = localToday;
+        }, { source: meta.source || 'LabModal', scope: 'labs', fieldKey: 'tests', recordId });
+
+        return nextEntry;
+    }
+
+    async function deleteLab(recordId, meta = {}) {
+        const targetId = String(recordId);
+        try { await window.LabAttachmentStore?.deleteByLabId(targetId); } catch (_) {}
+        const nowIso = new Date().toISOString();
+        const localToday = new Date().toLocaleDateString('en-CA');
+        updateProfile(profile => {
+            const testsTopic = profile.clinicalWizard?.topics?.tests;
+            if (!testsTopic || !Array.isArray(testsTopic.entries)) return;
+            testsTopic.entries = testsTopic.entries.filter(r => String(r.id) !== targetId);
+            testsTopic.updatedAt = nowIso;
+            testsTopic.updatedLocalDate = localToday;
+        }, { source: meta.source || 'LabModal', scope: 'labs', fieldKey: 'tests', recordId: targetId });
+        return true;
+    }
+
+    return { getState, getLabs, subscribe, emit, _emitFromDataManager, updateProfile, setField, saveTopicRecord, deleteTopicRecord, saveLab, deleteLab };
+})();
 
 // Load persisted records before DOMContentLoaded consumers render their cards.
 DataManager.init();
@@ -3084,6 +3806,8 @@ function toggleSmartSection(id, event) {
     if (target.hasAttribute('open')) { closeExpandedSections(target); return; }
     allIds.forEach(oid => { if (oid !== id) closeExpandedSections(document.getElementById(oid)); });
     target.setAttribute('open', '');
+    const bodyEl = target.querySelector(':scope > :not(summary)');
+    if (bodyEl) window.GLKTransition?.enter(bodyEl);
     if (id === 'bpDetails') renderHomeBpTarget();
 }
 
@@ -4836,10 +5560,14 @@ function saveIndependentEntry(kind, medicationScope = null) {
                 Object.keys(FoodLibraryManager.selectedFoods).forEach(name => { const food = FoodLibraryManager.library.find(item => item.ad === name); if (food && FoodLibraryManager.selectedFoods[name].count > 0) food.freq = (Number(food.freq) || 0) + 1; });
                 FoodLibraryManager.saveLib();
             } catch (error) { console.error('Food frequency could not be saved:', error); }
+            const unmarkedMealMeds = window.CentralMedTracker?.getUnmarkedMealMedsForCurrentSlot?.() || [];
             FoodLibraryManager.selectedFoods = {};
             FoodLibraryManager.closePanel();
             FoodLibraryManager.renderGrid();
             window.CentralMedTracker?.advanceMealSlot();
+            if (unmarkedMealMeds.length > 0) {
+                window.CentralMedTracker?.showMealSaveMedReminder?.(unmarkedMealMeds);
+            }
         } else if (kind === 'activity') {
             selectedActivity = ''; selectedActivityMood = '';
             const tempo=document.getElementById('actTempo');if(tempo)tempo.value='';window.ActivityEnergy?.preview();
@@ -5073,6 +5801,14 @@ function schedulePostMealReminder() {
     });
     AssistantManager.data.filter(item => item.type === 'one_time' && Number.isFinite(item.dueAt) && !item.dismissed && !window.ProfilePage?.reminderPaused(item.category)).forEach(item => reminders.push({ source: 'one_time', item, dueAt: item.dueAt }));
     AssistantManager.data.filter(item => item.type === 'note' && item.notify && validNoteTimestamp(item.notifyAt) && !item.notificationDismissed).forEach(item => reminders.push({ source: 'note', item, dueAt: item.notifyAt }));
+    const dueTimedMeds = window.CentralMedTracker?.getDueTimedMeds?.(new Date(now)) || [];
+    dueTimedMeds.forEach(({ med, info }) => {
+        reminders.push({
+            source: 'timed_med',
+            item: { id: `timed-med-${normalizeMedName(med.name)}`, category: 'medication', med, info },
+            dueAt: info.dueAtTimestamp || now
+        });
+    });
     reminders.sort((a, b) => {
         const aDue = a.source === 'note' ? noteReminderExpired(a.item, now) : a.dueAt <= now, bDue = b.source === 'note' ? noteReminderExpired(b.item, now) : b.dueAt <= now;
         if (aDue !== bDue) return aDue ? 1 : -1;
@@ -5094,6 +5830,29 @@ function schedulePostMealReminder() {
     let dueToastShown = false;
     visibleReminders.forEach(reminder => {
         const { item, dueAt, source } = reminder;
+        if (source === 'timed_med') {
+            const { med, info } = item;
+            const fullTitle = window.CentralMedTracker?.formatMedFullTitle?.(med) || med.name;
+            const card = document.createElement('div');
+            card.className = 'home-reminder-card home-reminder-card--timed-med is-due';
+            card.style.setProperty('--reminder-color', med.color || '#a78bfa');
+            card.dataset.timedMed = med.name;
+            const icon = document.createElement('i'); icon.className = 'ph-fill ph-pill home-reminder-icon'; icon.setAttribute('aria-hidden', 'true');
+            const body = document.createElement('div'); body.className = 'home-reminder-body';
+            const label = document.createElement('div'); label.className = 'home-reminder-title'; label.textContent = fullTitle;
+            const warning = document.createElement('div'); warning.className = 'home-reminder-overdue-label';
+            warning.innerHTML = `<i class="ph-bold ph-clock" aria-hidden="true"></i><span>${escapeMedicationText(info.earliestDueTime)} · ${english ? 'Waiting to be taken' : 'Alım bekliyor'}</span>`;
+            body.append(label, warning);
+            const actions = document.createElement('div'); actions.className = 'home-reminder-med-actions';
+            const badgeChip = document.createElement('span'); badgeChip.className = 'med-dose-badge is-due home-reminder-med-badge'; badgeChip.textContent = info.label;
+            const takeBtn = document.createElement('button'); takeBtn.type = 'button'; takeBtn.className = 'home-reminder-dismiss home-reminder-take-btn';
+            takeBtn.textContent = english ? 'Mark taken' : 'İçtim';
+            takeBtn.addEventListener('click', () => window.CentralMedTracker?.recordTake(med.name, { context: 'reminder' }));
+            actions.append(badgeChip, takeBtn);
+            card.append(icon, body, actions);
+            list.appendChild(card);
+            return;
+        }
         const arrived = dueAt <= now;
         const due = source === 'note' ? noteReminderExpired(item, now) : arrived;
         const remaining = Math.max(0, Math.ceil((dueAt - now) / 60000));
@@ -5108,13 +5867,20 @@ function schedulePostMealReminder() {
         const body = document.createElement('div'); body.className = 'home-reminder-body';
         const label = document.createElement('div'); label.className = `home-reminder-title${source === 'note' ? ' note-reminder-title' : ''}`; label.textContent = source === 'note' ? item.text : source === 'measurement' ? (english ? 'Post-meal glucose measurement' : 'Yemek sonrası kan şekeri ölçümü') : (['Yeni Hatırlatma', 'Sabah İlacı'].includes(item.label) ? (window.GLKOAITestLanguage?.translate(item.label) || item.label) : reminderLabel(item));
         const status = document.createElement('div'); status.className = 'home-reminder-status';
-        const duration = remaining >= 60 ? `${Math.floor(remaining / 60)} ${english ? 'h' : 'sa'} ${String(remaining % 60).padStart(2, '0')} ${english ? 'min' : 'dk'}` : `${String(remaining).padStart(2, '0')} ${english ? 'min' : 'dk'}`;
-        status.textContent = source === 'note' ? (due ? (english ? `Expired: ${when}` : `${when} · Süresi doldu`) : (english ? `Note reminder · ${when}` : `Not bildirimi · ${when}`)) : due ? (english ? `Due: ${when}` : `${when} · Zamanı geldi`) : (english ? `${when} · ${duration} remaining` : `${when} · ${duration} kaldı`);
+        const isBodyStd = source === 'recurring' && (item.standardReminder === 'weight' || item.standardReminder === 'waist');
+        if (isBodyStd && typeof window.formatBodyMeasurementCountdown === 'function') {
+            const cd = window.formatBodyMeasurementCountdown(dueAt, now, english);
+            status.textContent = cd.state === 'due' ? cd.text : `${when} · ${cd.text}`;
+            status.classList.add('body-countdown-singleline');
+        } else {
+            const duration = remaining >= 60 ? `${Math.floor(remaining / 60)} ${english ? 'h' : 'sa'} ${String(remaining % 60).padStart(2, '0')} ${english ? 'min' : 'dk'}` : `${String(remaining).padStart(2, '0')} ${english ? 'min' : 'dk'}`;
+            status.textContent = source === 'note' ? (due ? (english ? `Expired: ${when}` : `${when} · Süresi doldu`) : (english ? `Note reminder · ${when}` : `Not bildirimi · ${when}`)) : due ? (english ? `Due: ${when}` : `${when} · Zamanı geldi`) : (english ? `${when} · ${duration} remaining` : `${when} · ${duration} kaldı`);
+        }
         body.appendChild(label);
         if (due) {
             const warning = document.createElement('div'); warning.className = 'home-reminder-overdue-label';
             const warningIcon = document.createElement('i'); warningIcon.className = 'ph-bold ph-warning-circle'; warningIcon.setAttribute('aria-hidden', 'true');
-            const warningText = document.createElement('span'); warningText.textContent = english ? 'Overdue' : 'Süresi geçti';
+            const warningText = document.createElement('span'); warningText.textContent = isBodyStd ? (english ? 'Time to measure' : 'Ölçüm zamanı') : (english ? 'Overdue' : 'Süresi geçti');
             warning.append(warningIcon, warningText); body.appendChild(warning);
         }
         body.appendChild(status); card.append(icon, body);
@@ -5161,6 +5927,8 @@ function schedulePostMealReminder() {
         if (reminder.source === 'note' && reminder.item.durationType === 'timed' && Number.isFinite(reminder.item.durationMinutes)) { const end = reminder.dueAt + reminder.item.durationMinutes * 60000; if (end > now) result.push(end); }
         return result;
     });
+    const nextTimedMedAt = window.CentralMedTracker?.getNextTimedMedTimestamp?.(new Date(now));
+    if (Number.isFinite(nextTimedMedAt) && nextTimedMedAt > now) transitionTimes.push(nextTimedMedAt);
     const nextTransition = transitionTimes.length ? Math.min(...transitionTimes) : null;
     if (catchUpPending) postMealReminderTimer = setTimeout(schedulePostMealReminder, 1000);
     else if (nextTransition !== null) postMealReminderTimer = setTimeout(schedulePostMealReminder, Math.min(nextTransition - now + 20, 60000));
@@ -5193,7 +5961,8 @@ function refreshReminderEmptyState() {
     if (!empty) return;
     const hasMeasurement = DataManager.getAll().some(item => item && Number.isFinite(item.postMealReminderAt));
     const hasManual = AssistantManager.data.some(item => item && (item.type === 'one_time' || item.type === 'alarm' || (item.type === 'note' && item.notify && validNoteTimestamp(item.notifyAt))));
-    empty.hidden = hasMeasurement || hasManual;
+    const hasDueTimedMeds = (window.CentralMedTracker?.getDueTimedMeds?.() || []).length > 0;
+    empty.hidden = hasMeasurement || hasManual || hasDueTimedMeds;
 }
 function renderOneTimeReminders(force = false) {
     const container = document.getElementById('oneTimeRemindersArea');
@@ -5204,6 +5973,32 @@ function renderOneTimeReminders(force = false) {
     AssistantManager.data.filter(item => item && item.type === 'note' && item.notify && validNoteTimestamp(item.notifyAt)).forEach(item => items.push({ source: 'note', item, dueAt: item.notifyAt }));
     items.sort((a, b) => a.dueAt - b.dueAt);
     container.replaceChildren();
+    const dueTimedMeds = window.CentralMedTracker?.getDueTimedMeds?.() || [];
+    dueTimedMeds.forEach(({ med, info }) => {
+        const fullTitle = window.CentralMedTracker?.formatMedFullTitle?.(med) || med.name;
+        const card = document.createElement('div');
+        card.className = 'one-time-reminder one-time-reminder--timed-med is-due';
+        card.style.setProperty('--reminder-color', med.color || '#a78bfa');
+        const heading = document.createElement('div');
+        heading.className = 'one-time-reminder-heading';
+        const label = document.createElement('span');
+        label.className = 'one-time-reminder-label';
+        label.textContent = fullTitle;
+        const badgeChip = document.createElement('span');
+        badgeChip.className = 'med-dose-badge is-due home-reminder-med-badge';
+        badgeChip.textContent = info.label;
+        const takeBtn = document.createElement('button');
+        takeBtn.type = 'button';
+        takeBtn.className = 'home-reminder-dismiss home-reminder-take-btn';
+        takeBtn.textContent = english ? 'Mark taken' : 'İçtim';
+        takeBtn.addEventListener('click', () => window.CentralMedTracker?.recordTake(med.name, { context: 'reminder' }));
+        heading.append(label, badgeChip, takeBtn);
+        const desc = document.createElement('p');
+        desc.className = 'one-time-reminder-date';
+        desc.textContent = `${info.earliestDueTime} · ${english ? 'Scheduled daily dose pending' : 'Saatli günlük doz bekliyor'}`;
+        card.append(heading, desc);
+        container.appendChild(card);
+    });
     items.forEach(({ source, item, dueAt }) => {
         if (source === 'note') {
             const now = Date.now(), expired = noteReminderExpired(item, now);
@@ -5343,15 +6138,28 @@ function setMainView(view, scroll = true) {
         };
         (containers[previousView] || []).forEach(id => closeExpandedSections(document.getElementById(id)));
     }
+    if (previousView !== view) {
+        try { window.LabPreviewRegistry?.revokeAll(); } catch (_) {}
+    }
     mainCurrentView = view;
     updateMainSectionHeading();
-    const setVisible = (id, visible) => { const el = document.getElementById(id); if (el) el.style.display = visible ? '' : 'none'; };
+    const setVisible = (id, visible) => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        const wasHidden = el.style.display === 'none';
+        el.style.display = visible ? '' : 'none';
+        if (visible && (previousView !== view || wasHidden)) window.GLKTransition?.enter(el);
+    };
     setVisible('todaySummary', view === 'home');
     setVisible('sleepTracker', view === 'measurements' || view === 'edit');
     setVisible('medicationModule', view === 'measurements');
     if (view === 'measurements') window.MedicationModule?.render();
     const reminderList = document.getElementById('homeReminderList');
-    if (reminderList) reminderList.style.display = view === 'home' && !reminderList.hidden ? '' : 'none';
+    if (reminderList) {
+        const showRem = view === 'home' && !reminderList.hidden;
+        reminderList.style.display = showRem ? '' : 'none';
+        if (showRem && previousView !== view) window.GLKTransition?.enter(reminderList);
+    }
     setVisible('inputForm', ['measurements', 'lifestyle', 'reminders', 'edit'].includes(view));
     setVisible('stickyHeader', view === 'edit');
     setVisible('glucoseContainer', view === 'measurements' || view === 'edit');
@@ -5365,10 +6173,14 @@ function setMainView(view, scroll = true) {
     if (view === 'history' && previousView !== view) renderList();
     if (view === 'home' || view === 'edit') updateHeaderStats();
     const report = document.getElementById('reportSection');
-    if (report) report.classList.toggle('hidden', view !== 'analysis');
+    if (report) {
+        report.classList.toggle('hidden', view !== 'analysis');
+        if (view === 'analysis') window.GLKTransition?.enter(report);
+    }
     if(view === 'analysis')window.HealthReport?.renderDashboard();
+    const activeNavView = view === 'analysis' ? 'history' : view;
     document.querySelectorAll('[data-main-view]').forEach(button => {
-        if (button.dataset.mainView === view) button.setAttribute('aria-current', 'page');
+        if (button.dataset.mainView === activeNavView) button.setAttribute('aria-current', 'page');
         else button.removeAttribute('aria-current');
     });
     window.ProfilePage?.applyModules(view);
@@ -6253,8 +7065,11 @@ async function downloadDoctorReportPDF() {
 // 10. MODAL İŞLEMLERİ
 // Ürün gücü kutudaki değer; kullanım miktarı ayrı bir bilgidir.
 function formatMedicationStrength(m) {
-    const text=String(m?.strengthText||'').trim();
-    return text || (m?.dose ? String(m.dose).trim()+' mg' : '');
+    const text = String(m?.strengthText || '').trim();
+    if (text) return text;
+    const raw = String(m?.dose || '').trim();
+    if (!raw) return '';
+    return /^[0-9]+(?:[.,][0-9]+)?(?:\s*\/\s*[0-9]+(?:[.,][0-9]+)?)*$/.test(raw) ? raw + ' mg' : raw;
 }
 function normalizeMedicationStrength(value) {
     const raw=String(value||'').trim();
@@ -6645,94 +7460,56 @@ function renderCustomSymptoms() {
 function renderMainPageMeds() {
     const medsListDiv = document.getElementById('medsList');
     if (!medsListDiv) return;
-    
     medsListDiv.innerHTML = '';
     const profile = DataManager.getProfile();
-    const meds = profile.medications || [];
-    const history = DataManager.getAll();
-    const todayStr = new Date().toLocaleDateString('tr-TR');
+    const meds = (profile.medications || []).filter(m => m?.name);
     const section = document.getElementById('medsSection');
-    
-    if(section && meds.length > 0) {
-        section.classList.remove('hidden');
-    } else if(section) {
-        section.classList.add('hidden');
-    }
-    
-    meds.forEach((m, index) => {
-        // Hassas ilaç eşleştirme (Normalize edilmiş tam isim kontrolü)
-        const lastLog = history.find(h => {
-            if (!h.drugs) return false;
-            const normalizedTarget = normalizeMedName(m.name);
-            return h.drugs.split(',').some(raw => {
-                const cleanName = raw.replace(/\s*\(.*?\)/g, '').replace(/\s*\[.*?\]/g, '').trim();
-                return normalizeMedName(cleanName) === normalizedTarget;
-            });
-        });
-        
-        let isTakenToday = false, lastTakenLabel = "Henüz yok", badgeHtml = '';
-        
-        if (lastLog) {
-            if (lastLog.dateStr === todayStr) {
-                isTakenToday = true;
-                lastTakenLabel = `Bugün ${lastLog.time}`;
-                badgeHtml = `<div class="med-status-badge med-taken"><i class="ph-bold ph-check"></i></div>`;
-            } else {
-                const yest = new Date(Date.now() - 86400000).toLocaleDateString('tr-TR');
-                lastTakenLabel = (lastLog.dateStr === yest) ? "Dün alındı" : lastLog.dateStr;
-            }
-        }
-        
-        const borderClass = isTakenToday ? 'border-emerald-500/30' : 'border-slate-700';
-        const color = m.color || getMedColor(m.name);
-        
-        const btn = document.createElement('button');
-        btn.className = `med-btn group p-2 rounded-xl border ${borderClass} bg-slate-800 transition flex flex-col items-center gap-1 select-none touch-none relative`;
-        btn.innerHTML = `
-            ${badgeHtml}
-            <i class="ph-fill ph-pill text-2xl group-hover:scale-110 transition pointer-events-none"
-               style="color: ${isTakenToday ? '#34d399' : color}"></i>
-            <div class="flex flex-col items-center leading-none pointer-events-none w-full">
-                <span class="text-[9px] font-bold ${isTakenToday ? 'text-emerald-100' : 'text-slate-300'} text-center break-words w-full">
-                    ${m.name}
-                </span>
-                ${formatMedicationStrength(m) ? `<span class="text-[8px] text-slate-500 font-medium mt-0.5">${escapeMedicationText(formatMedicationStrength(m))}</span>` : ''}
-                <span class="last-taken-text text-[8px] text-slate-600 mt-1">${lastTakenLabel}</span>
-            </div>
-        `;
-        
-        // Sadece tıklama efekti (basınca küçülme)
-        btn.addEventListener('pointerdown', () => btn.style.transform = "scale(0.95)");
-        btn.addEventListener('pointerup', () => btn.style.transform = "scale(1)");
-        btn.addEventListener('pointerleave', () => btn.style.transform = "scale(1)");
-        
-        btn.dataset.name = m.name;
-        btn.dataset.dose = m.dose || '';
-        btn.dataset.strength = formatMedicationStrength(m);
-        btn.dataset.color = color;
-        btn.dataset.baseBorder = isTakenToday ? 'rgba(16, 185, 129, 0.3)' : '#334155';
-
-        btn.onclick = function() {
-            if(this.style.transform === "scale(0.95)") return;
-            const shouldActivate = !this.classList.contains('btn-active-med');
-            setMedicationSelection(m.name, shouldActivate);
-        };
-        medsListDiv.appendChild(btn);
-    });
-    
+    if (section) section.classList.toggle('hidden', meds.length === 0);
+    medsListDiv.className = 'med-unified-list';
+    meds.forEach(m => medsListDiv.appendChild(CentralMedTracker.createUnifiedCard(m, 'home', 'home-med-card')));
     updateHeaderDots();
-    renderGlucoseEntryMeds(); // Glikoz ekranındaki ilaçları da güncelle
-    renderBpEntryMeds(); // Tansiyon ekranındaki ilaçları güncelle
-    renderNutritionMeds(); // Beslenme ekranındaki ilaçları güncelle
-    renderActivityMeds(); // Aktivite ekranındaki spor takviyelerini güncelle
+    renderGlucoseEntryMeds();
+    renderBpEntryMeds();
+    renderNutritionMeds();
+    renderActivityMeds();
     renderSymptomMeds();
-    renderActivityButtons(); // Aktiviteleri yükle
+    renderActivityButtons();
 }
 
 const CentralMedTracker = (() => {
-    let undoToastTimer = null;
     let currentMealSlotId = 1;
+    let openControlDrawerKey = null;
+    let pendingMealSavePromptKeys = [];
+    const drawerDraftByKey = new Map();
     const say = (tr, en) => window.GLKOAITestLanguage?.currentLang === 'en' ? en : tr;
+    const VALID_TIMINGS = ['once_daily', 'with_meal', 'before_meal', 'after_meal', 'any', 'morning_single', 'evening', 'with_activity', 'as_needed'];
+
+    function isMealScopedMed(med) {
+        return ['with_meal', 'before_meal', 'after_meal'].includes(med?.usageTiming);
+    }
+    function isSingleDoseMed(med) {
+        if (!med) return false;
+        if (isMealScopedMed(med)) return false;
+        if (med.usageTiming === 'once_daily' || med.usageTiming === 'morning_single') return true;
+        if (med.frequency === 'needed' || med.frequency === 'occasional' || med.usageTiming === 'as_needed') return false;
+        return getTargetCount(med) === 1;
+    }
+    function getEditableTimingValue(med) {
+        const raw = med?.usageTiming || '';
+        if (['once_daily', 'with_meal', 'before_meal', 'after_meal', 'with_activity', 'as_needed'].includes(raw)) return raw;
+        if (isSingleDoseMed(med)) return 'once_daily';
+        return 'once_daily';
+    }
+    function formatMedFullTitle(med) {
+        const name = String(med?.name || '').trim();
+        const rawStrength = formatMedicationStrength(med);
+        if (!rawStrength) return name;
+        const strength = rawStrength.replace(/(\d)\s+(mg|mcg|ug|iu|ml|g|gr|tab|tb|kapsül|damla)\b/gi, '$1\u00A0$2');
+        const normName = name.toLocaleLowerCase('tr').replace(/\s+/g, '');
+        const normStr = strength.toLocaleLowerCase('tr').replace(/\s+/g, '');
+        if (normName.includes(normStr)) return name;
+        return `${name} ${strength}`;
+    }
     function getTodayDateStr() {
         const now = new Date();
         return `${String(now.getDate()).padStart(2, '0')}.${String(now.getMonth() + 1).padStart(2, '0')}.${now.getFullYear()}`;
@@ -6741,23 +7518,43 @@ const CentralMedTracker = (() => {
         const now = new Date();
         return `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
     }
+    function getMedScheduledTimes(med) {
+        if (!med) return [];
+        const list = Array.isArray(med.intakeTimes) && med.intakeTimes.length
+            ? med.intakeTimes
+            : (String(med.time || '').match(/\b(?:[01]\d|2[0-3]):[0-5]\d\b/g) || []);
+        return [...new Set(list.filter(t => /^([01]\d|2[0-3]):[0-5]\d$/.test(String(t || ''))))].sort();
+    }
+    function isScheduledToday(med, now = new Date()) {
+        if (!med) return false;
+        if (med.frequency === 'needed' || med.frequency === 'occasional' || med.usageTiming === 'as_needed') return false;
+        if (med.frequency === 'days') {
+            const days = Array.isArray(med.scheduleDays) ? med.scheduleDays : [];
+            return days.includes(now.getDay());
+        }
+        return true;
+    }
     function advanceMealSlot() {
         currentMealSlotId += 1;
         refreshAll();
     }
     function getTargetCount(med) {
         if (!med) return 1;
+        if (med.usageTiming === 'once_daily' || med.usageTiming === 'morning_single') return 1;
+        if (med.dailyTarget === 0) return 0;
         const explicitTarget = Number(med.dailyTarget);
         if (Number.isInteger(explicitTarget) && explicitTarget >= 1 && explicitTarget <= 12) return explicitTarget;
         if (med.frequency === 'needed' || med.frequency === 'occasional' || med.usageTiming === 'as_needed') return 0;
-        const times = Array.isArray(med.intakeTimes) ? med.intakeTimes.filter(Boolean) : [];
-        if (times.length > 0) return times.length;
-        const parsed = String(med.time || '').match(/\b(?:[01]\d|2[0-3]):[0-5]\d\b/g);
-        if (parsed && parsed.length > 0) return parsed.length;
-        if (med.usageTiming === 'with_meal') {
-            const plannedMeals = Number(DataManager.getProfile()?.dietPlan?.mainMeals);
-            return Number.isInteger(plannedMeals) && plannedMeals >= 1 && plannedMeals <= 6 ? plannedMeals : 3;
+        const times = getMedScheduledTimes(med);
+        if (isMealScopedMed(med)) {
+            if (times.length > 0) return times.length;
+            const legacyDoseCount = Number(med.doseCount);
+            if (Number.isInteger(legacyDoseCount) && legacyDoseCount >= 1 && legacyDoseCount <= 12) return legacyDoseCount;
+            return 0;
         }
+        if (times.length > 0) return times.length;
+        const legacyDoseCount = Number(med.doseCount);
+        if (Number.isInteger(legacyDoseCount) && legacyDoseCount >= 1 && legacyDoseCount <= 12) return legacyDoseCount;
         return 1;
     }
     function recordContainsMed(record, targetKey) {
@@ -6782,24 +7579,118 @@ const CentralMedTracker = (() => {
             .sort((a, b) => Number(b.timestamp || 0) - Number(a.timestamp || 0));
         return { count: records.length, latestRecord: records[0] || null, records };
     }
+    function getTimedDueInfo(med, now = new Date()) {
+        const empty = { isDue: false, dueTimes: [], earliestDueTime: '', dueAtTimestamp: null, nextUpcomingTimestamp: null };
+        if (!med || isMealScopedMed(med) || !isScheduledToday(med, now)) return empty;
+        const times = getMedScheduledTimes(med);
+        if (!times.length) return empty;
+        const nowMs = now.getTime();
+        const dueTimes = [];
+        let earliestDueTs = null;
+        let nextUpcomingTs = null;
+        for (const hhmm of times) {
+            const [hh, mm] = hhmm.split(':').map(Number);
+            const slotDate = new Date(now.getFullYear(), now.getMonth(), now.getDate(), hh, mm, 0, 0);
+            const ts = slotDate.getTime();
+            if (ts <= nowMs) {
+                dueTimes.push(hhmm);
+                if (earliestDueTs === null || ts < earliestDueTs) earliestDueTs = ts;
+            } else if (nextUpcomingTs === null || ts < nextUpcomingTs) {
+                nextUpcomingTs = ts;
+            }
+        }
+        const target = getTargetCount(med);
+        const taken = getTodayIntakes(med.name).count;
+        const neededNow = Math.min(dueTimes.length, target > 0 ? target : dueTimes.length);
+        const isDue = dueTimes.length > 0 && taken < neededNow;
+        const label = target > 0 ? `${taken}/${target}` : String(taken);
+        return {
+            isDue,
+            dueTimes,
+            earliestDueTime: dueTimes[0] || '',
+            dueAtTimestamp: earliestDueTs,
+            nextUpcomingTimestamp: nextUpcomingTs,
+            taken,
+            target,
+            label
+        };
+    }
+    function getDueTimedMeds(now = new Date()) {
+        if (window.ProfilePage?.reminderPaused?.('medication')) return [];
+        const meds = (DataManager.getProfile()?.medications || []).filter(m => m?.name);
+        const seen = new Set();
+        const due = [];
+        for (const med of meds) {
+            const k = normalizeMedName(med.name);
+            if (!k || seen.has(k)) continue;
+            seen.add(k);
+            const info = getTimedDueInfo(med, now);
+            if (info.isDue) due.push({ med, info });
+        }
+        return due;
+    }
+    function getNextTimedMedTimestamp(now = new Date()) {
+        if (window.ProfilePage?.reminderPaused?.('medication')) return null;
+        const meds = (DataManager.getProfile()?.medications || []).filter(m => m?.name);
+        let earliest = null;
+        for (const med of meds) {
+            const info = getTimedDueInfo(med, now);
+            if (Number.isFinite(info.nextUpcomingTimestamp)) {
+                if (earliest === null || info.nextUpcomingTimestamp < earliest) earliest = info.nextUpcomingTimestamp;
+            }
+        }
+        return earliest;
+    }
+    function getUnmarkedMealMedsForCurrentSlot() {
+        const meds = (DataManager.getProfile()?.medications || []).filter(m => m?.name && isMealScopedMed(m));
+        const seen = new Set();
+        const unmarked = [];
+        for (const med of meds) {
+            const k = normalizeMedName(med.name);
+            if (!k || seen.has(k)) continue;
+            seen.add(k);
+            const target = getTargetCount(med);
+            const info = getTodayIntakes(med.name);
+            if (target > 0 && info.count >= target) continue;
+            const markedThisSlot = info.records.some(rec => rec.mealSlotId === currentMealSlotId);
+            if (!markedThisSlot) unmarked.push(med);
+        }
+        return unmarked;
+    }
+    function showMealSaveMedReminder(meds = []) {
+        const keys = [...new Set(meds.map(m => normalizeMedName(m?.name || '')).filter(Boolean))];
+        pendingMealSavePromptKeys = keys;
+        const details = document.getElementById('nutritionMedsDetails');
+        if (details && keys.length) details.open = true;
+        renderNutritionMeds();
+        const banner = document.getElementById('mealMedReminderBanner');
+        if (banner) banner.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+    function dismissMealSaveMedReminder() {
+        pendingMealSavePromptKeys = [];
+        renderNutritionMeds();
+    }
     function getBadgeState(med, context = '') {
         const target = getTargetCount(med);
         const info = getTodayIntakes(med?.name || '');
         const taken = info.count;
+        const singleDose = isSingleDoseMed(med);
         const label = target > 0 ? `${taken}/${target}` : String(taken);
         const isTaken = taken > 0;
         const isComplete = target > 0 ? taken >= target : taken > 0;
-        const takenThisMealSlot = info.records.some(r => r && r.mealSlotId === currentMealSlotId);
-        const isMealScoped = context === 'nutrition' && med?.usageTiming === 'with_meal';
-        const visuallyActive = isMealScoped && !isComplete ? takenThisMealSlot : isTaken;
+        const isLockedDone = singleDose && taken >= 1;
+        const dueInfo = getTimedDueInfo(med);
         return {
             taken,
             target,
             label,
             isTaken,
             isComplete,
-            takenThisMealSlot,
-            visuallyActive,
+            isSingleDose: singleDose,
+            isLockedDone,
+            visuallyActive: isTaken,
+            isDue: dueInfo.isDue,
+            dueInfo,
             latestRecord: info.latestRecord,
             records: info.records
         };
@@ -6811,14 +7702,14 @@ const CentralMedTracker = (() => {
         const kind = med.productKind || med.productType || '';
         if (context === 'glucose') {
             if (areas) return areas.includes('glucose') || med.isDiabetesMed === true || med.isGlucoseMed === true;
-            return med.isDiabetesMed === true || med.isGlucoseMed === true || timing === 'with_meal';
+            return med.isDiabetesMed === true || med.isGlucoseMed === true || isMealScopedMed(med);
         }
         if (context === 'pressure') {
             if (areas) return areas.includes('pressure') || med.isBpMed === true;
             return med.isBpMed === true;
         }
         if (context === 'nutrition') {
-            if (timing === 'with_meal') return true;
+            if (isMealScopedMed(med)) return true;
             return !areas || areas.includes('nutrition');
         }
         if (context === 'activity') {
@@ -6833,8 +7724,8 @@ const CentralMedTracker = (() => {
     function sortForContext(meds, context) {
         return meds.slice().sort((a, b) => {
             if (context === 'nutrition') {
-                const aMeal = a.usageTiming === 'with_meal' ? 0 : 1;
-                const bMeal = b.usageTiming === 'with_meal' ? 0 : 1;
+                const aMeal = isMealScopedMed(a) ? 0 : 1;
+                const bMeal = isMealScopedMed(b) ? 0 : 1;
                 if (aMeal !== bMeal) return aMeal - bMeal;
             }
             if (context === 'activity') {
@@ -6847,53 +7738,32 @@ const CentralMedTracker = (() => {
     }
     function timingShortTag(med) {
         switch (med?.usageTiming) {
-            case 'with_meal': return say('Öğünle', 'With meal');
+            case 'once_daily':
+            case 'morning_single':
+                return say('Günde 1 / Tek Doz', 'Once daily (1x)');
+            case 'with_meal':
+                return say('Öğünle', 'With meal');
+            case 'before_meal':
+                return say('Öğün Öncesi', 'Before meal');
+            case 'after_meal':
+                return say('Öğün Sonrası', 'After meal');
             case 'with_activity': return say('Aktiviteyle', 'With activity');
-            case 'morning_single': return say('Sabah · tek', 'Morning · 1x');
             case 'evening': return say('Akşam', 'Evening');
             case 'as_needed': return say('Gerektiğinde', 'As needed');
             default: {
-                const times = Array.isArray(med?.intakeTimes) ? med.intakeTimes.filter(Boolean) : [];
+                const times = getMedScheduledTimes(med);
                 return times.length ? times.slice(0, 2).join(', ') : '';
             }
         }
     }
-    function showUndoToast(message, onUndo) {
-        let bar = document.getElementById('medUndoToast');
-        if (!bar) {
-            bar = document.createElement('div');
-            bar.id = 'medUndoToast';
-            bar.className = 'med-undo-toast no-print';
-            bar.setAttribute('role', 'status');
-            bar.setAttribute('aria-live', 'polite');
-            document.body.appendChild(bar);
-        }
-        if (undoToastTimer) clearTimeout(undoToastTimer);
-        bar.replaceChildren();
-        const text = document.createElement('span');
-        text.className = 'med-undo-toast-text';
-        text.textContent = message;
-        bar.appendChild(text);
-        if (typeof onUndo === 'function') {
-            const btn = document.createElement('button');
-            btn.type = 'button';
-            btn.className = 'med-undo-toast-btn';
-            btn.textContent = say('GERİ AL', 'UNDO');
-            btn.addEventListener('click', () => {
-                if (undoToastTimer) clearTimeout(undoToastTimer);
-                bar.classList.remove('is-visible');
-                onUndo();
-            });
-            bar.appendChild(btn);
-        }
-        bar.classList.add('is-visible');
-        undoToastTimer = setTimeout(() => {
-            bar.classList.remove('is-visible');
-            undoToastTimer = null;
-        }, 5500);
+    function showUndoToast() {
+        const bar = document.getElementById('medUndoToast');
+        if (bar) bar.remove();
     }
     function refreshAll() {
         try {
+            const staleToast = document.getElementById('medUndoToast');
+            if (staleToast) staleToast.remove();
             if (typeof renderGlucoseEntryMeds === 'function') renderGlucoseEntryMeds();
             if (typeof renderBpEntryMeds === 'function') renderBpEntryMeds();
             if (typeof renderNutritionMeds === 'function') renderNutritionMeds();
@@ -6901,12 +7771,81 @@ const CentralMedTracker = (() => {
             if (typeof renderSymptomMeds === 'function') renderSymptomMeds();
             if (typeof renderMainPageMeds === 'function') renderMainPageMeds();
             window.MedicationModule?.render();
+            window.ProfilePage?.refreshProducts?.();
             if (typeof renderList === 'function') renderList();
             if (typeof updateHeaderStats === 'function') updateHeaderStats();
             if (typeof updateHeaderDots === 'function') updateHeaderDots();
+            if (typeof schedulePostMealReminder === 'function') schedulePostMealReminder();
         } catch (err) {
             console.error('CentralMedTracker refresh error:', err);
         }
+    }
+    function buildDrugsLabel(med, { strength, amount, time }) {
+        const safeStrength = strength ? ` (${strength})` : '';
+        const safeAmount = amount ? ` (${String(amount).replace(/[,()[\]]/g, ' ')})` : '';
+        return `${med.name}${safeStrength}${safeAmount} [${time}]`;
+    }
+    function updateMedTiming(medName, usageTiming, dailyTargetRaw = '') {
+        const targetKey = normalizeMedName(medName);
+        if (!targetKey) return false;
+        const before = DataManager.getProfile();
+        const profile = JSON.parse(JSON.stringify(before));
+        const meds = Array.isArray(profile.medications) ? profile.medications : [];
+        let index = meds.findIndex(m => normalizeMedName(m?.name) === targetKey);
+        if (index < 0) {
+            const fromProfile = window.ProfilePage?.profileProducts?.(profile)?.find(m => normalizeMedName(m?.name) === targetKey);
+            if (!fromProfile) return false;
+            meds.push({ ...fromProfile });
+            index = meds.length - 1;
+        }
+        const prev = meds[index];
+        const nextTiming = VALID_TIMINGS.includes(usageTiming) ? usageTiming : 'once_daily';
+        const mealScoped = ['with_meal', 'before_meal', 'after_meal'].includes(nextTiming);
+
+        let nextTarget = null;
+        if (nextTiming === 'once_daily' || nextTiming === 'morning_single') {
+            nextTarget = 1;
+        } else if (nextTiming === 'as_needed') {
+            nextTarget = 0;
+        } else if (dailyTargetRaw !== '' && dailyTargetRaw !== null && dailyTargetRaw !== undefined) {
+            const parsed = Number(dailyTargetRaw);
+            if (Number.isInteger(parsed) && parsed >= 1 && parsed <= 12) nextTarget = parsed;
+            else if (parsed === 0) nextTarget = 0;
+        } else if (mealScoped) {
+            nextTarget = 0;
+        }
+
+        const updatedMed = {
+            ...prev,
+            usageTiming: nextTiming,
+            dailyTarget: nextTarget
+        };
+        delete updatedMed._profilePending;
+
+        if (nextTiming === 'once_daily' || nextTiming === 'morning_single') {
+            updatedMed.doseCount = 1;
+            if (Array.isArray(updatedMed.intakeTimes) && updatedMed.intakeTimes.length > 1) {
+                updatedMed.intakeTimes = [updatedMed.intakeTimes[0]];
+                updatedMed.time = updatedMed.intakeTimes[0];
+            }
+        } else if (mealScoped) {
+            const areas = Array.isArray(updatedMed.displayAreas) ? updatedMed.displayAreas.slice() : ['nutrition', 'symptom'];
+            if (!areas.includes('nutrition')) areas.push('nutrition');
+            updatedMed.displayAreas = areas;
+            if (nextTarget && nextTarget >= 1) updatedMed.doseCount = nextTarget;
+            else delete updatedMed.doseCount;
+        } else if (nextTiming === 'with_activity') {
+            const areas = Array.isArray(updatedMed.displayAreas) ? updatedMed.displayAreas.slice() : ['nutrition', 'activity'];
+            if (!areas.includes('activity')) areas.push('activity');
+            updatedMed.displayAreas = areas;
+        }
+
+        meds[index] = updatedMed;
+        profile.medications = meds;
+        DataManager.saveProfile(profile);
+        window.ProfilePage?.productSaved?.(updatedMed, null);
+        refreshAll();
+        return true;
     }
     function recordTake(medName, opts = {}) {
         if (document.body.classList.contains('edit-mode-active')) {
@@ -6914,20 +7853,27 @@ const CentralMedTracker = (() => {
             return null;
         }
         const profile = DataManager.getProfile();
-        const med = (profile.medications || []).find(m => normalizeMedName(m?.name) === normalizeMedName(medName));
+        const targetKey = normalizeMedName(medName);
+        const med = (profile.medications || []).find(m => normalizeMedName(m?.name) === targetKey);
         if (!med) return null;
+        // Single-dose (once-daily) products cap at 1/1; undo is strictly via pencil menu (↻).
+        if (isSingleDoseMed(med)) {
+            const todayInfo = getTodayIntakes(med.name);
+            if (todayInfo.count >= 1) {
+                return null;
+            }
+        }
         const dateStr = opts.dateStr || getTodayDateStr();
         const time = opts.time || getNowTimeStr();
         const timestamp = Number.isFinite(opts.timestamp) ? opts.timestamp : Date.now();
         const strength = formatMedicationStrength(med);
         const amount = String(opts.amount || med.intakeAmount || '').trim();
-        const safeAmount = amount ? ` (${amount.replace(/[,()[\]]/g, ' ')})` : '';
-        const drugs = `${med.name}${strength ? ' (' + strength + ')' : ''}${safeAmount} [${time}]`;
+        const drugs = buildDrugsLabel(med, { strength, amount, time });
         let id = Date.now();
         while (DataManager.getItem(id)) id++;
         const entry = buildIndependentEntry('medication', { dateStr, time, timestamp, drugs }, {}, id);
         entry.medicationIntakes = [{ name: med.name, strength, amount }];
-        if (opts.context === 'nutrition' || med.usageTiming === 'with_meal') {
+        if (opts.context === 'nutrition' || isMealScopedMed(med)) {
             entry.mealSlotId = currentMealSlotId;
         }
         const previous = DataManager.getAll().slice();
@@ -6938,21 +7884,17 @@ const CentralMedTracker = (() => {
             showToast(say('İlaç kaydı oluşturulamadı.', 'Could not save medicine intake.'), 'error');
             return null;
         }
+        if (pendingMealSavePromptKeys.includes(targetKey)) {
+            pendingMealSavePromptKeys = pendingMealSavePromptKeys.filter(k => k !== targetKey);
+        }
         refreshAll();
-        const state = getBadgeState(med, opts.context || '');
-        showUndoToast(
-            `${med.name} ${say('alındı', 'taken')} (${state.label})`,
-            () => undoLastTake(med.name, entry.id)
-        );
         return entry;
     }
     function undoLastTake(medName, specificRecordId = null) {
         const targetKey = normalizeMedName(medName);
         if (!targetKey) return false;
         const info = getTodayIntakes(medName);
-        const target = specificRecordId != null
-            ? (DataManager.getItem(specificRecordId) || info.latestRecord)
-            : info.latestRecord;
+        const target = specificRecordId != null ? (DataManager.getItem(specificRecordId) || info.latestRecord) : info.latestRecord;
         if (!target) return false;
         const isStandaloneSingle = target.type === 'medication_only' && (
             (Array.isArray(target.medicationIntakes) && target.medicationIntakes.length <= 1) ||
@@ -6979,84 +7921,402 @@ const CentralMedTracker = (() => {
             }
         }
         refreshAll();
-        showUndoToast(`${medName} ${say('alımı geri alındı', 'intake undone')}`);
         return true;
     }
     function toggleCard(medName, opts = {}) {
-        const profile = DataManager.getProfile();
-        const med = (profile.medications || []).find(m => normalizeMedName(m?.name) === normalizeMedName(medName));
-        if (!med) return;
-        const context = opts.context || '';
-        const state = getBadgeState(med, context);
-        if (context === 'nutrition' && med.usageTiming === 'with_meal' && state.takenThisMealSlot && !state.isComplete) {
-            const slotRec = state.records.find(r => r && r.mealSlotId === currentMealSlotId);
-            undoLastTake(med.name, slotRec ? slotRec.id : null);
-            return;
-        }
-        // Single-dose or already reached daily target: tapping again cleanly undoes last intake!
-        if ((state.target === 1 && state.taken >= 1) || (state.target >= 2 && state.taken >= state.target)) {
-            undoLastTake(med.name);
-        } else {
-            recordTake(med.name, opts);
-        }
+        return recordTake(medName, opts);
     }
-    function createUnifiedCard(med, context, extraClass = '') {
+    function getProductIconClass(med) {
+        const kind = med?.productKind || med?.productType || '';
+        if (kind === 'sports') return 'ph-fill ph-lightning';
+        if (kind === 'vitamin') return 'ph-fill ph-sun';
+        return 'ph-fill ph-pill';
+    }
+    function createUnifiedCard(med, context = 'general', extraClass = '', opts = {}) {
         const color = med.color || getMedColor(med.name);
         const state = getBadgeState(med, context);
-        const strength = formatMedicationStrength(med);
-        const timingText = timingShortTag(med);
-        const metaLine = [strength, timingText].filter(Boolean).join(' · ');
-        const wrap = document.createElement('div');
-        const slotPendingClass = state.isTaken && !state.visuallyActive ? 'med-card--slot-pending' : '';
-        wrap.className = `med-quick-card ${state.visuallyActive ? 'med-card--taken' : 'med-card--pending'} ${state.isComplete ? 'med-card--complete' : ''} ${slotPendingClass} ${extraClass}`.trim();
-        wrap.style.setProperty('--med-color', color);
-        wrap.dataset.name = med.name;
+        const medKey = normalizeMedName(med.name);
+        const drawerId = `${context}:${medKey}`;
+        const isDrawerOpen = openControlDrawerKey === drawerId;
+        const fullTitle = formatMedFullTitle(med);
+        const iconClass = getProductIconClass(med);
+
+        let subNote = '';
+        if (state.isDue) {
+            subNote = `${state.dueInfo.earliestDueTime} · ${say('Hatırlatma bekliyor', 'Reminder due')}`;
+        } else if (opts.profilePending) {
+            subNote = say('Bilgileri kontrol et', 'Review details');
+        }
+
+        const item = document.createElement('div');
+        item.className = [
+            'med-unified-card',
+            'med-quick-card',
+            state.visuallyActive ? 'med-card--taken' : 'med-card--pending',
+            state.isComplete ? 'med-card--complete' : '',
+            state.isLockedDone ? 'med-card--locked-done' : '',
+            state.isDue ? 'med-card--due' : '',
+            isDrawerOpen ? 'is-drawer-open' : '',
+            extraClass
+        ].filter(Boolean).join(' ');
+        item.style.setProperty('--med-color', color);
+        item.dataset.name = med.name;
+        item.dataset.context = context;
+
+        const row = document.createElement('div');
+        row.className = 'med-unified-row';
 
         const mainBtn = document.createElement('button');
         mainBtn.type = 'button';
-        mainBtn.className = 'med-quick-main';
+        mainBtn.className = 'med-unified-main';
         mainBtn.setAttribute('aria-pressed', String(state.visuallyActive));
-        mainBtn.setAttribute('aria-label', `${med.name} (${state.label}) — ${state.isComplete ? say('Geri almak için dokun', 'Tap to undo') : say('Alındı işaretle', 'Mark as taken')}`);
+        mainBtn.setAttribute(
+            'aria-label',
+            state.isLockedDone
+                ? `${fullTitle} (${state.label}) — ${say('Bugün tamamlandı, geri almak için kalem menüsünü kullan', 'Completed today, use pencil menu to undo')}`
+                : `${fullTitle} (${state.label}) — ${say('Alındı işaretle (+1)', 'Mark taken (+1)')}`
+        );
+
+        const badgeClass = state.isComplete ? 'is-complete' : state.isTaken ? 'is-partial' : state.isDue ? 'is-due' : 'is-pending';
         mainBtn.innerHTML = `
-            <span class="med-quick-accent" aria-hidden="true"></span>
-            <i class="ph-fill ph-pill med-quick-icon" aria-hidden="true"></i>
-            <span class="med-quick-text">
-                <strong class="med-quick-name">${escapeMedicationText(med.name)}</strong>
-                ${metaLine ? `<small class="med-quick-meta">${escapeMedicationText(metaLine)}</small>` : ''}
+            <i class="${iconClass} med-unified-icon" aria-hidden="true"></i>
+            <span class="med-unified-info">
+                <strong class="med-unified-title">${escapeMedicationText(fullTitle)}</strong>
+                ${subNote ? `<small class="med-unified-sub ${state.isDue ? 'is-due' : ''}">${escapeMedicationText(subNote)}</small>` : ''}
             </span>
+            <span class="med-dose-badge med-unified-badge ${badgeClass}" title="${escapeMedicationText(state.target > 0 ? say(`Bugün ${state.taken} / ${state.target} doz`, `${state.taken} of ${state.target} doses today`) : say(`Bugün ${state.taken} kez`, `${state.taken} taken today`))}">${escapeMedicationText(state.label)}</span>
         `;
-        mainBtn.addEventListener('click', () => toggleCard(med.name, { context }));
+        mainBtn.addEventListener('click', () => {
+            if (state.isLockedDone) return;
+            if (typeof opts.onTake === 'function') {
+                opts.onTake(med);
+            } else {
+                recordTake(med.name, { context });
+            }
+        });
 
-        const badge = document.createElement('span');
-        badge.className = `med-dose-badge ${state.isComplete ? 'is-complete' : state.isTaken ? 'is-partial' : 'is-pending'}`;
-        badge.textContent = state.label;
-        badge.setAttribute('title', state.target > 0
-            ? say(`Bugün ${state.taken} / ${state.target} doz`, `${state.taken} of ${state.target} doses today`)
-            : say(`Bugün ${state.taken} kez`, `${state.taken} taken today`));
+        const pencilBtn = document.createElement('button');
+        pencilBtn.type = 'button';
+        pencilBtn.className = `med-unified-pencil ${isDrawerOpen ? 'is-open' : ''}`.trim();
+        pencilBtn.setAttribute('aria-expanded', String(isDrawerOpen));
+        pencilBtn.setAttribute('aria-label', `${med.name}: ${say('Kontrolleri aç / kapat', 'Toggle controls')}`);
+        pencilBtn.title = say('Düzenle / Kontroller', 'Edit / Controls');
+        pencilBtn.innerHTML = '<i class="ph-bold ph-pencil-simple" aria-hidden="true"></i>';
+        pencilBtn.addEventListener('click', e => {
+            e.stopPropagation();
+            if (isDrawerOpen) {
+                drawerDraftByKey.delete(drawerId);
+                openControlDrawerKey = null;
+            } else {
+                openControlDrawerKey = drawerId;
+            }
+            refreshAll();
+        });
 
-        wrap.append(mainBtn, badge);
+        row.append(mainBtn, pencilBtn);
+        item.appendChild(row);
 
-        if (state.isTaken) {
+        if (isDrawerOpen) {
+            const drawer = document.createElement('div');
+            drawer.className = 'med-unified-drawer';
+            drawer.setAttribute('role', 'group');
+            drawer.setAttribute('aria-label', `${med.name} ${say('kontrolleri', 'controls')}`);
+
+            const initialTiming = getEditableTimingValue(med);
+            const initialTarget = (med.dailyTarget === 0) ? 0 : (state.target >= 1 ? state.target : 0);
+            const draft = drawerDraftByKey.get(drawerId) || { timing: initialTiming, target: initialTarget };
+            drawerDraftByKey.set(drawerId, draft);
+
+            const timingRow = document.createElement('div');
+            timingRow.className = 'med-drawer-timing-row';
+
+            const timingSelect = document.createElement('select');
+            timingSelect.className = 'med-drawer-timing-select';
+            timingSelect.setAttribute('aria-label', `${med.name}: ${say('Kullanım zamanlaması', 'Usage timing')}`);
+            const timingOptions = [
+                ['once_daily', say('Günde 1 / Tek Doz', 'Once daily (1x)')],
+                ['with_meal', say('Öğünle', 'With meal')],
+                ['before_meal', say('Öğün Öncesi', 'Before meal')],
+                ['after_meal', say('Öğün Sonrası', 'After meal')],
+                ['with_activity', say('Aktiviteyle', 'With activity')],
+                ['as_needed', say('Gerektiğinde', 'As needed')]
+            ];
+            timingOptions.forEach(([val, lbl]) => {
+                const opt = document.createElement('option');
+                opt.value = val;
+                opt.textContent = lbl;
+                if (draft.timing === val) opt.selected = true;
+                timingSelect.appendChild(opt);
+            });
+
+            const targetSelect = document.createElement('select');
+            targetSelect.className = 'med-drawer-target-select';
+            targetSelect.setAttribute('aria-label', `${med.name}: ${say('Günlük hedef adedi', 'Daily target doses')}`);
+            const targetOptions = [
+                ['0', say('Serbest', 'Free')],
+                ['1', say('1 doz', '1 dose')],
+                ['2', say('2 doz', '2 doses')],
+                ['3', say('3 doz', '3 doses')],
+                ['4', say('4 doz', '4 doses')],
+                ['5', say('5 doz', '5 doses')],
+                ['6', say('6 doz', '6 doses')]
+            ];
+            targetOptions.forEach(([val, lbl]) => {
+                const opt = document.createElement('option');
+                opt.value = val;
+                opt.textContent = lbl;
+                if (String(draft.target) === val) opt.selected = true;
+                targetSelect.appendChild(opt);
+            });
+
+            const syncTargetVisibility = () => {
+                const t = timingSelect.value;
+                const hideTarget = t === 'once_daily' || t === 'as_needed';
+                targetSelect.hidden = hideTarget;
+                targetSelect.disabled = hideTarget;
+            };
+            syncTargetVisibility();
+
+            timingSelect.addEventListener('click', e => e.stopPropagation());
+            timingSelect.addEventListener('change', e => {
+                e.stopPropagation();
+                draft.timing = timingSelect.value;
+                if (draft.timing === 'once_daily') {
+                    draft.target = 1;
+                } else if (['with_meal', 'before_meal', 'after_meal'].includes(draft.timing) && draft.target === 1 && initialTiming === 'once_daily') {
+                    draft.target = 3;
+                    targetSelect.value = '3';
+                }
+                syncTargetVisibility();
+            });
+            targetSelect.addEventListener('click', e => e.stopPropagation());
+            targetSelect.addEventListener('change', e => {
+                e.stopPropagation();
+                draft.target = Number(targetSelect.value) || 0;
+            });
+
+            timingRow.append(timingSelect, targetSelect);
+
+            const actionsRow = document.createElement('div');
+            actionsRow.className = 'med-drawer-actions';
+
             const undoBtn = document.createElement('button');
             undoBtn.type = 'button';
-            undoBtn.className = 'med-undo-chip';
+            undoBtn.className = 'med-drawer-btn med-drawer-btn--undo';
+            undoBtn.disabled = !state.isTaken;
             undoBtn.setAttribute('aria-label', `${med.name}: ${say('Son alımı geri al', 'Undo last intake')}`);
             undoBtn.title = say('Son alımı geri al', 'Undo last intake');
             undoBtn.innerHTML = '<i class="ph-bold ph-arrow-counter-clockwise" aria-hidden="true"></i>';
-            undoBtn.addEventListener('click', event => {
-                event.stopPropagation();
-                undoLastTake(med.name);
+            undoBtn.addEventListener('click', e => {
+                e.stopPropagation();
+                if (state.isTaken) undoLastTake(med.name);
             });
-            wrap.appendChild(undoBtn);
+
+            const editBtn = document.createElement('button');
+            editBtn.type = 'button';
+            editBtn.className = 'med-drawer-btn med-drawer-btn--edit';
+            editBtn.setAttribute('aria-label', `${med.name}: ${say('İlacı düzenle', 'Edit product')}`);
+            editBtn.title = say('Düzenle', 'Edit');
+            editBtn.innerHTML = '<i class="ph-bold ph-sliders-horizontal" aria-hidden="true"></i>';
+            editBtn.addEventListener('click', e => {
+                e.stopPropagation();
+                window.MedicationEditor?.open(med);
+            });
+
+            const delBtn = document.createElement('button');
+            delBtn.type = 'button';
+            delBtn.className = 'med-drawer-btn med-drawer-btn--delete';
+            delBtn.setAttribute('aria-label', `${med.name}: ${say('Sil', 'Delete')}`);
+            delBtn.title = say('Sil', 'Delete');
+            delBtn.innerHTML = '<i class="ph-bold ph-trash" aria-hidden="true"></i>';
+            delBtn.addEventListener('click', e => {
+                e.stopPropagation();
+                drawerDraftByKey.delete(drawerId);
+                openControlDrawerKey = null;
+                window.MedicationEditor?.remove(med.name);
+            });
+
+            const bellBtn = document.createElement('button');
+            bellBtn.type = 'button';
+            bellBtn.className = 'med-drawer-btn med-drawer-btn--bell';
+            bellBtn.setAttribute('aria-label', `${med.name}: ${say('Saat / hatırlatma ayarı', 'Time / reminder setting')}`);
+            bellBtn.title = say('Saat / hatırlatma', 'Time / reminder');
+            bellBtn.innerHTML = '<i class="ph-bold ph-bell-ringing" aria-hidden="true"></i>';
+            bellBtn.addEventListener('click', e => {
+                e.stopPropagation();
+                window.MedicationEditor?.remind(med);
+            });
+
+            const icsBtn = document.createElement('button');
+            icsBtn.type = 'button';
+            icsBtn.className = 'med-drawer-btn med-drawer-btn--ics';
+            icsBtn.setAttribute('aria-label', `${med.name}: ${say('Takvime ekle (.ics)', 'Add to calendar (.ics)')}`);
+            icsBtn.title = say('Takvime ekle (.ics)', 'Add to calendar (.ics)');
+            icsBtn.innerHTML = '<i class="ph-bold ph-calendar-plus" aria-hidden="true"></i>';
+            icsBtn.addEventListener('click', e => {
+                e.stopPropagation();
+                const times = getScheduledTimes(med);
+                const firstTime = times[0] || '09:00';
+                const [hh, mm] = firstTime.split(':').map(Number);
+                const now = new Date();
+                const start = new Date(now.getFullYear(), now.getMonth(), now.getDate(), Number.isFinite(hh) ? hh : 9, Number.isFinite(mm) ? mm : 0, 0);
+                if (start.getTime() < now.getTime()) start.setDate(start.getDate() + 1);
+                const end = new Date(start.getTime() + 15 * 60000);
+                const fmt = d => `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}T${String(d.getHours()).padStart(2, '0')}${String(d.getMinutes()).padStart(2, '0')}00`;
+                const escIcs = s => String(s || '').replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\n/g, '\\n');
+                const dayCodes = ['SU', 'MO', 'TU', 'WE', 'TH', 'FR', 'SA'];
+                const rrule = med.frequency === 'days' && Array.isArray(med.scheduleDays) && med.scheduleDays.length
+                    ? `RRULE:FREQ=WEEKLY;BYDAY=${med.scheduleDays.map(d => dayCodes[Number(d)]).filter(Boolean).join(',')}`
+                    : 'RRULE:FREQ=DAILY';
+                const summary = escIcs(formatMedFullTitle(med));
+                const desc = escIcs([med.intakeAmount, timingShortTag(med)].filter(Boolean).join(' · ') || 'GLK AI');
+                const ics = [
+                    'BEGIN:VCALENDAR',
+                    'VERSION:2.0',
+                    'PRODID:-//GLK AI//Medication Reminder//TR',
+                    'BEGIN:VEVENT',
+                    `UID:glkai-med-${Date.now()}@glkai.local`,
+                    `DTSTAMP:${fmt(new Date())}Z`,
+                    `DTSTART:${fmt(start)}`,
+                    `DTEND:${fmt(end)}`,
+                    rrule,
+                    `SUMMARY:${summary}`,
+                    `DESCRIPTION:${desc}`,
+                    'BEGIN:VALARM',
+                    'TRIGGER:-PT5M',
+                    'ACTION:DISPLAY',
+                    `DESCRIPTION:${summary}`,
+                    'END:VALARM',
+                    'END:VEVENT',
+                    'END:VCALENDAR'
+                ].join('\r\n');
+                const blob = new Blob([ics], { type: 'text/calendar;charset=utf-8' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `${String(med.name || 'ilac').replace(/[^a-zA-Z0-9_-]+/g, '_')}.ics`;
+                document.body.appendChild(a);
+                a.click();
+                a.remove();
+                setTimeout(() => URL.revokeObjectURL(url), 5000);
+            });
+
+            const confirmBtn = document.createElement('button');
+            confirmBtn.type = 'button';
+            confirmBtn.className = 'med-drawer-btn med-drawer-btn--confirm';
+            confirmBtn.setAttribute('aria-label', `${med.name}: ${say('Ayarları kaydet ve kapat', 'Save settings and close')}`);
+            confirmBtn.title = say('Kaydet ve kapat', 'Save and close');
+            confirmBtn.innerHTML = '<i class="ph-bold ph-check" aria-hidden="true"></i>';
+            confirmBtn.addEventListener('click', e => {
+                e.stopPropagation();
+                const chosenTiming = timingSelect.value;
+                const chosenTarget = (chosenTiming === 'once_daily') ? 1 : (chosenTiming === 'as_needed' ? 0 : Number(targetSelect.value));
+                drawerDraftByKey.delete(drawerId);
+                openControlDrawerKey = null;
+                const changed = chosenTiming !== initialTiming || (chosenTiming !== 'once_daily' && chosenTarget !== initialTarget) || (chosenTiming === 'once_daily' && med.usageTiming !== 'once_daily');
+                if (changed) {
+                    updateMedTiming(med.name, chosenTiming, chosenTarget);
+                } else {
+                    refreshAll();
+                }
+            });
+
+            actionsRow.append(undoBtn, editBtn, delBtn, bellBtn, icsBtn, confirmBtn);
+            drawer.append(timingRow, actionsRow);
+            window.GLKTransition?.enter(drawer);
+            item.appendChild(drawer);
         }
-        return wrap;
+
+        return item;
     }
-    return { getTodayDateStr, getTargetCount, getTodayIntakes, getBadgeState, shouldShowInContext, sortForContext, timingShortTag, recordTake, undoLastTake, toggleCard, advanceMealSlot, createUnifiedCard, refreshAll, showUndoToast };
+    function buildMealSaveReminderBanner(userMeds) {
+        if (!pendingMealSavePromptKeys.length) return null;
+        const medsToPrompt = pendingMealSavePromptKeys
+            .map(k => userMeds.find(m => normalizeMedName(m.name) === k))
+            .filter(m => {
+                if (!m) return false;
+                const st = getBadgeState(m, 'nutrition');
+                return st.target === 0 || st.taken < st.target;
+            });
+        if (!medsToPrompt.length) {
+            pendingMealSavePromptKeys = [];
+            return null;
+        }
+        const banner = document.createElement('div');
+        banner.id = 'mealMedReminderBanner';
+        banner.className = 'meal-med-reminder-banner';
+        banner.setAttribute('role', 'alert');
+
+        const head = document.createElement('div');
+        head.className = 'meal-med-reminder-head';
+        head.innerHTML = `
+            <span class="meal-med-reminder-msg">
+                <i class="ph-bold ph-bell-ringing" aria-hidden="true"></i>
+                <span>${escapeMedicationText(say('Öğüne bağlı ilacını içtiysen tek dokunuşla işaretle:', 'If you took your meal medicine, tap to mark it:'))}</span>
+            </span>
+        `;
+        const closeBtn = document.createElement('button');
+        closeBtn.type = 'button';
+        closeBtn.className = 'meal-med-reminder-close';
+        closeBtn.setAttribute('aria-label', say('Hatırlatmayı kapat', 'Dismiss reminder'));
+        closeBtn.textContent = say('Kapat', 'Dismiss');
+        closeBtn.addEventListener('click', dismissMealSaveMedReminder);
+        head.appendChild(closeBtn);
+
+        const list = document.createElement('div');
+        list.className = 'meal-med-reminder-actions';
+        medsToPrompt.forEach(med => {
+            const st = getBadgeState(med, 'nutrition');
+            const chip = document.createElement('button');
+            chip.type = 'button';
+            chip.className = 'meal-med-reminder-chip';
+            chip.dataset.medName = med.name;
+            chip.innerHTML = `
+                <i class="ph-fill ph-pill" aria-hidden="true"></i>
+                <span class="meal-med-reminder-chip-name">${escapeMedicationText(formatMedFullTitle(med))}</span>
+                <span class="meal-med-reminder-chip-count">${escapeMedicationText(st.label)}</span>
+            `;
+            chip.addEventListener('click', () => recordTake(med.name, { context: 'nutrition' }));
+            list.appendChild(chip);
+        });
+
+        banner.append(head, list);
+        return banner;
+    }
+
+    return {
+        isMealScopedMed,
+        isSingleDoseMed,
+        formatMedFullTitle,
+        getTodayDateStr,
+        getMedScheduledTimes,
+        isScheduledToday,
+        getTimedDueInfo,
+        getDueTimedMeds,
+        getNextTimedMedTimestamp,
+        getUnmarkedMealMedsForCurrentSlot,
+        showMealSaveMedReminder,
+        dismissMealSaveMedReminder,
+        buildMealSaveReminderBanner,
+        getTargetCount,
+        getTodayIntakes,
+        getBadgeState,
+        shouldShowInContext,
+        sortForContext,
+        timingShortTag,
+        updateMedTiming,
+        recordTake,
+        undoLastTake,
+        toggleCard,
+        advanceMealSlot,
+        createUnifiedCard,
+        refreshAll,
+        showUndoToast
+    };
 })();
 window.CentralMedTracker = CentralMedTracker;
 
 function updateMedicationSaveLabels() {
-    // Legacy save-med buttons removed in favor of one-tap central recording via CentralMedTracker
     for (const id of ['glucoseMedicationSave', 'pressureMedicationSave', 'symptomMedicationSave']) {
         const el = document.getElementById(id);
         if (el) el.hidden = true;
@@ -7084,7 +8344,7 @@ function renderGlucoseEntryMeds() {
         return;
     }
     container.classList.remove('hidden');
-    container.className = 'med-quick-grid mt-3 pt-3 border-t border-slate-700/50';
+    container.className = 'med-unified-list mt-3 pt-3 border-t border-slate-700/50';
     diabetesMeds.forEach(m => container.appendChild(CentralMedTracker.createUnifiedCard(m, 'glucose', 'glucose-med-card')));
 }
 
@@ -7103,12 +8363,12 @@ function renderBpEntryMeds() {
         return;
     }
     container.classList.remove('hidden');
-    container.className = 'med-quick-grid w-full pt-3 border-t border-slate-700/50';
+    container.className = 'med-unified-list w-full pt-3 border-t border-slate-700/50';
     bpMeds.forEach(m => container.appendChild(CentralMedTracker.createUnifiedCard(m, 'pressure', 'bp-med-card')));
 }
 
 function showNutritionMedicationHint() {
-    // Removed confusing auto-popup hint; meal medicines appear live with badges in nutritionMedsSection
+    // Handled contextually via CentralMedTracker meal-save reminder only when meal-linked med is unmarked
 }
 
 function renderNutritionMeds() {
@@ -7129,10 +8389,14 @@ function renderNutritionMeds() {
     }
     if (section) section.classList.remove('hidden');
     container.classList.remove('hidden');
-    container.className = 'med-quick-grid mt-2 pt-2';
+    container.className = 'med-unified-list nutrition-meds-list mt-2 pt-2';
+
+    const reminderBanner = CentralMedTracker.buildMealSaveReminderBanner(userMeds);
+    if (reminderBanner) container.appendChild(reminderBanner);
+
     let takenTotal = 0, targetTotal = 0;
     userMeds.forEach(med => {
-        const st = CentralMedTracker.getBadgeState(med);
+        const st = CentralMedTracker.getBadgeState(med, 'nutrition');
         takenTotal += st.taken;
         targetTotal += st.target;
         container.appendChild(CentralMedTracker.createUnifiedCard(med, 'nutrition', 'nutrition-med-card'));
@@ -7166,7 +8430,7 @@ function renderActivityMeds() {
     }
     if (section) section.classList.remove('hidden');
     container.classList.remove('hidden');
-    container.className = 'med-quick-grid mt-2 pt-2';
+    container.className = 'med-unified-list mt-2 pt-2';
     let takenTotal = 0, targetTotal = 0;
     actMeds.forEach(med => {
         const st = CentralMedTracker.getBadgeState(med, 'activity');
@@ -7187,17 +8451,35 @@ function renderActivityMeds() {
 }
 
 window.openPrivacyModal = function openPrivacyModal() {
-    const menu = document.getElementById('mainMenuOverlay');
-    if (menu) menu.style.display = 'none';
+    const trigger = document.getElementById('btnOpenPrivacy');
+    if (window.MenuNavStack?.isMainMenuOpen()) {
+        window.MenuNavStack.enterFromMenu('privacyDialog', trigger);
+    } else {
+        const menu = document.getElementById('mainMenuOverlay');
+        if (menu) menu.style.display = 'none';
+    }
     const dialog = document.getElementById('privacyDialog');
     if (!dialog) return;
+    if (!dialog.dataset.menuNavBound) {
+        dialog.dataset.menuNavBound = '1';
+        dialog.addEventListener('close', () => {
+            window.MenuNavStack?.returnFromChild('privacyDialog');
+        });
+        dialog.addEventListener('click', (e) => {
+            if (e.target === dialog) dialog.close();
+        });
+    }
     const isEn = window.GLKOAITestLanguage?.currentLang === 'en';
     const trBlock = dialog.querySelector('.privacy-lang-tr');
     const enBlock = dialog.querySelector('.privacy-lang-en');
     if (trBlock) trBlock.hidden = isEn;
     if (enBlock) enBlock.hidden = !isEn;
     const title = document.getElementById('privacyDialogTitle');
-    if (title) title.textContent = isEn ? 'Use and Privacy' : 'Kullanım ve Gizlilik';
+    if (title) {
+        const span = title.querySelector('span');
+        if (span) span.textContent = isEn ? 'Use and Privacy' : 'Kullanım ve Gizlilik';
+        else title.textContent = isEn ? 'Use and Privacy' : 'Kullanım ve Gizlilik';
+    }
     if (!dialog.open) dialog.showModal();
 };
 
@@ -7212,7 +8494,7 @@ function renderSymptomMeds() {
     section.classList.toggle('hidden', meds.length === 0);
     container.classList.toggle('hidden', meds.length === 0);
     container.replaceChildren();
-    container.className = 'med-quick-grid mt-2 pt-2';
+    container.className = 'med-unified-list mt-2 pt-2';
     meds.forEach(med => container.appendChild(CentralMedTracker.createUnifiedCard(med, 'symptom', 'symptom-med-card')));
     updateMedicationSaveLabels();
 }
@@ -8242,8 +9524,8 @@ function initCuisinePreference() {
     const select = document.getElementById('dietCuisine');
     if (!select) return;
     const choices = [
-        ['turkey','Türkiye','Türkiye'],['uk','Birleşik Krallık','United Kingdom'],['germany','Almanya','Germany'],['france','Fransa','France'],['italy','İtalya','Italy'],['india','Hindistan','India'],['mexico','Meksika','Mexico'],['japan','Japonya','Japan'],['china','Çin','China'],['thailand','Tayland','Thailand'],
-        ['spain','İspanya','Spain'],['greece','Yunanistan','Greece'],['korea','Kore','Korea'],['vietnam','Vietnam','Vietnam'],['indonesia','Endonezya','Indonesia'],['brazil','Brezilya','Brazil'],['lebanon','Lübnan','Lebanon'],['morocco','Fas','Morocco'],['ethiopia','Etiyopya','Ethiopia'],['uganda','Uganda','Uganda'],['georgia','Gürcistan','Georgia'],['portugal','Portekiz','Portugal']
+        ['turkey','Türk Mutfağı','Turkish Cuisine'],['uk','İngiliz Mutfağı','British Cuisine'],['germany','Alman Mutfağı','German Cuisine'],['france','Fransız Mutfağı','French Cuisine'],['italy','İtalyan Mutfağı','Italian Cuisine'],['india','Hint Mutfağı','Indian Cuisine'],['mexico','Meksika Mutfağı','Mexican Cuisine'],['japan','Japon Mutfağı','Japanese Cuisine'],['china','Çin Mutfağı','Chinese Cuisine'],['thailand','Tayland Mutfağı','Thai Cuisine'],
+        ['spain','İspanyol Mutfağı','Spanish Cuisine'],['greece','Yunan Mutfağı','Greek Cuisine'],['korea','Kore Mutfağı','Korean Cuisine'],['vietnam','Vietnam Mutfağı','Vietnamese Cuisine'],['indonesia','Endonezya Mutfağı','Indonesian Cuisine'],['brazil','Brezilya Mutfağı','Brazilian Cuisine'],['lebanon','Lübnan Mutfağı','Lebanese Cuisine'],['morocco','Fas Mutfağı','Moroccan Cuisine'],['ethiopia','Etiyopya Mutfağı','Ethiopian Cuisine'],['uganda','Uganda Mutfağı','Ugandan Cuisine'],['georgia','Gürcü Mutfağı','Georgian Cuisine'],['portugal','Portekiz Mutfağı','Portuguese Cuisine']
     ];
     const ready = new Set(FoodLists.allCatalogs().filter(list=>list.group==='country').map(list=>list.id));
     choices.filter(([id])=>!ready.has(id)).forEach(([id,tr,en])=>appendWizardOption(select,id,tr,en));
@@ -8689,112 +9971,134 @@ function checkAndFixModalButtons() {
 // ==========================================
 function openGuideModal() {
     const modal = document.getElementById('guideOverlay');
-    if(modal) {
+    if (modal) {
         modal.style.display = 'flex';
+        window.GLKTransition?.enter(modal);
         renderGuide();
     }
 }
 
-function renderGuide() {
+function closeGuideModal() {
+    const modal = document.getElementById('guideOverlay');
+    if (modal) modal.style.display = 'none';
+}
+
+function renderGuide(activeChapterId) {
     const container = document.getElementById('guideContent');
-    if(!container || typeof APP_GUIDE_DATA === 'undefined') return;
-    
-    // Önceki pinlenmiş kartı temizle (çift görünüm hatasını önler)
+    if (!container || typeof APP_GUIDE_DATA === 'undefined') return;
+
     const guideHeader = document.querySelector('#guideOverlay .guide-header');
-    if (guideHeader) {
-        guideHeader.innerHTML = '';
-    }
-    
     const guideEnglish = window.GLKOAITestLanguage?.currentLang === 'en';
-    const guideItems = APP_GUIDE_DATA.map((item, index) => guideEnglish && typeof APP_GUIDE_EN !== 'undefined' && APP_GUIDE_EN[index] ? { ...item, ...APP_GUIDE_EN[index] } : item);
-    container.innerHTML = guideItems.map((item, index) => `
-        <details name="guide-accordion" class="group bg-slate-800/40 border border-slate-700/50 rounded-xl transition-all duration-300 open:bg-slate-800/60" data-guide-id="${item.id}-${index}" data-guide-order="${index}">
-            <summary class="flex items-center justify-between p-4 cursor-pointer select-none">
-                <div class="flex items-center gap-3">
-                    <div class="w-10 h-10 rounded-lg bg-slate-800 flex items-center justify-center shadow-inner border border-slate-700">
-                        <i class="ph-fill ${item.icon} text-2xl ${item.color}"></i>
-                    </div>
-                    <div>
-                        <h4 class="text-sm font-bold text-slate-200 uppercase tracking-wide">${item.title}</h4>
-                        <p class="text-[10px] text-slate-500 font-medium">${item.desc}</p>
+    const chapters = (guideEnglish && typeof APP_GUIDE_CHAPTERS_EN !== 'undefined')
+        ? APP_GUIDE_CHAPTERS_EN
+        : (typeof APP_GUIDE_CHAPTERS !== 'undefined' ? APP_GUIDE_CHAPTERS : []);
+
+    const guideItems = APP_GUIDE_DATA.map((item, index) => {
+        if (guideEnglish && typeof APP_GUIDE_EN !== 'undefined') {
+            const match = APP_GUIDE_EN.find(e => e.id === item.id) || APP_GUIDE_EN[index];
+            if (match) return { ...item, ...match };
+        }
+        return item;
+    });
+
+    const storedChapter = activeChapterId || container.dataset.activeChapter || 'all';
+    const validChapter = storedChapter === 'all' || chapters.some(c => c.id === storedChapter) ? storedChapter : 'all';
+    container.dataset.activeChapter = validChapter;
+
+    if (guideHeader) {
+        const allLabel = guideEnglish ? 'All' : 'Tümü';
+        const tabsHtml = [
+            `<button type="button" class="guide-chapter-tab ${validChapter === 'all' ? 'is-active' : ''}" data-guide-chapter="all" aria-pressed="${validChapter === 'all'}">${allLabel}</button>`,
+            ...chapters.map(ch => `
+                <button type="button" class="guide-chapter-tab ${validChapter === ch.id ? 'is-active' : ''}" data-guide-chapter="${ch.id}" aria-pressed="${validChapter === ch.id}">
+                    <span>${ch.tabLabel}</span>
+                </button>
+            `)
+        ].join('');
+        guideHeader.innerHTML = `<div class="guide-chapter-tabs" role="tablist" aria-label="${guideEnglish ? 'Guide sections' : 'Rehber bölümleri'}">${tabsHtml}</div>`;
+        guideHeader.querySelectorAll('.guide-chapter-tab').forEach(btn => {
+            btn.addEventListener('click', () => {
+                renderGuide(btn.dataset.guideChapter);
+                container.scrollTop = 0;
+            });
+        });
+        const activeTabEl = guideHeader.querySelector('.guide-chapter-tab.is-active');
+        if (activeTabEl) {
+            requestAnimationFrame(() => {
+                activeTabEl.scrollIntoView({ behavior: 'auto', inline: 'center', block: 'nearest' });
+            });
+        }
+    }
+
+    const visibleChapters = validChapter === 'all' ? chapters : chapters.filter(c => c.id === validChapter);
+    const benefitHeading = guideEnglish ? 'What Does This Section Give You?' : 'Bu Bölüm Size Ne Kazandırır?';
+    const stepsHeading = guideEnglish ? 'How to Use Step by Step?' : 'Adım Adım Nasıl Kullanılır?';
+    const sceneLabel = guideEnglish ? 'Scene' : 'Bölüm';
+
+    const renderSceneCard = (item, index) => `
+        <details class="guide-scene-card" data-guide-id="${item.id}" data-guide-order="${index}">
+            <summary class="guide-scene-summary">
+                <div class="guide-scene-head">
+                    <span class="guide-scene-num" aria-label="${sceneLabel} ${item.number}">${item.number}.</span>
+                    <div class="guide-scene-title-wrap">
+                        <h5 class="guide-scene-title">${item.title}</h5>
+                        ${item.path ? `<p class="guide-scene-path">${item.path}</p>` : ''}
                     </div>
                 </div>
-                <i class="ph-bold ph-caret-down text-slate-500 group-open:rotate-180 transition-transform"></i>
+                <i class="ph-bold ph-caret-down guide-scene-caret" aria-hidden="true"></i>
             </summary>
-            <div class="guide-section-body p-4 pt-0 border-t border-slate-700/30 mt-2">
-                ${item.example?.length ? `<figure class="guide-menu-example" aria-label="${guideEnglish ? 'Illustrated menu example' : 'Görsel menü örneği'}"><div class="guide-example-bar"><i class="ph-fill ${item.icon}" aria-hidden="true"></i><strong>${item.title}</strong><i class="ph-bold ph-x" aria-hidden="true"></i></div><div class="guide-example-flow">${item.example.map(part => { const [icon,label] = part.split('::'); return `<span class="guide-example-control"><i class="ph-fill ${icon}" aria-hidden="true"></i><b>${label}</b></span>`; }).join('<i class="ph-bold ph-caret-right guide-flow-arrow" aria-hidden="true"></i>')}</div><figcaption>${guideEnglish ? 'Menu and icon example — use the matching controls in the app.' : 'Menü ve simge örneği — işlemi uygulamadaki ilgili düğmelerden yapın.'}</figcaption></figure>` : ''}
-                <div class="mb-3">
-                    <h5 class="text-[10px] font-black text-slate-400 uppercase mb-2 tracking-wider">${guideEnglish ? 'What you can do' : 'Neler yapabilirsin?'}</h5>
-                    <ul class="space-y-1">
-                        ${item.features.map(f => `<li class="text-xs text-slate-300 flex items-start gap-2"><i class="ph-bold ph-check text-emerald-500 mt-0.5"></i><span>${f}</span></li>`).join('')}
-                    </ul>
+            <div class="guide-scene-body">
+                <div class="guide-layer guide-layer--benefit">
+                    <h6 class="guide-layer-heading">${benefitHeading}</h6>
+                    <p class="guide-benefit-text">${item.benefit || item.desc || ''}</p>
                 </div>
-                <div>
-                    <h5 class="text-[10px] font-black text-slate-400 uppercase mb-2 tracking-wider">${guideEnglish ? 'How to use' : 'Nasıl Kullanılır?'}</h5>
-                    <div class="bg-slate-900/50 p-3 rounded-lg border border-slate-700/50">
-                        <ol class="guide-instructions">
-                            ${item.scenarios.map(s => `<li>${s}</li>`).join('')}
-                        </ol>
-                    </div>
+                <div class="guide-layer guide-layer--steps">
+                    <h6 class="guide-layer-heading">${stepsHeading}</h6>
+                    <ol class="guide-steps-list">
+                        ${(item.steps || item.scenarios || []).map(step => `<li>${step}</li>`).join('')}
+                    </ol>
                 </div>
             </div>
         </details>
-    `).join('');
+    `;
 
-    // guideHeader zaten yukarıda tanımlandı, tekrar tanımlamaya gerek yok
-    if (!guideHeader) return;
+    let globalIdx = 0;
+    container.innerHTML = visibleChapters.map(ch => {
+        const chItems = guideItems.filter(it => it.chapterId === ch.id);
+        return `
+            <section class="guide-chapter-block" data-chapter-id="${ch.id}">
+                <header class="guide-chapter-heading">
+                    <div class="guide-chapter-icon"><i class="ph-fill ${ch.icon}" aria-hidden="true"></i></div>
+                    <div class="guide-chapter-meta">
+                        <h4 class="guide-chapter-title">${ch.title}</h4>
+                        <p class="guide-chapter-sub">${ch.subtitle}</p>
+                    </div>
+                </header>
+                <div class="guide-chapter-scenes">
+                    ${chItems.map(it => renderSceneCard(it, globalIdx++)).join('')}
+                </div>
+            </section>
+        `;
+    }).join('');
 
-    const panelKey = 'guidePinnedId';
-
-    const placeBackToList = (panel) => {
-        panel.classList.remove('guide-pinned');
-        const order = parseInt(panel.dataset.guideOrder, 10);
-        const siblings = Array.from(container.querySelectorAll('details'));
-        const nextSibling = siblings.find(sib => parseInt(sib.dataset.guideOrder, 10) > order);
-        if (nextSibling) container.insertBefore(panel, nextSibling);
-        else container.appendChild(panel);
-        panel.open = false;
-    };
-
-    const pinPanel = (panel) => {
-        const previouslyPinned = guideHeader.querySelector('details');
-        if (previouslyPinned && previouslyPinned !== panel) {
-            localStorage.removeItem(panelKey);
-            placeBackToList(previouslyPinned);
-        }
-        localStorage.setItem(panelKey, panel.dataset.guideId);
-        panel.classList.add('guide-pinned');
-        guideHeader.appendChild(panel);
-        panel.open = true;
-    };
-
-    const stored = localStorage.getItem(panelKey);
-    if (stored) {
-        const pinnedPanel = container.querySelector(`[data-guide-id="${stored}"]`);
-        if (pinnedPanel) {
-            pinPanel(pinnedPanel);
-        }
-    }
-
-    [...container.querySelectorAll('details'), ...guideHeader.querySelectorAll('details')].forEach(panel => {
-        const summary = panel.querySelector('summary');
-        if (!summary) return;
-
-        summary.addEventListener('click', (event) => {
-            event.preventDefault();
-            const isPinned = guideHeader.contains(panel);
-
-            if (isPinned) {
-                localStorage.removeItem(panelKey);
-                placeBackToList(panel);
-                requestAnimationFrame(() => { panel.scrollIntoView({ behavior: 'smooth', block: 'start' }); });
-                return;
-            }
-
-            pinPanel(panel);
-            requestAnimationFrame(() => { panel.scrollIntoView({ behavior: 'smooth', block: 'start' }); });
+    const allDetails = Array.from(container.querySelectorAll('details.guide-scene-card'));
+    allDetails.forEach(panel => {
+        panel.addEventListener('toggle', () => {
+            if (!panel.open) return;
+            allDetails.forEach(other => {
+                if (other !== panel && other.open) other.open = false;
+            });
+            window.GLKTransition?.enter(panel.querySelector('.guide-scene-body'));
+            requestAnimationFrame(() => {
+                panel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+            });
         });
     });
+
+    // Open the first scene automatically when viewing a specific chapter for zero-latency reading
+    if (validChapter !== 'all' && allDetails.length > 0) {
+        allDetails[0].open = true;
+    }
 }
 
 // ==========================================
@@ -9025,6 +10329,12 @@ const OnboardingManager = {
     
     finish() {
         document.getElementById('onboardingModal').style.display = 'none';
+        if (this.openedFromSettings) {
+            this.openedFromSettings = false;
+            const settingsOverlay = document.getElementById('settingsOverlay');
+            if (settingsOverlay) settingsOverlay.style.display = 'flex';
+            return;
+        }
         localStorage.setItem('hasSeenOnboarding_v3',
             'profileInitialVisit_v1', 'true');
         window.ProfilePage?.openInitialProfile();
@@ -9034,7 +10344,8 @@ const OnboardingManager = {
     restart() {
         // Ayarlar menüsünü kapat
         const settingsOverlay = document.getElementById('settingsOverlay');
-        if (settingsOverlay) settingsOverlay.style.display = 'none'
+        this.openedFromSettings = !!(settingsOverlay && settingsOverlay.style.display === 'flex');
+        if (settingsOverlay) settingsOverlay.style.display = 'none';
         // Onboarding'i sıfırla ve aç
         this.currentSlide = 0;
         const modal = document.getElementById('onboardingModal');
@@ -9333,7 +10644,14 @@ window.onload = function() {
     
     // Menü Açma
     const btnOpenMenu = document.getElementById('btnOpenMenu');
-    if (btnOpenMenu) btnOpenMenu.onclick = () => document.getElementById('mainMenuOverlay').style.display = 'flex';
+    if (btnOpenMenu) btnOpenMenu.onclick = () => {
+        if (window.MenuNavStack) {
+            window.MenuNavStack.clear();
+            window.MenuNavStack.openMainMenu();
+        } else {
+            document.getElementById('mainMenuOverlay').style.display = 'flex';
+        }
+    };
 
     // Hızlı Analiz Butonu (Header)
     const btnHeaderReport = document.getElementById('btnHeaderReport');
@@ -9348,10 +10666,23 @@ window.onload = function() {
         });
     };
 
+    // Özet ve Raporlar alt sekmeleri aktif portakal vurgu durumu
+    const setActiveReportsSubtab = (activeId) => {
+        for (const id of ['menuBtnReport', 'menuBtnCompareGraph']) {
+            const el = document.getElementById(id);
+            if (!el) continue;
+            const on = id === activeId;
+            el.classList.toggle('is-active', on);
+            el.setAttribute('aria-pressed', on ? 'true' : 'false');
+        }
+    };
+    window.setActiveReportsSubtab = setActiveReportsSubtab;
+
     // Raporlar Butonu (Menü)
     const menuBtnReport = document.getElementById('menuBtnReport');
     if (menuBtnReport) menuBtnReport.onclick = () => {
         document.getElementById('mainMenuOverlay').style.display = 'none';
+        setActiveReportsSubtab('menuBtnReport');
         setMainView('analysis', false);
         const reportSection = document.getElementById('reportSection');
         reportSection.classList.remove('hidden');
@@ -9429,7 +10760,9 @@ document.getElementById('manualAiPasteSubmit')?.addEventListener('click', import
     // Ayarlar Butonu (Menü)
     const menuBtnSettings = document.getElementById('menuBtnSettings');
     if (menuBtnSettings) menuBtnSettings.onclick = () => {
-        document.getElementById('mainMenuOverlay').style.display = 'none';
+        if (!window.MenuNavStack?.enterFromMenu('settingsOverlay', menuBtnSettings)) {
+            document.getElementById('mainMenuOverlay').style.display = 'none';
+        }
         document.getElementById('settingsOverlay').style.display = 'flex';
     };
 
@@ -9442,12 +10775,17 @@ document.getElementById('manualAiPasteSubmit')?.addEventListener('click', import
     };
     
     const btnCloseReport = document.getElementById('btnCloseReport');
-    if (btnCloseReport) btnCloseReport.onclick = () => setMainView('history');
+    if (btnCloseReport) btnCloseReport.onclick = () => {
+        setActiveReportsSubtab(null);
+        setMainView('history');
+    };
     
     // Profil Butonu
     const btnOpenProfile = document.getElementById('btnOpenProfile');
     if (btnOpenProfile) btnOpenProfile.onclick = () => {
-        document.getElementById('mainMenuOverlay').style.display = 'none';
+        if (!window.MenuNavStack?.enterFromMenu('profileOverlay', btnOpenProfile)) {
+            document.getElementById('mainMenuOverlay').style.display = 'none';
+        }
         window.ProfilePage?.open();
     };
 
@@ -9966,8 +11304,10 @@ document.getElementById('manualAiPasteSubmit')?.addEventListener('click', import
         const trigger = document.getElementById('themePickerOpen');
         if (!overlay) return;
         lastTrigger = document.activeElement;
-        const mainMenu = document.getElementById('mainMenuOverlay');
-        if (mainMenu) mainMenu.style.display = 'none';
+        if (!window.MenuNavStack?.enterFromMenu('themePickerOverlay', trigger || lastTrigger)) {
+            const mainMenu = document.getElementById('mainMenuOverlay');
+            if (mainMenu) mainMenu.style.display = 'none';
+        }
         refreshUI();
         overlay.classList.remove('hidden');
         overlay.classList.add('flex');
@@ -9985,7 +11325,8 @@ document.getElementById('manualAiPasteSubmit')?.addEventListener('click', import
         overlay.classList.remove('flex');
         overlay.style.display = 'none';
         trigger?.setAttribute('aria-expanded', 'false');
-        if (lastTrigger?.isConnected) lastTrigger.focus();
+        const returned = window.MenuNavStack?.returnFromChild('themePickerOverlay');
+        if (!returned && lastTrigger?.isConnected) lastTrigger.focus();
     };
 
     const init = () => {

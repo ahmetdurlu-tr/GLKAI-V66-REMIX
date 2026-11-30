@@ -24,70 +24,31 @@
         root.innerHTML = `<div class="medication-entry-clock"><label><i class="ph-fill ph-calendar-blank" aria-hidden="true"></i>${say('Tarih', 'Date')}<input id="medicationEntryDate" type="date" value="${esc(date)}"></label><label><i class="ph-fill ph-clock" aria-hidden="true"></i>${say('Saat', 'Time')}<input id="medicationEntryTime" type="time" value="${esc(time)}"></label></div><div class="medicine-list-heading glk-orange-divider glk-orange-divider--heading"><strong>${say('VİTAMİN/İLAÇ', 'VITAMIN/MEDICINE')}</strong><button type="button" id="medicationCatalogAdd" class="activity-add-inline"><i class="ph-bold ph-plus" aria-hidden="true"></i>${say('İLAÇ EKLE', 'ADD MEDICINE')}</button></div><div class="medication-product-grid"></div><p id="medicationModuleStatus" role="status"></p><h3 class="glk-orange-divider glk-orange-divider--heading-tight">${say('BUGÜN ALINANLAR', 'TAKEN TODAY')}</h3><div id="medicationToday"></div>`;
         document.getElementById('medicationCatalogAdd').addEventListener('click', () => window.MedicationEditor.open());
         const grid = root.querySelector('.medication-product-grid');
+        grid.className = 'medication-product-grid med-unified-list';
         const unique = new Set();
         meds.forEach(med => {
             if (unique.has(key(med.name))) return;
             unique.add(key(med.name));
             const tracker = window.CentralMedTracker;
-            const state = tracker ? tracker.getBadgeState(med) : { taken: 0, target: 1, label: '0/1', isTaken: false, isComplete: false };
-            const timingTag = tracker ? tracker.timingShortTag(med) : '';
-            const strength = med.strengthText || (med.dose ? med.dose + ' mg' : '');
-            const metaLine = [strength, timingTag].filter(Boolean).join(' · ');
-
-            const row = document.createElement('div');
-            row.className = `medicine-product-row ${state.isTaken ? 'med-card--taken' : 'med-card--pending'} ${state.isComplete ? 'med-card--complete' : ''}`.trim();
-            row.style.setProperty('--medicine-color', med.color || '#a78bfa');
-            row.style.setProperty('--med-color', med.color || '#a78bfa');
-
-            const button = document.createElement('button');
-            let longPressed = false, pressTimer;
-            button.type = 'button';
-            button.className = 'medication-product';
-            button.style.setProperty('--medicine-color', med.color || '#a78bfa');
-            button.setAttribute('aria-pressed', String(state.isTaken));
-            button.innerHTML = `<i class="ph-fill ph-pill" aria-hidden="true"></i><span class="medication-product-text"><strong>${esc(med.name)}</strong>${metaLine ? `<small>${esc(metaLine)}</small>` : ''}</span><span class="med-dose-badge ${state.isComplete ? 'is-complete' : state.isTaken ? 'is-partial' : 'is-pending'}">${esc(state.label)}</span>`;
-            button.addEventListener('click', () => {
-                if (longPressed) { longPressed = false; return; }
-                const curDate = document.getElementById('medicationEntryDate')?.value || clock().date;
-                const curTime = document.getElementById('medicationEntryTime')?.value || clock().time;
-                const ts = new Date(`${curDate}T${curTime}`).getTime();
-                if (Number.isFinite(ts) && ts > Date.now() + 60000) {
-                    const st = document.getElementById('medicationModuleStatus');
-                    if (st) st.textContent = say('Gelecek zaman için kullanım kaydı oluşturulamaz.', 'Intakes cannot be recorded in the future.');
-                    return;
-                }
-                const opts = Number.isFinite(ts) ? { dateStr: curDate.split('-').reverse().join('.'), time: curTime, timestamp: ts } : {};
-                tracker?.toggleCard(med.name, opts);
-            });
-            button.addEventListener('pointerdown', event => {
-                if (event.button !== 0) return;
-                longPressed = false;
-                pressTimer = setTimeout(() => { longPressed = true; window.MedicationEditor.remove(med.name); }, 800);
-            });
-            for (const event of ['pointerup','pointerleave','pointercancel']) button.addEventListener(event, () => clearTimeout(pressTimer));
-            row.appendChild(button);
-
-            if (state.isTaken) {
-                const undoCtrl = document.createElement('button');
-                undoCtrl.type = 'button';
-                undoCtrl.className = 'medicine-icon-button med-row-undo-btn';
-                undoCtrl.setAttribute('aria-label', `${med.name}: ${say('Son alımı geri al', 'Undo last intake')}`);
-                undoCtrl.title = say('Son alımı geri al', 'Undo last intake');
-                undoCtrl.innerHTML = '<i class="ph-bold ph-arrow-counter-clockwise" aria-hidden="true"></i>';
-                undoCtrl.addEventListener('click', () => tracker?.undoLastTake(med.name));
-                row.appendChild(undoCtrl);
+            if (tracker?.createUnifiedCard) {
+                const card = tracker.createUnifiedCard(med, 'module', 'module-med-card', {
+                    onTake: (targetMed) => {
+                        const curDate = document.getElementById('medicationEntryDate')?.value || clock().date;
+                        const curTime = document.getElementById('medicationEntryTime')?.value || clock().time;
+                        const ts = new Date(`${curDate}T${curTime}`).getTime();
+                        if (Number.isFinite(ts) && ts > Date.now() + 60000) {
+                            const st = document.getElementById('medicationModuleStatus');
+                            if (st) st.textContent = say('Gelecek zaman için kullanım kaydı oluşturulamaz.', 'Intakes cannot be recorded in the future.');
+                            return;
+                        }
+                        const st = document.getElementById('medicationModuleStatus');
+                        if (st) st.textContent = '';
+                        const opts = Number.isFinite(ts) ? { context: 'module', dateStr: curDate.split('-').reverse().join('.'), time: curTime, timestamp: ts } : { context: 'module' };
+                        tracker.recordTake(targetMed.name, opts);
+                    }
+                });
+                grid.appendChild(card);
             }
-            for (const [icon, label, action] of [
-                ['pencil-simple', say('Düzenle', 'Edit'), () => window.MedicationEditor.open(med)],
-                ['bell-ringing', say('Hatırlatma ekle', 'Add reminder'), () => window.MedicationEditor.remind(med)],
-                ['trash', say('Sil', 'Remove'), () => window.MedicationEditor.remove(med.name)]
-            ]) {
-                const control = document.createElement('button'); control.type = 'button'; control.className = 'medicine-icon-button';
-                control.setAttribute('aria-label', med.name + ': ' + label); control.title = label;
-                control.innerHTML = '<i class="ph-bold ph-' + icon + '" aria-hidden="true"></i>';
-                control.addEventListener('click', action); row.appendChild(control);
-            }
-            grid.appendChild(row);
         });
         if (!meds.length) {
             const empty = document.createElement('p');

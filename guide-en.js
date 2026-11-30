@@ -1,595 +1,474 @@
+const APP_GUIDE_CHAPTERS_EN = [
+  { id: "home", number: "1", tabLabel: "1. Home", title: "1. Getting Started, Navigation & Home", subtitle: "First launch, screen switching, daily summary & wheel picker", icon: "ph-house" },
+  { id: "menu", number: "2", tabLabel: "2. Menu", title: "2. Menu & App Settings", subtitle: "Appearance, language, backup, data safety & privacy", icon: "ph-folder-open" },
+  { id: "profile", number: "3", tabLabel: "3. Profile", title: "3. My Profile, Health History & Summary", subtitle: "Basic info, health records, indefinite lab archive & preferences", icon: "ph-user" },
+  { id: "lifestyle", number: "4", tabLabel: "4. Food & Sport", title: "4. Food & Activity", subtitle: "Meals, cuisine lists, meal wizard, activity & weight/waist", icon: "ph-fork-knife" },
+  { id: "measurements", number: "5", tabLabel: "5. Metrics", title: "5. Measurements & Smart Reminders", subtitle: "Water, sleep, blood glucose, blood pressure, symptoms & medicines", icon: "ph-heartbeat" },
+  { id: "records", number: "6", tabLabel: "6. Records", title: "6. Records, Charts & Patient History", subtitle: "History filters, notes, tracking charts & doctor-ready story", icon: "ph-chart-line-up" }
+];
+
 const APP_GUIDE_EN = [
   {
-    "id": "start",
-    "icon": "ph-house",
-    "color": "text-amber-300",
-    "title": "Getting started and the home screen",
-    "desc": "Create your profile, then use your chosen trackers from Home.",
-    "features": [
-      "Create your profile, then use your chosen trackers from Home."
-    ],
-    "scenarios": [
-      "Complete Basic details on first use. Return through Menu → My profile whenever needed.",
-      "Use the bottom icons to switch between Home, Food/Activity, Measurements and Records.",
-      "Tap a Home tracker row to view that day’s details; use + to start a new entry.",
-      "For example, use + on Water to record a drink, then check the daily total in the same row.",
-      "Close windows with × at the top right. Cancel leaves the current entry form."
-    ],
-    "tips": [],
-    "example": [
-      "ph-house::Home",
-      "ph-drop::Water",
-      "ph-plus::New entry",
-      "ph-list-dashes::Records"
+    id: "home-start", chapterId: "home", number: "1.1", icon: "ph-sparkle",
+    title: "First Launch, Intro Screens & Top Bar",
+    path: "Top Bar › GLK AI · ⓘ Guide · Reminder Bell · Menu",
+    benefit: "From the very first moment you open the app, your entire health diary stays strictly on your own phone—nothing is ever sent away without your choice. Three clean top-bar shortcuts give you instant access to this guide, reminders, and the main menu.",
+    steps: [
+      "Swipe through the short intro cards with NEXT or tap SKIP to start right away.",
+      "Tap GLK AI | ⓘ Guide at the top left anytime to reopen this complete Introduction & User Guide.",
+      "Tap the bell icon at the top right to jump straight to Smart Reminders; an indicator appears whenever an alert is active.",
+      "Tap the folder-style Menu icon at the far right to access My Profile, Theme, Language, Settings, and Privacy."
     ]
   },
   {
-    "id": "profile",
-    "icon": "ph-user",
-    "color": "text-amber-300",
-    "title": "My profile: basic details and tracking preferences",
-    "desc": "Manage your details, enabled trackers and personal tracking goals in one place.",
-    "features": [
-      "Manage your details, enabled trackers and personal tracking goals in one place."
-    ],
-    "scenarios": [
-      "Open Menu → My profile → Basic details. Enter name, date of birth, sex, height, weight and waist.",
-      "Hold a numeric field briefly to open the wheel picker. An estimated body-fat value appears when the required profile details are available.",
-      "Enable the trackers you want under tracking preferences. Adjust movement, sport, sleep and food preferences in their own sections.",
-      "A ✓ marks an answered field; a red number identifies sections with unanswered fields. Expand the heading to find them.",
-      "Edits are saved automatically; check the save status. You can also finish with SAVE.",
-      "The warning icon beside SAVE opens profile help. Update only the relevant section when your details change."
-    ],
-    "tips": [],
-    "example": [
-      "ph-user::My profile",
-      "ph-identification-card::Basic details",
-      "ph-check::Answered",
-      "ph-floppy-disk::SAVE"
+    id: "home-nav", chapterId: "home", number: "1.2", icon: "ph-compass",
+    title: "Bottom Navigation Bar & Screen Switching",
+    path: "Bottom Bar › Home · Food & Activity · Measurements · Records",
+    benefit: "Four main screens sit right under your thumb—your active section glows in signature orange while inactive tabs stay calm and neutral, so you always know exactly where you are.",
+    steps: [
+      "Tap the Home icon on the left to view Today's Summary.",
+      "Tap the second icon for Food & Activity to log meals, exercise, and weight/waist.",
+      "Tap the third icon for Measurements to log sleep, blood glucose, blood pressure, symptoms, and medicines.",
+      "Tap the chart icon on the right for Records to browse past days, notes, charts, and Patient History.",
+      "Closing any sub-screen opened from Menu with × returns you directly to Menu; pressing × on Menu itself returns you to Home."
     ]
   },
   {
-    "id": "clinical",
-    "icon": "ph-first-aid-kit",
-    "color": "text-amber-300",
-    "title": "Health details and clinical profile",
-    "desc": "Keep health history in separate, named records for each person and event.",
-    "features": [
-      "Keep health history in separate, named records for each person and event."
-    ],
-    "scenarios": [
-      "Open My profile → Health details. Choose conditions, allergies, surgery, family history, daily life, tests, devices or vaccines.",
-      "Related follow-up questions appear indented below the answer. Link a saved product when a question asks about medication.",
-      "Lists put Add my own first and sort ready-made choices alphabetically. Enter your own name if needed.",
-      "For allergies, enter the trigger, reactions and approximate time. Several reactions can belong to one record.",
-      "For a procedure, attach multiple lasting effects and implants to that same event.",
-      "Create separate entries for mother and father, with each person’s conditions in their own card.",
-      "Saved cards use the entered name. Their trash icon removes that record. The summary at the bottom presents your answers as a structured report."
-    ],
-    "tips": [],
-    "example": [
-      "ph-user::Mother",
-      "ph-list-checks::Mother’s conditions",
-      "ph-user::Father",
-      "ph-list-checks::Father’s conditions"
+    id: "home-summary", chapterId: "home", number: "1.3", icon: "ph-squares-four",
+    title: "Today's Summary & Quick + Entry",
+    path: "Home › TODAY'S SUMMARY",
+    benefit: "See your daily water, calories, sleep, activity, measurements, and medicines at a single glance. Drag rows into your favorite order so what matters most to you appears right at the top.",
+    steps: [
+      "Check the live clock and all active summary rows under TODAY'S SUMMARY.",
+      "Tap the + button on the right of any row to add a new record immediately.",
+      "Watch the progress bars under Water and Calories to track how close you are to your personal daily goals.",
+      "Press and hold the dotted drag handle on the left of any row to reorder cards up or down.",
+      "Check the bottom of the card for today's date and any active daily reminders."
     ]
   },
   {
-    "id": "tracking",
-    "icon": "ph-toggle-right",
-    "color": "text-amber-300",
-    "title": "Enabling, pausing and arranging trackers",
-    "desc": "Choose visible modules and keep past entries when you pause a tracker.",
-    "features": [
-      "Choose visible modules and keep past entries when you pause a tracker."
-    ],
-    "scenarios": [
-      "Open a tracker’s daily details and change its TRACKING ACTIVE / INACTIVE tab.",
-      "An inactive tracker leaves the Home daily view. Its historical entries remain accessible in Records.",
-      "Open the Inactive trackers tab above the bottom navigation. Tap a coloured module icon to enable it again.",
-      "You can also manage the same choices in My profile → Tracking preferences.",
-      "Hold a sortable card’s dotted handle, drag and release in the desired position. Start on the handle rather than on an input field."
-    ],
-    "tips": [],
-    "example": [
-      "ph-toggle-right::TRACKING ACTIVE",
-      "ph-toggle-left::TRACKING INACTIVE",
-      "ph-squares-four::Inactive trackers"
+    id: "home-detail-passive", chapterId: "home", number: "1.4", icon: "ph-toggle-right",
+    title: "Daily Details & Inactive Trackers",
+    path: "Home › Module Row · INACTIVE TRACKING",
+    benefit: "Hide any tracker you are not currently using to keep Home calm and uncluttered—your past records are never deleted and can be brought back with a single tap.",
+    steps: [
+      "Tap the middle of any row on Home to open its daily detail window.",
+      "Switch TRACKING ACTIVE to TRACKING INACTIVE in the window header to remove it from Home while preserving all history.",
+      "Tap the INACTIVE TRACKING tab just above the bottom navigation bar to view paused modules.",
+      "Tap a paused module icon and switch it back to TRACKING ACTIVE anytime.",
+      "Tap × at the top right to close the window."
     ]
   },
   {
-    "id": "input",
-    "icon": "ph-hand-swipe-up",
-    "color": "text-amber-300",
-    "title": "Entering numbers, dates and times",
-    "desc": "Use wheel pickers to select values without typing.",
-    "features": [
-      "Use wheel pickers to select values without typing."
-    ],
-    "scenarios": [
-      "Hold a supported field briefly to open its number, date or time picker. The short delay helps avoid accidental opening while scrolling.",
-      "Drag a digit or time column up or down. On a computer you can also use the mouse wheel over that column.",
-      "Check the combined value above. DIGIT and DECIMAL allow one extra level where supported; pressing again returns to the base format.",
-      "CLEAR empties the value; CANCEL keeps the previous value; APPLY transfers your selection to the field.",
-      "For an activity duration, choose hours and minutes, apply, then save the activity itself."
-    ],
-    "tips": [],
-    "example": [
-      "ph-hand-swipe-up::Scroll",
-      "ph-eraser::CLEAR",
-      "ph-x::CANCEL",
-      "ph-check::APPLY"
+    id: "home-wheel-units", chapterId: "home", number: "1.5", icon: "ph-hand-swipe-up",
+    title: "Scroll Wheel Picker & Unit Switching",
+    path: "Numeric, Date & Time Fields › Press & Hold · Unit Switchers",
+    benefit: "Enter numbers, dates, and times smoothly with one finger—no clumsy keyboard typing on small screens. Switch effortlessly between minutes/hours and milliliters/liters whenever you prefer.",
+    steps: [
+      "Press and hold a supported number, date, or time field to open the scroll picker.",
+      "Drag columns up or down to pick your exact value and check the total shown at the top.",
+      "Use CLEAR to empty, CANCEL to keep the previous value, or APPLY to confirm.",
+      "In duration fields, tap the min / hr switcher or the unit suffix beside the box to switch units automatically.",
+      "In water goal and fluid fields, use the ml / L switcher the exact same way."
     ]
   },
   {
-    "id": "water",
-    "icon": "ph-drop",
-    "color": "text-amber-300",
-    "title": "Water tracking",
-    "desc": "Record drinks and review your daily water total and target bar.",
-    "features": [
-      "Record drinks and review your daily water total and target bar."
-    ],
-    "scenarios": [
-      "Tap + on the WATER row on Home.",
-      "Choose the amount in ml and save. Record separate drinks throughout the day.",
-      "Tap the WATER row to see today’s entries and total. The progress bar compares the recorded amount with your personal target.",
-      "Change the target in the water and calorie settings in My profile.",
-      "To correct an amount or an older entry, open Records, enable the water filter and edit or delete the entry."
-    ],
-    "tips": [],
-    "example": [
-      "ph-drop::WATER",
-      "ph-plus::Add amount",
-      "ph-chart-bar::Daily total"
+    id: "menu-overview", chapterId: "menu", number: "2.1", icon: "ph-folder-open",
+    title: "Menu Window & Layered Navigation",
+    path: "Top Bar › Menu",
+    benefit: "Your profile, display theme, language, backups, and privacy notes live in one clean hub—and closing any sub-page takes you straight back to Menu instead of kicking you out.",
+    steps: [
+      "Tap the Menu button at the top right.",
+      "Choose Theme / Appearance, Language, My Profile, Settings, or Use and Privacy.",
+      "Tap × inside any sub-window to return straight to Menu.",
+      "Tap × on Menu itself when you are ready to go back to Home."
     ]
   },
   {
-    "id": "nutrition",
-    "icon": "ph-carrot",
-    "color": "text-amber-300",
-    "title": "Food selection and meal records",
-    "desc": "Select foods, enter quantities and save a meal.",
-    "features": [
-      "Select foods, enter quantities and save a meal."
-    ],
-    "scenarios": [
-      "Open Food/Activity → Select / search foods. Type a food name in the search box.",
-      "Select a food and enter its quantity using the available unit. Add several foods to one meal.",
-      "Review the selected foods and amounts, then choose SAVE MEAL.",
-      "The Home calorie row shows recorded food energy for the day. Find meal details and earlier entries in Records.",
-      "Foods matching your profile’s avoided-food choices show an avoidance badge. Its example also appears in the profile heading.",
-      "If needed, select products taken with the meal in the meal medicines area and use its save action."
-    ],
-    "tips": [],
-    "example": [
-      "ph-magnifying-glass::Search food",
-      "ph-carrot::Food and amount",
-      "ph-floppy-disk::SAVE MEAL"
+    id: "menu-theme", chapterId: "menu", number: "2.2", icon: "ph-sun-dim",
+    title: "Theme / Appearance",
+    path: "Menu › Theme / Appearance",
+    benefit: "Enjoy crisp daylight readability in Light mode or soothing eye comfort at night in Dark mode—or let the app follow your phone automatically.",
+    steps: [
+      "Open Menu and tap Theme / Appearance.",
+      "Select System, Light, or Dark.",
+      "The screen updates immediately; tap × to return to Menu."
     ]
   },
   {
-    "id": "food-lists",
-    "icon": "ph-globe",
-    "color": "text-amber-300",
-    "title": "Cuisines, diets and your own foods",
-    "desc": "Choose active lists, manage search results and add your own foods.",
-    "features": [
-      "Choose active lists, manage search results and add your own foods."
-    ],
-    "scenarios": [
-      "Tap the TR, DASH or AKD badges, or the information icon above food search. The panel lists abbreviations and full names.",
-      "Use list checkboxes to enable or disable them. Disabled badges stay visible while their foods leave the selection pool.",
-      "For example, keep only TR enabled for Turkish cuisine, or enable several lists for a wider search.",
-      "In the add-food area, enter a name, unit and available energy/nutrient details. Check the quantity those values describe.",
-      "Find your saved food by name in search and add it to later meals."
-    ],
-    "tips": [],
-    "example": [
-      "ph-globe::TR",
-      "ph-list-checks::DASH",
-      "ph-check-square::Active list",
-      "ph-plus::Your own food"
+    id: "menu-language", chapterId: "menu", number: "2.3", icon: "ph-translate",
+    title: "Language",
+    path: "Menu › Language / Dil",
+    benefit: "Switch between Turkish and English in one tap whenever you want to read the app or share a report in another language.",
+    steps: [
+      "Open Menu and tap Language / Dil.",
+      "Select Türkçe or English.",
+      "All menus, buttons, and guide sections switch instantly; tap × to go back to Menu."
     ]
   },
   {
-    "id": "wizard",
-    "icon": "ph-sparkle",
-    "color": "text-amber-300",
-    "title": "Food wizard and adding lists",
-    "desc": "Prepare a prompt for a cuisine and diet preference, then bring the response back.",
-    "features": [
-      "Prepare a prompt for a cuisine and diet preference, then bring the response back."
-    ],
-    "scenarios": [
-      "Open the Food wizard. In Cuisine → Select, choose a listed cuisine or Write my own.",
-      "Choose a diet preference. Use this flow for a new list rather than one already available in the app.",
-      "Complete the other choices, select an AI service and press COPY PROMPT AND OPEN AI.",
-      "Paste the prompt into the service’s chat and submit it. Copy its response back into the app’s response field.",
-      "Use the offered add/save action, then confirm the new list is active in the loaded-lists panel.",
-      "If a new tab does not open on mobile, copy the displayed prompt and use Open AI separately. The USAGE tab opens detailed help."
-    ],
-    "tips": [],
-    "example": [
-      "ph-globe::Choose cuisine",
-      "ph-copy::Copy prompt",
-      "ph-sparkle::Open AI",
-      "ph-clipboard-text::Paste response"
+    id: "menu-settings-data", chapterId: "menu", number: "2.4", icon: "ph-shield-check",
+    title: "Settings & Data (Backup, Restore & Reset)",
+    path: "Menu › Settings (Settings & Data)",
+    benefit: "All your readings, profile details, medicines, and lab attachments stay safely on your own device without cloud tracking. Save a complete backup file in one tap and restore everything effortlessly if you switch phones.",
+    steps: [
+      "Open Menu and tap Settings to view Settings & Data.",
+      "Tap Watch Intro under About App to replay the welcome slides anytime.",
+      "Under Backup, tap Save Backup to download a complete backup file—including your profile, logs, and lab documents—to your device.",
+      "Tap Restore Backup and pick your saved file to validate and restore all your records safely.",
+      "In Danger Zone, Reset Foods clears only food lists while Delete Everything resets the entire app after confirmation—always save a backup first."
     ]
   },
   {
-    "id": "activity",
-    "icon": "ph-person-simple-run",
-    "color": "text-amber-300",
-    "title": "Activity: selection, duration, pace and saving",
-    "desc": "Use sports and household activities, or link your own name to a similar type.",
-    "features": [
-      "Use sports and household activities, or link your own name to a similar type."
-    ],
-    "scenarios": [
-      "Open Food/Activity → Activity. Use Add activity beside the selection heading to create an option.",
-      "As you type a name, review matching suggestions. Select the relevant option and its detailed subtype where available.",
-      "If the name does not match, saving reveals Which activity is it similar to? Choose from the dropdown while keeping your own name.",
-      "Select the activity card and use the wheel to enter duration. Where supported, choose Light, Moderate or High pace.",
-      "Mark perceived effort as Easy, Moderate or Hard. The energy box shows an estimate; its information/warning icon explains the calculation or missing inputs.",
-      "Save the activity. The Home row opens the daily view; Records provides detailed history.",
-      "Remove a saved activity option using its trash icon or a long press. To delete a historical session, use its individual record in Records."
-    ],
-    "tips": [],
-    "example": [
-      "ph-person-simple-run::Select activity",
-      "ph-timer::Duration",
-      "ph-gauge::Pace",
-      "ph-floppy-disk::Save"
+    id: "menu-privacy", chapterId: "menu", number: "2.5", icon: "ph-lock-key",
+    title: "Use and Privacy",
+    path: "Menu › Use and Privacy",
+    benefit: "Read every detail about personal diary scope, on-device storage, voluntary sharing, and reminder limits directly inside the app without opening external pages.",
+    steps: [
+      "Open Menu and tap Use and Privacy (or tap Intended use and privacy at the bottom of Records).",
+      "Review Intended use, On-device storage, User-initiated sharing, Deletion and security, Reminders and limitations, and Publisher and contact.",
+      "Tap OK or × to return."
     ]
   },
   {
-    "id": "body",
-    "icon": "ph-scales",
-    "color": "text-amber-300",
-    "title": "Weight, waist and estimated body fat",
-    "desc": "Save dated measurements and compare them with the initial profile values.",
-    "features": [
-      "Save dated measurements and compare them with the initial profile values."
-    ],
-    "scenarios": [
-      "Open WEIGHT/WAIST in Food/Activity, or use + on its Home row.",
-      "Check date and time, then enter weight and waist. Estimated body fat appears when the required profile details are available.",
-      "Add an optional note. SAVE MEASUREMENT stores the entry; CANCEL leaves the form.",
-      "The card at the bottom retains the first profile measurements as a separate baseline.",
-      "Home separates the values with /. Tap the row for that day’s measurement details.",
-      "Edit and delete using Records → scales filter. Review weight, waist and estimated fat in charts and reports.",
-      "Weekly weight and monthly waist reminders start enabled. A new measurement resets its corresponding schedule; turn them off in Smart reminders if desired."
-    ],
-    "tips": [],
-    "example": [
-      "ph-scales::Weight",
-      "ph-ruler::Waist",
-      "ph-percent::Fat estimate",
-      "ph-floppy-disk::SAVE MEASUREMENT"
+    id: "profile-basic", chapterId: "profile", number: "3.1", icon: "ph-identification-card",
+    title: "My Profile & Basic Information",
+    path: "Menu › My Profile › Basic information",
+    benefit: "Enter your core details once and every calculation and report adapts automatically. Green checkmarks show completed answers while red counts highlight what is still blank.",
+    steps: [
+      "Open Menu › My Profile; tap the exclamation icon beside the heading to view Profile help.",
+      "Open Basic information and enter your name, date of birth, height, weight, waist circumference, and sex.",
+      "When height, waist, sex, and birth date are filled, Estimated body fat · RFM calculates automatically.",
+      "Changes save automatically as you go and also when closing with ×."
     ]
   },
   {
-    "id": "sleep",
-    "icon": "ph-moon-stars",
-    "color": "text-amber-300",
-    "title": "Starting and finishing a sleep entry",
-    "desc": "Record sleep times and add sleep-related observations after finishing.",
-    "features": [
-      "Record sleep times and add sleep-related observations after finishing."
-    ],
-    "scenarios": [
-      "Enable sleep tracking in your profile and enter usual bed/wake times if relevant.",
-      "Use + on the Home SLEEP row or open sleep in Measurements.",
-      "Choose START SLEEP ENTRY. The Home row indicates an ongoing entry.",
-      "On waking, choose FINISH SLEEP ENTRY. Observation icons appear at this point; select those that apply and complete the offered finish action.",
-      "The sleep details timeline shows the last three entries, with durations inside bars and observations as icons.",
-      "Home summarises the latest entry. Use the moon filter in Records for earlier sleep entries."
-    ],
-    "tips": [],
-    "example": [
-      "ph-moon-stars::START SLEEP ENTRY",
-      "ph-check::FINISH SLEEP ENTRY",
-      "ph-eye::Add observations"
+    id: "profile-chronic", chapterId: "profile", number: "3.2", icon: "ph-first-aid-kit",
+    title: "My Health Information — Chronic Conditions & Linked Medicines",
+    path: "Menu › My Profile › My health information › Chronic conditions",
+    benefit: "Organize ongoing health conditions like diabetes, hypertension, thyroid, or asthma together with the exact medicines linked to each one, ready for any clinical appointment.",
+    steps: [
+      "Open My Profile › My health information › Chronic conditions.",
+      "Pick a condition from the list or use Add my own if it is not listed.",
+      "Answer follow-up questions such as diagnosis year, home blood pressure target, or daily fluid guidance.",
+      "Link existing or new medicines under Add products used for this condition.",
+      "Use the delete icon on any card if you ever need to remove an entry."
     ]
   },
   {
-    "id": "glucose",
-    "icon": "ph-drop",
-    "color": "text-amber-300",
-    "title": "Blood glucose entries",
-    "desc": "Store a device reading with its time and measurement context.",
-    "features": [
-      "Store a device reading with its time and measurement context."
-    ],
-    "scenarios": [
-      "Open Measurements → Blood glucose or use + on its Home row.",
-      "Check date/time and choose fasting, before meal, after meal or check, matching the reading.",
-      "Enter the mg/dL value shown by your device and save.",
-      "Where medicine entry is offered, select and save the product separately; the reading and product intake are different records.",
-      "Correct a value or context through the glucose filter in Records.",
-      "Tracking charts and data separates contexts with distinct lines and legends. Show data opens the dated readings table."
-    ],
-    "tips": [],
-    "example": [
-      "ph-drop::Choose context",
-      "ph-numpad::mg/dL",
-      "ph-floppy-disk::Save reading"
+    id: "profile-allergies-history-family", chapterId: "profile", number: "3.3", icon: "ph-heartbeat",
+    title: "My Health Information — Allergies, Surgeries & Family History",
+    path: "Menu › My Profile › My health information › Allergies · Surgeries · Family",
+    benefit: "Keep vital safety information—allergens, reactions, past surgeries, implants, and separate parent/relative history cards—clearly organized and ready when seconds matter.",
+    steps: [
+      "Open Allergies and reactions, tap + ADD ALLERGY RECORD, and record the allergen, type, reaction, and approximate date.",
+      "Open Surgery, injury and treatment, tap + ADD NEW RECORD, and enter the procedure, date, lasting effects, and implants.",
+      "Open Family history and create separate cards for each relative (such as Mother or Father) with their conditions.",
+      "Tap the trash icon on any card to remove outdated entries."
     ]
   },
   {
-    "id": "bp",
-    "icon": "ph-heartbeat",
-    "color": "text-amber-300",
-    "title": "Blood pressure and pulse",
-    "desc": "Keep systolic, diastolic and pulse values together in one entry.",
-    "features": [
-      "Keep systolic, diastolic and pulse values together in one entry."
-    ],
-    "scenarios": [
-      "Open Measurements → Blood pressure or use the corresponding Home +.",
-      "Set date/time. Enter the device’s systolic, diastolic and, if available, pulse values.",
-      "Save and check the day’s details from the Home blood-pressure row.",
-      "You can record repeated measurements as separate dated entries.",
-      "Use the heart filter in Records for history. Charts show systolic/diastolic series and a separate pulse chart."
-    ],
-    "tips": [],
-    "example": [
-      "ph-heartbeat::Systolic / Diastolic",
-      "ph-heart::Pulse",
-      "ph-floppy-disk::Save"
+    id: "profile-lifestyle-clinical", chapterId: "profile", number: "3.4", icon: "ph-clipboard-text",
+    title: "My Health Information — Daily Life, Symptoms, Habits, Devices & Vaccines",
+    path: "Menu › My Profile › My health information › Sub-cards",
+    benefit: "Capture mobility challenges, recurring symptoms, tobacco/alcohol habits, medical devices, and vaccination dates in one tidy timeline so nothing slips your mind.",
+    steps: [
+      "Open Daily life and limitations to note any walking, balance, vision, hearing, or self-care difficulties.",
+      "Open Symptom prompts to select recurring symptoms with onset, frequency, and recent changes.",
+      "Record smoking and alcohol details under Tobacco and alcohol.",
+      "Add devices or vaccines with dates under Devices and implants and Vaccinations."
     ]
   },
   {
-    "id": "symptoms",
-    "icon": "ph-smiley-sad",
-    "color": "text-amber-300",
-    "title": "Symptoms and how you feel",
-    "desc": "Record symptoms, available severity choices and when they occurred.",
-    "features": [
-      "Record symptoms, available severity choices and when they occurred."
-    ],
-    "scenarios": [
-      "Use + on the Home Symptom row or open its entry section.",
-      "Select one or several symptoms. Use Add symptom to enter a missing name.",
-      "Choose an available severity level, check date/time and save.",
-      "Home summarises the day’s symptoms; tap the row for details.",
-      "Use the symptom filter in Records to correct past entries and charts to review recorded frequency."
-    ],
-    "tips": [],
-    "example": [
-      "ph-smiley-sad::Select symptom",
-      "ph-list-checks::Severity",
-      "ph-floppy-disk::Save"
+    id: "profile-labs", chapterId: "profile", number: "3.5", icon: "ph-flask",
+    title: "Tests and Checkups (Indefinite Document Archive)",
+    path: "Menu › My Profile › My health information › Tests and checkups",
+    benefit: "Never misplace a blood test or imaging result again. Attach photos, camera captures, or PDF reports to build an indefinite personal lab archive right inside your phone.",
+    steps: [
+      "Open Tests and checkups inside My health information and tap the add test button.",
+      "Enter the test name, date, result value, and optional note.",
+      "Attach a photo or PDF from your phone, or snap a fresh picture directly with your camera.",
+      "Tap any attachment thumbnail to inspect the full document inside the app.",
+      "Edit or delete any test record anytime using its card buttons."
     ]
   },
   {
-    "id": "medication",
-    "icon": "ph-pill",
-    "color": "text-amber-300",
-    "title": "Vitamin/Medicine: product details and intake entries",
-    "desc": "Define a product first, then separately record when you took it.",
-    "features": [
-      "Define a product first, then separately record when you took it."
-    ],
-    "scenarios": [
-      "In Vitamin/Medicine choose Add medication. Enter name, strength, amount per intake, frequency and times in one window.",
-      "Choose the measurement modules where it should appear and save. Products added in the profile share the same product list.",
-      "The bell opens reminder setup with the product name; check its time and repeat settings.",
-      "Select a product you actually took and choose SAVE MEDICINE. Defining a product and recording an intake are separate actions.",
-      "Home shows taken products in the medicine colour; tap the row for daily details.",
-      "Remove a defined product using its trash icon or a long press. Find historical intake records with the medicine filter in Records."
-    ],
-    "tips": [],
-    "example": [
-      "ph-plus::Add medication",
-      "ph-pill::Define product",
-      "ph-bell::Reminder",
-      "ph-check::Record intake"
+    id: "profile-meds", chapterId: "profile", number: "3.6", icon: "ph-pill",
+    title: "My Vitamins & Medicines (Central List)",
+    path: "Menu › My Profile › My vitamins/medicines",
+    benefit: "Manage every medicine, vitamin, and supplement from one single place—every change syncs immediately to Home, Nutrition, Activity, Measurements, and Patient History.",
+    steps: [
+      "Open My vitamins/medicines inside My Profile.",
+      "Tap Add medicine, fill in name, type, strength, schedule, timing, and visible modules, then tap SAVE.",
+      "Use a product's edit button to adjust dosage or timing anytime.",
+      "Remove discontinued items using the delete icon."
     ]
   },
   {
-    "id": "assistant",
-    "icon": "ph-bell-ringing",
-    "color": "text-amber-300",
-    "title": "Smart reminders and notes",
-    "desc": "Create reminders, switch existing ones on or off, and keep notes.",
-    "features": [
-      "Create reminders, switch existing ones on or off, and keep notes."
-    ],
-    "scenarios": [
-      "Open Smart reminders using the bell at the top. Its reminder menu starts expanded.",
-      "Use Add reminder to choose a label, time and available repeat days. For a one-time reminder, select date and time.",
-      "Starting from a module bell can prefill a product or saved activity name; select it without retyping.",
-      "Switch a reminder with OPEN/CLOSED. Use editing or trash icons where offered.",
-      "Weekly weight and monthly waist reminders are ready-made. Each new measurement resets only its own schedule, preserving a disabled preference.",
-      "Use Add note for personal notes. To export to calendar, open the downloaded file in your calendar and complete its import."
-    ],
-    "tips": [],
-    "example": [
-      "ph-bell-ringing::Add reminder",
-      "ph-toggle-right::ON",
-      "ph-note::Add note",
-      "ph-calendar::Export to calendar"
+    id: "profile-preferences", chapterId: "profile", number: "3.7", icon: "ph-sliders-horizontal",
+    title: "My Preferences and Tracking (Step-by-Step Setup)",
+    path: "Menu › My Profile › My Preferences and Tracking",
+    benefit: "Tailor the app to your daily rhythm one clean step at a time—active modules, movement/water/calorie goals, sleep schedule, and avoided foods stay neatly separated.",
+    steps: [
+      "Open My Preferences and Tracking; opening one step smoothly closes the previous one to keep focus sharp.",
+      "Set movement habits and goals (in min or hr) under Daily movement and exercise and Sport and recovery details.",
+      "Configure your usual sleep/wake times under Sleep tracking.",
+      "Enter daily water (ml or L), calorie, and movement goals under Treatment and Doctor's Specific Recommendations.",
+      "Choose avoided foods under Food preferences so matching items show an alert badge during meal search.",
+      "Toggle modules Active/Inactive under Tracking Modules and optionally pause reminders for inactive ones."
     ]
   },
   {
-    "id": "records",
-    "icon": "ph-list-dashes",
-    "color": "text-amber-300",
-    "title": "Records: searching, filtering and corrections",
-    "desc": "Review all dates in one place and filter by module icon.",
-    "features": [
-      "Review all dates in one place and filter by module icon."
-    ],
-    "scenarios": [
-      "Open Records from the bottom navigation and choose a day or available period.",
-      "Use the two-row icon filters for sleep, water, pressure, food, body measurements, activity, symptoms and medicine.",
-      "Select several filters together. Active filters have a brighter border and selection mark.",
-      "Expand a date to see its cards. A colour stripe and corner tab identify each record type.",
-      "Use edit to change an entry or trash to remove that entry. Check the card you are acting on.",
-      "For example, enable only scales and moon to review body measurements alongside sleep."
-    ],
-    "tips": [],
-    "example": [
-      "ph-funnel::Filters",
-      "ph-scales::Weight/Waist",
-      "ph-moon-stars::Sleep",
-      "ph-pencil::Edit",
-      "ph-trash::Delete"
+    id: "profile-summary", chapterId: "profile", number: "3.8", icon: "ph-file-magnifying-glass",
+    title: "Profile Summary / Personal Profile Report & Quick Edit",
+    path: "Menu › My Profile › Profile summary (PERSONAL PROFILE REPORT)",
+    benefit: "Review your entire profile as a clean personal report and fix any detail on the spot using the orange pencil button—without hunting through long forms.",
+    steps: [
+      "Open Profile summary at the bottom of My Profile to view your PERSONAL PROFILE REPORT.",
+      "Tap the orange pencil icon on the right of any editable row to open the quick editor.",
+      "Edit the value and tap SAVE to sync immediately across every screen and report.",
+      "Tap CANCEL to leave everything untouched, or Delete on the same row to remove a record.",
+      "Rows with a red-slashed disabled pencil (like Estimated body fat · RFM) are calculated automatically and update whenever your measurements change."
     ]
   },
   {
-    "id": "reports",
-    "icon": "ph-chart-line-up",
-    "color": "text-amber-300",
-    "title": "Tracking charts and data",
-    "desc": "Explore charts, statistics and expandable dated data tables.",
-    "features": [
-      "Explore charts, statistics and expandable dated data tables."
-    ],
-    "scenarios": [
-      "Open Records → Summary and Reports → Tracking charts.",
-      "Each card represents a tracking topic. Its compact table shows available series means, medians, ranges and n (measurement count).",
-      "Use legend colours, line patterns and markers to distinguish series, such as before-meal and after-meal glucose.",
-      "SHOW DATA at the lower right opens dated readings. HIDE DATA closes them.",
-      "Open the data for cards whose detailed tables you want in the output. HTML and PDF preserve these choices.",
-      "Use DOWNLOAD HTML or PRINT / PDF. Toggle controls are excluded from output; each HTML chart occupies its own full-width row.",
-      "The heading information icon explains the charts. Review missing dates together with gaps in the series."
-    ],
-    "tips": [],
-    "example": [
-      "ph-chart-line-up::Chart",
-      "ph-table::Statistics",
-      "ph-toggle-right::SHOW DATA",
-      "ph-download::HTML"
+    id: "lifestyle-nutrition", chapterId: "lifestyle", number: "4.1", icon: "ph-carrot",
+    title: "Nutrition — Food Search, Portions & Meal Logging",
+    path: "Food & Activity › NUTRITION › SEARCH / SELECT FOODS",
+    benefit: "Log meals in seconds with smart search, everyday units, and instant avoided-food warning badges so your daily calories and nutrients stay effortlessly accurate.",
+    steps: [
+      "Open Food & Activity › NUTRITION.",
+      "Type a food or drink into SEARCH / SELECT FOODS and pick a match.",
+      "Choose quantity and unit (Gram, Milliliter, Piece, Portion, Bowl, Glass, Slice, Cup) and tap ADD.",
+      "Review your items under What I Ate & Drank and adjust date/time if needed.",
+      "Tap SAVE to log the meal and update Home's Calories bar immediately."
     ]
   },
   {
-    "id": "history",
-    "icon": "ph-file-text",
-    "color": "text-amber-300",
-    "title": "Creating and arranging a patient history",
-    "desc": "Choose profile and tracking information for a report you can take to an appointment.",
-    "features": [
-      "Choose profile and tracking information for a report you can take to an appointment."
-    ],
-    "scenarios": [
-      "Choose Records → Summary and Reports → Create patient history. All sections start collapsed.",
-      "Write what you want to share in Patient history – New complaints.",
-      "Check the boxes beside Basic details, Health details, Vitamins and medicines and tracking sections to include them; uncheck unwanted ones.",
-      "Expand a heading to inspect its report-style card preview. Expanding a heading and selecting its checkbox are separate actions.",
-      "Hold the dotted handle on the left and drag. Cards move to make room and the list scrolls near an edge. Release at the desired position.",
-      "Choose available layout and appearance options in Settings at the bottom, then PREVIEW REPORT.",
-      "Review the name, section order, included information and tables. Return to adjust your choices if needed."
-    ],
-    "tips": [],
-    "example": [
-      "ph-check-square::Choose sections",
-      "ph-dots-six-vertical::Drag to reorder",
-      "ph-gear::Settings",
-      "ph-eye::PREVIEW REPORT"
+    id: "lifestyle-meal-meds", chapterId: "lifestyle", number: "4.2", icon: "ph-pill",
+    title: "Meal Medicines Card",
+    path: "Food & Activity › NUTRITION › MEAL MEDICINES",
+    benefit: "Mark medicines taken before, with, or after meals right inside your meal screen—full-width single-row cards keep long medicine names crisp and readable.",
+    steps: [
+      "Expand MEAL MEDICINES inside NUTRITION.",
+      "Tap a medicine card to mark it taken; the card turns vibrant and its counter updates immediately.",
+      "Single-dose medicines stop at 1/1 without overcounting; meal-based medicines increment per meal (1/3, 2/3, 3/3).",
+      "Tap the pencil icon on the right to open the action bar (undo ↻, edit, delete, reminder)."
     ]
   },
   {
-    "id": "print",
-    "icon": "ph-printer",
-    "color": "text-amber-300",
-    "title": "HTML, printing and PDF options",
-    "desc": "Preview a report, keep an HTML file or create a PDF through printing.",
-    "features": [
-      "Preview a report, keep an HTML file or create a PDF through printing."
-    ],
-    "scenarios": [
-      "After preparing charts or a patient history, open the output preview.",
-      "Choose the offered mobile or A4 layout and monochrome or colour appearance.",
-      "PRINT / PDF opens your device’s print interface. Select Save as PDF if available, then check paper size and orientation.",
-      "Line patterns and point markers help distinguish monochrome series. Check that tables and charts fit the page.",
-      "DOWNLOAD HTML creates a browser-readable file. Open it and review selected personal information and tables before sharing.",
-      "For a short history choose basic details, health history and medicines; add charts and dated tables for a detailed follow-up."
-    ],
-    "tips": [],
-    "example": [
-      "ph-eye::Preview",
-      "ph-file-html::Download HTML",
-      "ph-printer::Print",
-      "ph-file-pdf::Save PDF"
+    id: "lifestyle-food-lists", chapterId: "lifestyle", number: "4.3", icon: "ph-globe",
+    title: "List Settings — Cuisines, Diets & Loaded Lists",
+    path: "Food & Activity › NUTRITION › LIST SETTINGS › CUISINE & DIET",
+    benefit: "Keep only the cuisines and diet styles you actually eat active so your food search stays fast, relevant, and clutter-free.",
+    steps: [
+      "Open NUTRITION › LIST SETTINGS › CUISINE & DIET.",
+      "Tap READY LISTS to pick from cuisines (Turkish, Italian, French, German, British, Japanese, Chinese, Indian, Mexican, Thai Cuisine) and diets (DASH, Mediterranean, Ketogenic, Paleo, Low-carb, Low-fat, High-protein, Vegetarian, Vegan).",
+      "Check your selections and tap Add lists.",
+      "Toggle loaded lists on/off anytime under MY LOADED LISTS or via the quick badges above food search.",
+      "Use Clear entire food list if you want to start fresh."
     ]
   },
   {
-    "id": "settings-data",
-    "icon": "ph-database",
-    "color": "text-amber-300",
-    "title": "Backup, restore and changing devices",
-    "desc": "Keep a JSON backup and restore your records into another installation.",
-    "features": [
-      "Keep a JSON backup and restore your records into another installation."
-    ],
-    "scenarios": [
-      "Use Menu → Settings and Data → Save backup to download JSON. Store it safely with a dated name.",
-      "Take a fresh backup before changing phones, clearing browser data or importing another dataset.",
-      "Choose Import backup and select your own JSON file. It restores records, profile and other supported settings present in that file.",
-      "Import replaces current entries rather than merging them. Back up the current state first.",
-      "On the new device, check the profile name, latest records, products and reminders after importing.",
-      "HTML/PDF are for viewing and sharing; JSON is for restoring the app. A different browser or app address may have a separate storage area."
-    ],
-    "tips": [],
-    "example": [
-      "ph-download::Save backup",
-      "ph-file-code::JSON file",
-      "ph-upload::Import backup"
+    id: "lifestyle-diet-custom", chapterId: "lifestyle", number: "4.4", icon: "ph-notebook",
+    title: "Diet / Meal Plan, Custom Foods & Custom Cuisines",
+    path: "NUTRITION › LIST SETTINGS › DIET/MEAL PLAN · Edit Food · ADD CUISINE",
+    benefit: "Add homemade dishes, special recipes, personal meal goals, or entirely custom cuisines so every favorite dish counts accurately.",
+    steps: [
+      "Tap DIET/MEAL PLAN inside LIST SETTINGS to set your diet plan and meal goals, then tap SAVE.",
+      "Use Edit food to add or adjust a food's name, unit, and Protein, Carbohydrate, Sugar, Fat, and Salt values, then tap Save.",
+      "Remove unwanted items using REMOVE FOOD FROM LIST inside the same window.",
+      "Tap ADD CUISINE inside READY LISTS to create and import your own custom cuisine list."
     ]
   },
   {
-    "id": "sharing",
-    "icon": "ph-share-network",
-    "color": "text-amber-300",
-    "title": "Choosing text to share",
-    "desc": "Review the scope and contents of a record summary before sending it elsewhere.",
-    "features": [
-      "Review the scope and contents of a record summary before sending it elsewhere."
-    ],
-    "scenarios": [
-      "Open the report/text sharing action in the menu. Review scope checkboxes such as measurements, daily entries and profile.",
-      "Select what to include. Choose profile explicitly if needed, then review the updated preview.",
-      "Copy the text to your clipboard and paste it yourself into the desired message, document or external service.",
-      "If opening an AI service, send only the text you have reviewed.",
-      "Use Create patient history for formatted print output and a JSON backup for restoring the app."
-    ],
-    "tips": [],
-    "example": [
-      "ph-check-square::Choose scope",
-      "ph-eye::Review text",
-      "ph-copy::Copy",
-      "ph-share-network::Share yourself"
+    id: "lifestyle-wizard", chapterId: "lifestyle", number: "4.5", icon: "ph-magic-wand",
+    title: "Meal Wizard (Create Lists with AI)",
+    path: "Food & Activity › NUTRITION › LIST SETTINGS › MEAL WIZARD",
+    benefit: "Turn a dietitian's plan or custom cuisine idea into a ready-to-search food list without typing items one by one.",
+    steps: [
+      "Open NUTRITION › LIST SETTINGS › MEAL WIZARD (tap HELP anytime for tips).",
+      "Select your cuisine (or Type my own), diet plan, and number of foods.",
+      "Pick your AI assistant (Gemini, GPT, Claude, DeepSeek, or Grok).",
+      "Tap COPY PROMPT & OPEN AI, paste into the chat, and copy the returned list.",
+      "Return to the app, open I HAVE A RESPONSE › Paste List, tap Paste from clipboard, and tap ADD TO LIST."
     ]
   },
   {
-    "id": "warnings",
-    "icon": "ph-warning",
-    "color": "text-amber-300",
-    "title": "Warnings and unsupported operations",
-    "desc": "Review limitations of estimates, reminders, local storage and external services here.",
-    "features": [
-      "Review limitations of estimates, reminders, local storage and external services here."
-    ],
-    "scenarios": [
-      "The app records and presents personal entries. It does not diagnose, select treatments, change medicines/doses or assess emergencies; a report does not replace clinical review.",
-      "You enter device readings yourself. Automatic device measurement/import and continuous background health monitoring are not standard features of this web version.",
-      "MET energy and RFM body fat are estimates. Missing inputs may prevent calculation. They are not device measurements, laboratory results or exact personal energy/fat measurements.",
-      "Stored targets are personal choices. A blank day is not a zero measurement. Co-occurring chart changes are not an app conclusion about causation or recovery.",
-      "Web reminders appear while the app is open or when reopened. Phone notifications while closed are not guaranteed. Calendar export requires importing the file into a calendar app.",
-      "Data stays in the local storage for the browser and address used; it does not automatically sync between devices. Clearing storage, ending private browsing or changing address can affect access.",
-      "Import replaces current records. Keep your previous backup separately. Exported PDF/HTML can contain selected personal health information.",
-      "AI and other services open externally; submitted text is subject to their terms. Review responses before importing. Food badges cannot guarantee detection of every ingredient or allergen.",
-      "PDF saving, new tabs, clipboard and web installation depend on the device/browser. Some features may be restricted on local HTTP compared with HTTPS."
-    ],
-    "tips": [],
-    "example": [
-      "ph-info::Estimates",
-      "ph-bell::Web reminders",
-      "ph-lock-key::Local storage",
-      "ph-warning::External services"
+    id: "lifestyle-activity", chapterId: "lifestyle", number: "4.6", icon: "ph-person-simple-run",
+    title: "Activity Tracking & Activity Supplements",
+    path: "Food & Activity › ACTIVITY · ACTIVITY SUPPLEMENTS",
+    benefit: "Record walks, workouts, swimming, or household movement with duration, pace, and effort—see estimated energy burn immediately and log sport supplements right alongside.",
+    steps: [
+      "Open Food & Activity › ACTIVITY and tap an activity card.",
+      "Tap ADD ACTIVITY if yours is not listed; choose a match or pair your custom name with a similar movement type.",
+      "Enter duration (in min or hr), select Pace (Light, Moderate, High) and effort (Easy, Ideal, Hard).",
+      "Tap the info icon beside estimated calories to view how the estimate is computed.",
+      "Mark any pre-workout or sport supplements under ACTIVITY SUPPLEMENTS and tap SAVE."
+    ]
+  },
+  {
+    id: "lifestyle-body", chapterId: "lifestyle", number: "4.7", icon: "ph-scales",
+    title: "Weight, Waist & Estimated Body Fat",
+    path: "Food & Activity › WEIGHT/WAIST (or Home › Weight/Waist +)",
+    benefit: "Track real progress in weight, waist size, and estimated body fat over time—with smart countdowns that shift automatically from days to hours as measurement day arrives.",
+    steps: [
+      "Open WEIGHT/WAIST under Food & Activity or tap + on Home's Weight/Waist row.",
+      "Confirm date and time, then enter Weight (kg), Waist (cm), optional Body fat, and note.",
+      "Check automatic Estimated body fat · RFM when profile height, sex, and birth date are entered.",
+      "Tap SAVE—the smart reminder countdown resets automatically for your next cycle.",
+      "Compare current progress with your Initial profile measurements card below."
+    ]
+  },
+  {
+    id: "measurements-water", chapterId: "measurements", number: "5.1", icon: "ph-drop",
+    title: "Water Tracking",
+    path: "Home › Water +",
+    benefit: "Log every glass or bottle in seconds and watch your daily hydration bar fill toward your personal goal.",
+    steps: [
+      "Tap + on the Water row on Home.",
+      "Select the amount in ml or L and confirm.",
+      "Log each drink through the day to watch your daily total climb.",
+      "Tap the Water row to view today's entries, or use the water filter in Records to edit older logs."
+    ]
+  },
+  {
+    id: "measurements-sleep", chapterId: "measurements", number: "5.2", icon: "ph-moon-stars",
+    title: "Sleep Tracking",
+    path: "Measurements › SLEEP (or Home › Sleep +)",
+    benefit: "Start and finish sleep tracking in one tap and compare your last three nights side by side on a clear timeline.",
+    steps: [
+      "Open SLEEP under Measurements or tap + on Home's Sleep row.",
+      "Tap START SLEEP RECORD when going to bed; Home displays In progress overnight.",
+      "Tap END SLEEP RECORD when you wake, pick any sleep notes or feelings, and save.",
+      "Tap Home's Sleep row anytime to open LAST SLEEP DURATION and review your last three nights."
+    ]
+  },
+  {
+    id: "measurements-glucose", chapterId: "measurements", number: "5.3", icon: "ph-drop-half-bottom",
+    title: "Blood Glucose",
+    path: "Measurements › BLOOD GLUCOSE",
+    benefit: "Save every meter reading alongside its exact context—fasting, pre-meal, 2-hour post-meal, or check—so daily trends stay crystal clear.",
+    steps: [
+      "Open Measurements › BLOOD GLUCOSE.",
+      "Check date/time and choose Fasting, Pre-meal, Post-meal (2h), or Check.",
+      "Enter your mg/dL meter reading.",
+      "Optionally mark any related medicine and tap SAVE.",
+      "Use the droplet filter in Records to adjust any earlier entry."
+    ]
+  },
+  {
+    id: "measurements-bp", chapterId: "measurements", number: "5.4", icon: "ph-heartbeat",
+    title: "Blood Pressure & Pulse",
+    path: "Measurements › BLOOD PRESSURE",
+    benefit: "Store systolic, diastolic, and pulse together with your doctor's home target right in view—even across multiple readings a day.",
+    steps: [
+      "Open Measurements › BLOOD PRESSURE.",
+      "Verify measurement date and time.",
+      "Enter SYSTOLIC, DIASTOLIC, and PULSE as shown on your cuff.",
+      "Reference your personal home blood pressure target if saved in My Profile.",
+      "Tap SAVE to store the reading."
+    ]
+  },
+  {
+    id: "measurements-symptoms", chapterId: "measurements", number: "5.5", icon: "ph-smiley-nervous",
+    title: "Symptoms & Symptom Medicines",
+    path: "Measurements › SYMPTOMS · SYMPTOM MEDICINES",
+    benefit: "Capture headaches, sweating, shakiness, fatigue, or custom symptoms with severity and timing to spot patterns beside meals or medicines.",
+    steps: [
+      "Open Measurements › SYMPTOMS (or Home › Symptoms +).",
+      "Select one or more ready symptoms or tap + Add to write your own.",
+      "Choose Mild, Moderate, or Severe in the severity prompt.",
+      "Optionally mark any relief medicine under SYMPTOM MEDICINES and tap SAVE."
+    ]
+  },
+  {
+    id: "measurements-medication", chapterId: "measurements", number: "5.6", icon: "ph-pill",
+    title: "Vitamin/Medicine Cards, Counters & Pen Sub-Menu",
+    path: "Measurements › VITAMINS/MEDICINES",
+    benefit: "Log daily doses silently in one tap with zero distracting pop-up banners—each card lights up with an updated counter while edit and undo tools stay tucked neatly behind the pencil button.",
+    steps: [
+      "Open Measurements › VITAMINS/MEDICINES and tap ADD MEDICINE to define a new product.",
+      "Fill in name, type, color, strength, dose, frequency, timing (Once daily, With meal, Before/After meal, Pre-activity, Evening/Night, or As needed), optional daily target, and visible modules, then tap SAVE.",
+      "Tap a card once to log intake—it switches to active style and updates its right-hand counter immediately.",
+      "Tap the pencil icon on the right to open the action bar: undo (↻), edit, reminder, or delete."
+    ]
+  },
+  {
+    id: "measurements-reminders", chapterId: "measurements", number: "5.7", icon: "ph-bell-ringing",
+    title: "Smart Reminders",
+    path: "Top Bar › Bell Icon (SMART REMINDERS)",
+    benefit: "Keep medicine alarms, workout schedules, weight/waist countdowns, and personal reminders in one calm place—with easy export to your phone calendar.",
+    steps: [
+      "Tap the top-right bell icon to open SMART REMINDERS.",
+      "Expand Create new reminder, enter the title, and choose One-time or Repeating.",
+      "Pick date/time or repeating weekdays (Mon–Sun) and tap Save.",
+      "Toggle ON / OFF on any reminder card or edit/delete it anytime.",
+      "Tap Export to Calendar and open the downloaded file in your phone's calendar app."
+    ]
+  },
+  {
+    id: "records-history", chapterId: "records", number: "6.1", icon: "ph-list-dashes",
+    title: "Records, Date Ranges & Module Filters",
+    path: "Records › RECORDS (History)",
+    benefit: "Browse every past day in clean chronological order and combine multiple module icons to focus instantly on the exact measurements you want to compare.",
+    steps: [
+      "Open the Records tab and choose 7 Days, 15 Days, 30 Days, or All.",
+      "Toggle one or more module filter icons (sleep, water, blood pressure, food, weight/waist, activity, symptoms, medicines).",
+      "Tap any date heading to open that day's cards.",
+      "Use the edit icon to update an entry or the trash icon to delete it."
+    ]
+  },
+  {
+    id: "records-notes", chapterId: "records", number: "6.2", icon: "ph-note-pencil",
+    title: "My Notes",
+    path: "Records › My Notes › Add Note",
+    benefit: "Keep doctor questions and daily observations right alongside your health records—and optionally turn any note into a timed or pinned on-screen notification.",
+    steps: [
+      "Open My Notes inside Records and tap Add Note.",
+      "Write your note in Your note.",
+      "Optionally check Show as notification, pick date/time, and select Timed or Continuous.",
+      "Tap Save note; edit or delete saved notes anytime."
+    ]
+  },
+  {
+    id: "records-charts", chapterId: "records", number: "6.3", icon: "ph-chart-line-up",
+    title: "Summary & Reports — Tracking Charts and Data",
+    path: "Records › Summary & Reports › Tracking Charts",
+    benefit: "Watch how your blood sugar, blood pressure, weight, sleep, and habits evolve across weeks and months with clear trend charts, summary statistics, and period comparisons.",
+    steps: [
+      "In Records, expand Summary & Reports and tap Tracking Charts.",
+      "Set Start and End dates or tap quick 7 DAYS, 30 DAYS, or 90 DAYS buttons.",
+      "Review average, median, min–max, and count tables on each card (tap ⓘ for chart help).",
+      "Toggle SHOW DATA / HIDE DATA at the bottom right of any card to reveal or hide dated tables.",
+      "Save with DOWNLOAD HTML, print/save PDF with PRINT / PDF, or optionally use Optional external sharing."
+    ]
+  },
+  {
+    id: "records-story-builder", chapterId: "records", number: "6.4", icon: "ph-file-text",
+    title: "Create Patient History",
+    path: "Records › Summary & Reports › Create Patient History",
+    benefit: "Walk into every doctor appointment with a crisp, well-structured summary of your profile, medicines, lab documents, and tracked readings—ordered exactly the way you want.",
+    steps: [
+      "Open Records › Summary & Reports › Create Patient History.",
+      "Write any new concerns or questions in Patient history - New concerns.",
+      "Check or uncheck the sections and lab records you want included.",
+      "Drag cards by their left dotted handle to arrange the exact report order.",
+      "Expand any section to review or edit rows right there via the orange pencil icon (auto-calculated rows show a red-slashed disabled pencil).",
+      "Choose Layout (A4 / PDF or Mobile) and Style (Black & white or Color) under SETTINGS, then tap PREVIEW."
+    ]
+  },
+  {
+    id: "records-story-preview", chapterId: "records", number: "6.5", icon: "ph-printer",
+    title: "Patient History Preview, Final Edits & Export",
+    path: "Create Patient History › PREVIEW › PATIENT HISTORY",
+    benefit: "Inspect your final report exactly as your clinician will see it, make instant last-second fixes right inside the preview, and export a spotless, pen-free PDF.",
+    steps: [
+      "Review every section, order, medicine list, lab record, and summary table in PATIENT HISTORY.",
+      "Tap any row's orange pencil icon for an instant last-minute edit—saving updates both the preview and the rest of the app immediately.",
+      "Tap PRINT / SAVE PDF to print or save through your device print dialog.",
+      "Tap the orange DOWNLOAD PDF button to download a clean document with all edit icons automatically removed.",
+      "Tap × at the top right when finished."
     ]
   }
 ];

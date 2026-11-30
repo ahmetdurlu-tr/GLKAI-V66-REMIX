@@ -177,10 +177,40 @@ const HealthReport = (()=>{
 
  function coverage(m,en){return `<div class="dr-coverage"><strong>${m.audit.recordedDays}/${m.audit.totalDays}</strong><span>${esc(sayReport(en,'günde kayıt var','days with entries'))}</span><strong>${m.recordCount}</strong><span>${esc(sayReport(en,'özgün kayıt','unique entries'))}</span><span>${esc(sayReport(en,'Boş gün sıfır değildir. Ölçümler kaydedildiği gibi gösterilir; klinik yorum yapılmaz.','A missing day is not zero. Readings are shown as entered, without clinical interpretation.'))}</span></div>`;}
  function quality(m,en){const q=m.audit,items=[];if(q.duplicates)items.push(sayReport(en,`${q.duplicates} aynı kimlikli birebir tekrar yalnız sunumda birleştirildi; kaynak kayıt silinmedi.`,`${q.duplicates} exact duplicate IDs collapsed in this presentation only; source entries were not deleted.`));if(q.missingTimes)items.push(sayReport(en,`${q.missingTimes} kayıtta geçerli saat yok; zaman eşleştirmesi yapılmadı.`,`${q.missingTimes} entries have no valid time; no time matching was inferred.`));if(q.invalidDates)items.push(sayReport(en,`${q.invalidDates} tarihsiz/geçersiz tarihli kayıt döneme yerleştirilemedi.`,`${q.invalidDates} undated/invalid-date entries could not be placed in the period.`));if(q.invalidMeasurements)items.push(sayReport(en,`${q.invalidMeasurements} sayısal ölçüm eksik/geçersiz; ortalamalara alınmadı.`,`${q.invalidMeasurements} missing/invalid numerical readings excluded from averages.`));if(q.unknownNutrition)items.push(sayReport(en,'Bazı besin değerleri eksik; bilinmeyen miktar sıfır sayılmadı.','Some nutrition values are missing; unknown amounts were not treated as zero.'));const missingEnergy=m.analysis.rows.filter(r=>r.type==='activity'&&num(r.activityEnergy?.kcal)===null).length;if(missingEnergy)items.push(sayReport(en,missingEnergy+' aktivite kaydında enerji tahmini yok; bu günlerin enerji toplamı gösterilmedi.',missingEnergy+' activity entries have no energy estimate; energy totals for those days are omitted.'));if(q.pendingSleep)items.push(sayReport(en,'Devam eden uyku, tamamlanmış uyku süresine eklenmedi.','Ongoing sleep was not counted as completed sleep.'));return items.length?`<aside class="dr-quality"><strong>${esc(sayReport(en,'Kayıt kapsamı ve eksikler','Coverage and missing data'))}</strong><ul>${items.map(t=>'<li>'+esc(t)+'</li>').join('')}</ul></aside>`:'';}
+ function fallbackEditBtnHtml(editable,label,payload,cls=''){
+  if(window.GLKEditIcons?.htmlButton)return window.GLKEditIcons.htmlButton({editable,label,payload,className:cls});
+  if(!editable)return `<span class="glk-row-edit-btn is-readonly ${esc(cls)}" aria-disabled="true" title="${esc(label||'Salt okunur')}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 3a2.83 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z" stroke="currentColor" stroke-width="1.9" opacity="0.52"/><line x1="3" y1="3" x2="21" y2="21" stroke="#ef4444" stroke-width="2.6"/></svg></span>`;
+  const enc=payload?` data-glk-edit="${esc(JSON.stringify(payload))}"`:'';
+  return `<button type="button" class="glk-row-edit-btn ${esc(cls)}" title="${esc(label||'Düzenle')}" aria-label="${esc(label||'Düzenle')}"${enc}><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 3a2.83 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/><path d="m15 5 4 4"/></svg></button>`;
+ }
  function htmlTable(headers,rows,en){return rows.length?`<div class="dr-table-wrap"><table><thead><tr>${headers.map(h=>'<th>'+esc(h)+'</th>').join('')}</tr></thead><tbody>${rows.map(r=>'<tr>'+r.map(x=>'<td>'+esc(x==null?'—':x)+'</td>').join('')+'</tr>').join('')}</tbody></table></div>`:`<p class="dr-small">${esc(sayReport(en,'Bu dönemde kayıt yok.','No entries in this period.'))}</p>`;}
+ function interactiveTable(headers,rowSpecs,en,interactive=false){
+  if(!interactive)return htmlTable(headers,rowSpecs.map(r=>r.cells),en);
+  if(!rowSpecs.length)return `<p class="dr-small">${esc(sayReport(en,'Bu dönemde kayıt yok.','No entries in this period.'))}</p>`;
+  const headHtml=headers.map(h=>'<th>'+esc(h)+'</th>').join('')+'<th class="dr-edit-col" aria-label="'+esc(sayReport(en,'Düzenle','Edit'))+'"></th>';
+  const bodyHtml=rowSpecs.map(r=>{
+   const cellsHtml=r.cells.map(x=>'<td>'+esc(x==null?'—':x)+'</td>').join('');
+   const btnHtml=fallbackEditBtnHtml(!!r.editable,r.editLabel||(r.editable?sayReport(en,'Düzenle','Edit'):sayReport(en,'Salt okunur / otomatik hesaplanır','Read-only / auto-calculated')),r.editable?r.payload:null);
+   return '<tr>'+cellsHtml+'<td class="dr-edit-col">'+btnHtml+'</td></tr>';
+  }).join('');
+  return `<div class="dr-table-wrap"><table><thead><tr>${headHtml}</tr></thead><tbody>${bodyHtml}</tbody></table></div>`;
+ }
  function recordPart(p,en){switch(p.kind){case 'glucose':return `${contextLabel(p.category,en)}: ${p.value} mg/dL`;case 'pressure':return `${sayReport(en,'Tansiyon','Blood pressure')}: ${p.sys}/${p.dia} mmHg`;case 'pulse':return `${sayReport(en,'Nabız','Pulse')}: ${p.value} ${en?'bpm':'atım/dk'}`;case 'symptom':return p.text.replace(/\((mild|moderate|severe)\)/g,(_,key)=>'('+({mild:sayReport(en,'Hafif','Mild'),moderate:sayReport(en,'Orta','Moderate'),severe:sayReport(en,'Şiddetli','Severe')})[key]+')');case 'body':return p.text.replace(/weight:/g,sayReport(en,'Kilo (kg):','Weight (kg):')).replace(/waist:/g,sayReport(en,'Bel (cm):','Waist (cm):')).replace(/bodyFat:/g,sayReport(en,'Yağ (%):','Body fat (%):'));case 'activity':return [p.name,p.duration==null?'':p.duration+' '+(en?'min':'dk'),({light:sayReport(en,'Hafif','Light'),moderate:sayReport(en,'Orta','Moderate'),vigorous:sayReport(en,'Yüksek','Vigorous')})[p.tempo]||p.tempo].filter(Boolean).join(' · ');default:return p.text||'';}}
  function currentMedicines(profile,en){return (profile.medications||[]).filter(m=>m?.name).map(m=>[m.name,m.strengthText||(m.dose?m.dose+' mg':''),m.intakeAmount||'',({daily:sayReport(en,'Her gün','Daily'),days:sayReport(en,'Seçili günler','Selected days'),occasional:sayReport(en,'Ara sıra','Occasionally'),needed:sayReport(en,'Gerektiğinde','As needed')})[m.frequency]||m.frequency||'',Array.isArray(m.intakeTimes)?m.intakeTimes.join(', '):m.time||'']);}
- function profileRows(profile,en){const basic=profile.clinicalWizard?.topics?.basic?.answers||{},rows=[];for(const [key,tr,eng,unit] of [['birth','Doğum tarihi','Date of birth',''],['gender','Cinsiyet','Sex',''],['height','Boy','Height','cm'],['weight','Son profil kilosu','Latest profile weight','kg']]){let value=profile[key]??basic[key];if(key==='gender'){value=profile.gender||basic.sex;value=({erkek:en?'Male':'Erkek',male:en?'Male':'Erkek','kadın':en?'Female':'Kadın',female:en?'Female':'Kadın',other:en?'Other':'Başka'})[value]||value;}if(value!==undefined&&value!=='')rows.push([sayReport(en,tr,eng),String(value)+(unit?' '+unit:'')]);}return rows;}
+ function profileRowSpecs(profile,en){
+  const basic=profile.clinicalWizard?.topics?.basic?.answers||{},rows=[];
+  rows.push({cells:[sayReport(en,'Ad','Name'),profile.name||basic.name||'—'],editable:true,editLabel:sayReport(en,'Düzenle: Ad','Edit: Name'),payload:{fieldKey:'basic.name',title:sayReport(en,'Ad Soyad','Full name')}});
+  for(const [key,fk,tr,eng,unit] of [['birth','basic.birth','Doğum tarihi','Date of birth',''],['gender','basic.sex','Cinsiyet','Sex',''],['height','basic.height','Boy','Height','cm'],['weight','basic.weight','Son profil kilosu','Latest profile weight','kg']]){
+   let value=profile[key]??basic[key];
+   if(key==='gender'){value=profile.gender||basic.sex;value=({erkek:en?'Male':'Erkek',male:en?'Male':'Erkek','kadın':en?'Female':'Kadın',female:en?'Female':'Kadın',other:en?'Other':'Başka'})[value]||value;}
+   if(value!==undefined&&value!==''){
+    const lbl=sayReport(en,tr,eng);
+    rows.push({cells:[lbl,String(value)+(unit?' '+unit:'')],editable:true,editLabel:sayReport(en,'Düzenle: ','Edit: ')+lbl,payload:{fieldKey:fk,title:lbl+(unit?` (${unit})`:'')}});
+   }
+  }
+  return rows;
+ }
+ function profileRows(profile,en){return profileRowSpecs(profile,en).slice(1).map(r=>r.cells);}
  function concernLabel(key,en){return ({falling:en?'Difficulty falling asleep':'Uykuya dalma güçlüğü',waking:en?'Night waking':'Gece uyanma',tired:en?'Unrefreshed waking':'Dinlenmemiş uyanma',nightUrination:en?'Waking to urinate':'İdrar için uyanma'})[key]||key;}
  function profileFacts(profile,en){
  const topics=profile.clinicalWizard?.topics||{},allergies=(topics.allergies?.entries||[]).flatMap(r=>{const v=r.answers?.name;return Array.isArray(v)?v:v?[v]:[];});
@@ -189,44 +219,240 @@ const HealthReport = (()=>{
  return '<p class="dr-small"><strong>'+esc(sayReport(en,'Alerji/reaksiyon kaydı','Allergy/reaction entries'))+':</strong> '+esc(allergies.length?allergies.map(label).join(' · '):sayReport(en,'Bilgi kaydedilmemiş; alerji olmadığı anlamına gelmez.','Not recorded; this does not mean there are no allergies.'))+'</p>'+(facts.length?'<p class="dr-small"><strong>'+esc(sayReport(en,'Kullanıcının bildirdiği geçmiş','User-reported history'))+':</strong> '+esc([...new Set(facts)].join(' · '))+'</p>':'');
  }
  function summaryMarkup(m,en,note){const categories=[...new Set(m.glucose.map(p=>p.category))],clinicalRows=categories.map(c=>[contextLabel(c,en)+' · mg/dL',metricSummary(m.glucose.filter(p=>p.category===c).map(p=>p.value),en)]);if(m.pressure.length){clinicalRows.push([sayReport(en,'Sistolik · mmHg','Systolic · mmHg'),metricSummary(m.pressure.map(p=>p.sys),en)],[sayReport(en,'Diyastolik · mmHg','Diastolic · mmHg'),metricSummary(m.pressure.map(p=>p.dia),en)]);}if(m.pulse.length)clinicalRows.push([sayReport(en,'Nabız','Pulse'),metricSummary(m.pulse.map(p=>p.value),en)]);const names=new Map();for(const s of m.symptoms)names.set(s.name,(names.get(s.name)||0)+1);return `<section class="dr-overview"><h2>${esc(sayReport(en,'Görüşmede ilk bakış','At a glance for your appointment'))}</h2><div class="dr-overview-grid"><div><h3>${esc(sayReport(en,'Görüşme amacı / kullanıcının notu','Visit purpose / user note'))}</h3><p class="dr-note">${esc(note||sayReport(en,'Not eklenmedi.','No note added.'))}</p></div><div><h3>${esc(sayReport(en,'Ölçüm özeti','Readings summary'))}</h3>${htmlTable([sayReport(en,'Kayıt türü','Entry type'),sayReport(en,'Kaydedilen değerler','Entered values')],clinicalRows,en)}</div></div>${names.size?`<p class="dr-small"><strong>${esc(sayReport(en,'Kaydedilen belirtiler','Recorded symptoms'))}:</strong> ${[...names].sort((a,b)=>b[1]-a[1]).slice(0,8).map(([name,n])=>esc(name)+' ('+n+')').join(' · ')}</p>`:''}</section>`;}
- function reportStyle(){return `.dr-period svg{width:85px;height:28px}.dr-period{break-inside:auto}.dr-period td:last-child{min-width:85px}
- :root{color-scheme:light;--ink:#172638;--muted:#526173;--line:#c7d0da;--paper:#fff}*{box-sizing:border-box}body{margin:0;background:#e8edf3;color:var(--ink);font:14px/1.45 Arial,Helvetica,sans-serif}main{max-width:1100px;margin:auto;padding:24px}.dr-toolbar{position:sticky;top:0;z-index:5;background:#302e2b;color:#f2eee7;padding:12px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}.dr-toolbar button,.dr-toolbar select{font:inherit;padding:8px 12px;border:1px solid #81796d;border-radius:7px;background:#262522;color:#f2eee7}.dr-head{display:flex;justify-content:space-between;gap:18px;align-items:start;border-bottom:2px solid #25394d;padding-bottom:12px;margin:12px 0}.dr-head h1{font-size:23px;margin:0}.dr-head p{margin:4px 0;overflow-wrap:anywhere}.dr-head small{display:block;color:var(--muted)}.dr-coverage{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:10px 0}.dr-coverage>span:last-child{flex-basis:100%;font-size:11px;color:var(--muted)}h2{font-size:17px;margin:0 0 12px}h3{font-size:14px;margin:0 0 6px}.dr-overview,.dr-panel,.dr-chart{background:white;border:1px solid var(--line);border-radius:9px;padding:14px;margin-bottom:14px}.dr-overview-grid{display:grid;grid-template-columns:1fr 1.4fr;gap:16px}.dr-note{white-space:pre-wrap;overflow-wrap:anywhere}.dr-small{font-size:11px;color:var(--muted);margin:5px 0}.dr-chart-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.dr-chart{min-width:0;margin-bottom:0;break-inside:avoid}.dr-chart>svg{display:block;width:100%;height:auto}.dr-chart svg text{font:11px Arial,sans-serif;fill:#384b61}.dr-chart-grid+.dr-panel{margin-top:14px}.dr-legend{display:flex;gap:12px;flex-wrap:wrap;font-size:10px;align-items:center}.dr-legend span{display:flex;align-items:center;gap:4px}.dr-legend svg{width:28px;height:10px}.dr-legend .dr-unit{margin-left:auto;font-weight:bold}.dr-empty{padding:28px 10px;color:var(--muted);text-align:center;border:1px dashed var(--line);border-radius:5px;font-size:12px}.dr-quality{border-left:3px solid #5b6d80;padding:8px 12px;background:#f4f6f9;font-size:11px;margin:12px 0}.dr-quality ul{margin:5px 0;padding-left:16px}.dr-table-wrap{overflow:auto}table{border-collapse:collapse;width:100%;font-size:11px;table-layout:auto}th{text-align:left;background:#edf1f5}th,td{padding:6px 7px;border:1px solid var(--line);vertical-align:top;overflow-wrap:anywhere}thead{display:table-header-group}tr{break-inside:avoid}.dr-appendix{margin-top:18px}.dr-appendix>h2{border-bottom:2px solid #657487;padding-bottom:8px}.dr-footer{font-size:10px;margin-top:18px;color:var(--muted);border-top:1px solid var(--line);padding-top:8px}.dr-profile-list{font-size:11px;columns:2;column-gap:18px}.dr-profile-list article{break-inside:avoid;margin-bottom:12px}.dr-profile-list ul{padding-left:16px}.dr-mono{--ink:#111;--muted:#333;--line:#aaa}.dr-mono .dr-chart svg line,.dr-mono .dr-chart svg path{stroke:#111!important}.dr-mono .dr-chart svg circle,.dr-mono .dr-chart svg rect,.dr-mono .dr-chart svg path[fill]{fill:#555!important}.dr-mono .dr-legend svg line,.dr-mono .dr-legend svg path{stroke:#111!important}.dr-mono .dr-legend svg circle,.dr-mono .dr-legend svg rect{fill:#444!important}.dr-mono .dr-chart svg line[stroke="#b8c1cc"]{stroke:#ccc!important}.dr-compact .dr-appendix{display:none}.dr-compact .dr-secondary{display:none}.dr-print-guide{font-size:11px;color:var(--muted);margin:10px 0}.dr-identity{font-size:12px;display:flex;gap:12px;flex-wrap:wrap}.dr-kpis{display:flex;gap:12px;flex-wrap:wrap;font-size:12px}.dr-badges{display:flex;gap:8px;flex-wrap:wrap}.dr-badges span{padding:5px 8px;background:#eef3f8;border-radius:5px;font-size:11px}
+ function reportStyle(interactive=true){return `.dr-period svg{width:85px;height:28px}.dr-period{break-inside:auto}.dr-period td:last-child{min-width:85px}
+ :root{color-scheme:light;--ink:#172638;--muted:#526173;--line:#c7d0da;--paper:#fff}*{box-sizing:border-box}body{margin:0;background:#e8edf3;color:var(--ink);font:14px/1.45 Arial,Helvetica,sans-serif}main{max-width:1100px;margin:auto;padding:24px}.dr-toolbar{position:sticky;top:0;z-index:5;background:#302e2b;color:#f2eee7;padding:12px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}.dr-toolbar button,.dr-toolbar select{font:inherit;padding:8px 12px;border:1px solid #81796d;border-radius:7px;background:#262522;color:#f2eee7}.dr-head{display:flex;justify-content:space-between;gap:18px;align-items:start;border-bottom:2px solid #25394d;padding-bottom:12px;margin:12px 0}.dr-head h1{font-size:23px;margin:0}.dr-head p{margin:4px 0;overflow-wrap:anywhere}.dr-head small{display:block;color:var(--muted)}.dr-coverage{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:10px 0}.dr-coverage>span:last-child{flex-basis:100%;font-size:11px;color:var(--muted)}h2{font-size:17px;margin:0 0 12px}h3{font-size:14px;margin:0 0 6px}.dr-overview,.dr-panel,.dr-chart{background:white;border:1px solid var(--line);border-radius:9px;padding:14px;margin-bottom:14px}.dr-overview-grid{display:grid;grid-template-columns:1fr 1.4fr;gap:16px}.dr-note{white-space:pre-wrap;overflow-wrap:anywhere}.dr-small{font-size:11px;color:var(--muted);margin:5px 0}.dr-chart-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.dr-chart{min-width:0;margin-bottom:0;break-inside:avoid}.dr-chart>svg{display:block;width:100%;height:auto}.dr-chart svg text{font:11px Arial,sans-serif;fill:#384b61}.dr-chart-grid+.dr-panel{margin-top:14px}.dr-legend{display:flex;gap:12px;flex-wrap:wrap;font-size:10px;align-items:center}.dr-legend span{display:flex;align-items:center;gap:4px}.dr-legend svg{width:28px;height:10px}.dr-legend .dr-unit{margin-left:auto;font-weight:bold}.dr-empty{padding:28px 10px;color:var(--muted);text-align:center;border:1px dashed var(--line);border-radius:5px;font-size:12px}.dr-quality{border-left:3px solid #5b6d80;padding:8px 12px;background:#f4f6f9;font-size:11px;margin:12px 0}.dr-quality ul{margin:5px 0;padding-left:16px}.dr-table-wrap{overflow:auto}table{border-collapse:collapse;width:100%;font-size:11px;table-layout:auto}th{text-align:left;background:#edf1f5}th,td{padding:6px 7px;border:1px solid var(--line);vertical-align:middle;overflow-wrap:anywhere}thead{display:table-header-group}tr{break-inside:avoid}.dr-appendix{margin-top:18px}.dr-appendix>h2{border-bottom:2px solid #657487;padding-bottom:8px}.dr-footer{font-size:10px;margin-top:18px;color:var(--muted);border-top:1px solid var(--line);padding-top:8px}.dr-profile-list{font-size:11px;columns:2;column-gap:18px}.dr-profile-list article{break-inside:avoid;margin-bottom:12px}.dr-profile-list ul{padding-left:16px}.dr-mono{--ink:#111;--muted:#333;--line:#aaa}.dr-mono .dr-chart svg line,.dr-mono .dr-chart svg path{stroke:#111!important}.dr-mono .dr-chart svg circle,.dr-mono .dr-chart svg rect,.dr-mono .dr-chart svg path[fill]{fill:#555!important}.dr-mono .dr-legend svg line,.dr-mono .dr-legend svg path{stroke:#111!important}.dr-mono .dr-legend svg circle,.dr-mono .dr-legend svg rect{fill:#444!important}.dr-mono .dr-chart svg line[stroke="#b8c1cc"]{stroke:#ccc!important}.dr-compact .dr-appendix{display:none}.dr-compact .dr-secondary{display:none}.dr-print-guide{font-size:11px;color:var(--muted);margin:10px 0}.dr-identity{font-size:12px;display:flex;gap:12px;flex-wrap:wrap}.dr-kpis{display:flex;gap:12px;flex-wrap:wrap;font-size:12px}.dr-badges{display:flex;gap:8px;flex-wrap:wrap}.dr-badges span{padding:5px 8px;background:#eef3f8;border-radius:5px;font-size:11px}
+ ${interactive?`.dr-sec-head-row{display:flex;align-items:center;justify-content:space-between;gap:8px}.dr-sec-head-row>h2,.dr-sec-head-row>h3{margin:0;flex:1;min-width:0}
+ .dr-edit-col{width:36px!important;min-width:36px!important;max-width:40px!important;text-align:center!important;padding:4px!important;white-space:nowrap!important}
+ .glk-row-edit-btn{width:26px;height:26px;min-width:26px;min-height:26px;padding:0;border-radius:7px;border:1px solid #fb923c;background:#fff7ed;color:#c2410c;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;vertical-align:middle;transition:transform .14s ease-out,background-color .14s ease-out}
+ .glk-row-edit-btn:hover{background:#ffedd5;border-color:#ea580c;transform:scale(1.05)}
+ .glk-row-edit-btn:active{transform:scale(.95)}
+ .glk-row-edit-btn.is-readonly{border-color:#fca5a5;background:#f8fafc;color:#94a3b8;cursor:not-allowed;pointer-events:none;opacity:.85}`:''}
  @media(max-width:650px){main{padding:12px}.dr-head{display:block}.dr-chart-grid,.dr-overview-grid{grid-template-columns:1fr}.dr-profile-list{columns:1}.dr-toolbar{font-size:12px}.dr-toolbar button{padding:7px}.dr-head h1{font-size:20px}}
  @page{size:A4;margin:12mm 12mm 15mm;@bottom-right{content:counter(page) ' / ' counter(pages);font-size:9px;color:#555}}
- @media print{body{background:white;font-size:10px}.dr-toolbar,.dr-print-guide{display:none!important}main{padding:0;max-width:none}.dr-head{margin-top:0}.dr-head h1{font-size:18px}.dr-chart-grid{gap:8px}.dr-chart{padding:9px}.dr-chart h3{font-size:12px}.dr-chart .dr-small{font-size:9px}.dr-chart svg text{font-size:11px}.dr-overview,.dr-panel{padding:10px;margin-bottom:9px}.dr-overview-grid{grid-template-columns:.8fr 1.4fr}.dr-profile-list{columns:2}.dr-appendix{break-before:page}h2,h3{break-after:avoid}table{font-size:9px}.dr-color{-webkit-print-color-adjust:exact;print-color-adjust:exact}.dr-footer{font-size:9px}a{color:inherit;text-decoration:none}}
+ @media print{body{background:white;font-size:10px}.dr-toolbar,.dr-print-guide${interactive?',.dr-edit-col,.dr-sec-edit-btn,.glk-row-edit-btn':''}{display:none!important}main{padding:0;max-width:none}.dr-head{margin-top:0}.dr-head h1{font-size:18px}.dr-chart-grid{gap:8px}.dr-chart{padding:9px}.dr-chart h3{font-size:12px}.dr-chart .dr-small{font-size:9px}.dr-chart svg text{font-size:11px}.dr-overview,.dr-panel{padding:10px;margin-bottom:9px}.dr-overview-grid{grid-template-columns:.8fr 1.4fr}.dr-profile-list{columns:2}.dr-appendix{break-before:page}h2,h3{break-after:avoid}table{font-size:9px}.dr-color{-webkit-print-color-adjust:exact;print-color-adjust:exact}.dr-footer{font-size:9px}a{color:inherit;text-decoration:none}}
  `;}
- function basicMeasurementRows(m,en){return [['waist','Bel çevresi','Waist circumference','cm'],['bodyFatEstimate','Tahmini yağ oranı · RFM','Estimated body fat · RFM','%']].map(([key,tr,eng,unit])=>{const r=m.body.filter(x=>x.key===key).sort((a,b)=>(b.date+' '+b.time).localeCompare(a.date+' '+a.time))[0];const basic=m.profile.clinicalWizard?.topics?.basic?.answers||{},profileValue=key==='waist'?num(basic.waist):window.BodyTracker?.estimateFat(basic.waist,m.profile)?.value;return [sayReport(en,tr,eng),r?(key==='bodyFatEstimate'?'≈ ':'')+nfmt(r.value,en)+' '+unit+' · '+r.date+(r.time?' '+r.time:''):profileValue>0?(key==='bodyFatEstimate'?'≈ ':'')+nfmt(profileValue,en)+' '+unit:sayReport(en,'Ölçüm kaydı yok','No measurement recorded')];});}
- function sectionCatalog(profile,m,en){
- const t=(tr,eng)=>sayReport(en,tr,eng),history=window.ClinicalProfileWizard?.reportCards?.(profile,en)||[];
- const cards=[{id:'basic',title:t('Temel bilgiler','Basic information'),html:htmlTable([t('Bilgi','Field'),t('Yanıt','Answer')],[[t('Ad','Name'),profile.name||'—'],...profileRows(profile,en),...basicMeasurementRows(m,en)],en)}];
- const health=history.filter(c=>!['basic','medications','supplementProducts','purpose'].includes(c.id));
- cards.push({id:'health',title:t('Sağlık bilgilerim','Health information'),html:health.map(c=>'<article class="dr-panel"><h3>'+esc(c.title)+'</h3>'+htmlTable([t('Bilgi','Field'),t('Durum / kayıt','Status / entry')],c.parts.map(part=>{const colon=part.indexOf(': ');return colon<0?[t('Bilgi','Information'),part]:[part.slice(0,colon),part.slice(colon+2)];}),en)+'</article>').join('')||profileFacts(profile,en)});
- cards.push({id:'products',title:t('Vitamin ve ilaçlarım','Vitamins and medicines'),html:htmlTable([t('Ad','Name'),t('Güç','Strength'),t('Miktar','Amount'),t('Periyot','Frequency'),t('Saatler','Times')],currentMedicines(profile,en),en)});
- const defs=chartDefinitions(m,en),order=['water','calories','sleep','activity','activityEnergy','glucose','pressure','pulse','symptoms','medicines'];
- defs.sort((a,b)=>(order.includes(a.id)?order.indexOf(a.id):99)-(order.includes(b.id)?order.indexOf(b.id):99));
- for(const c of defs){const rows=c.series.flatMap(series=>series.points.filter(p=>num(p.value)!==null).map(p=>[p.date,p.time||'—',series.label,nfmt(Number(p.value),en)+' '+c.unit]));const kinds={glucose:['glucose'],pressure:['pressure'],pulse:['pulse'],activity:['activity'],symptoms:['symptom'],medicines:['medicine'],weight:['body'],waist:['body'],bodyFat:['body']};const entries=kinds[c.id]?m.ledger.flatMap(r=>(r.parts||[]).filter(p=>kinds[c.id].includes(p.kind)).map(p=>[r.date,r.time||'—',recordPart(p,en)])):[];const detail=entries.length?htmlTable([t('Tarih','Date'),t('Saat','Time'),t('Kayıt ayrıntısı','Entry details')],entries,en):'';cards.push({id:c.id,title:c.title,html:chartCard(c,m,en,detail)});}
- return cards;
+ function basicMeasurementRowSpecs(m,en){
+  const basicTopic=m.profile.clinicalWizard?.topics?.basic||{};
+  const basic=basicTopic.answers||{};
+  const profileWaist=num(basic.waist);
+  const profileWaistTs=Date.parse(basicTopic.waistUpdatedAt||'')||0;
+  const latestWaistRec=m.body.filter(x=>x.key==='waist').sort((a,b)=>(b.date+' '+b.time).localeCompare(a.date+' '+a.time))[0];
+  const latestWaistTs=latestWaistRec?Date.parse(latestWaistRec.date+'T'+(latestWaistRec.time||'00:00')+':00')||0:0;
+  const useProfileWaist=profileWaist>0&&(!latestWaistRec||profileWaistTs>=latestWaistTs);
+  const effectiveWaist=useProfileWaist?profileWaist:(latestWaistRec?latestWaistRec.value:null);
+  const waistText=useProfileWaist
+   ? nfmt(profileWaist,en)+' cm'+(basicTopic.waistRecordedDate?' · '+basicTopic.waistRecordedDate:'')
+   : (latestWaistRec?nfmt(latestWaistRec.value,en)+' cm · '+latestWaistRec.date+(latestWaistRec.time?' '+latestWaistRec.time:''):sayReport(en,'Ölçüm kaydı yok','No measurement recorded'));
+
+  const latestFatRec=m.body.filter(x=>x.key==='bodyFatEstimate').sort((a,b)=>(b.date+' '+b.time).localeCompare(a.date+' '+a.time))[0];
+  const liveFat=effectiveWaist>0?window.BodyTracker?.estimateFat(effectiveWaist,m.profile)?.value:null;
+  const fatText=useProfileWaist&&liveFat>0
+   ? '≈ '+nfmt(liveFat,en)+' %'
+   : (latestFatRec?'≈ '+nfmt(latestFatRec.value,en)+' % · '+latestFatRec.date+(latestFatRec.time?' '+latestFatRec.time:''):(liveFat>0?'≈ '+nfmt(liveFat,en)+' %':sayReport(en,'Ölçüm kaydı yok','No measurement recorded')));
+
+  const waistLbl=sayReport(en,'Bel çevresi','Waist circumference');
+  const fatLbl=sayReport(en,'Tahmini yağ oranı · RFM','Estimated body fat · RFM');
+  return [
+   {cells:[waistLbl,waistText],editable:true,editLabel:sayReport(en,'Düzenle: ','Edit: ')+waistLbl,payload:{fieldKey:'basic.waist',title:sayReport(en,'Bel çevresi (cm)','Waist circumference (cm)')}},
+   {cells:[fatLbl,fatText],editable:false,editLabel:sayReport(en,'Otomatik hesaplanır (düzenlenemez)','Auto-calculated (read-only)'),payload:null}
+  ];
+ }
+ function basicMeasurementRows(m,en){return basicMeasurementRowSpecs(m,en).map(r=>r.cells);}
+ let excludedLabIds=new Set();
+ function getExcludedLabIds(){return new Set(excludedLabIds);}
+ function setLabExcluded(id,excluded){
+  const key=String(id);
+  if(excluded)excludedLabIds.add(key);else excludedLabIds.delete(key);
+  const dlg=document.getElementById('healthReportDialog');
+  if(dlg?.open)selectionCards(false);
+  regenerateActiveStoryPreview();
+ }
+ function labSectionRowSpecs(profile,en,includeAll=false){
+  const labs=window.AppStore?.getLabs?.(profile)||(profile.clinicalWizard?.topics?.tests?.entries||[]);
+  const chosen=includeAll?labs:labs.filter(l=>!excludedLabIds.has(String(l.id)));
+  return chosen.map(l=>{
+   const a=l.answers||{};
+   const attNames=Array.isArray(l.attachments)&&l.attachments.length?l.attachments.map(att=>att.name).join(', '):'—';
+   return {
+    cells:[a.name||'—',a.date||'—',a.value||'—',a.note||'—',attNames],
+    editable:true,
+    editLabel:sayReport(en,'Tahlili düzenle: ','Edit lab: ')+(a.name||''),
+    payload:{kind:'labs',recordId:l.id,title:a.name||sayReport(en,'Tahlil','Lab')}
+   };
+  });
+ }
+ function labSectionRows(profile,en,includeAll=false){return labSectionRowSpecs(profile,en,includeAll).map(r=>r.cells);}
+ function sectionCatalog(profile,m,en,interactive=false){
+  const t=(tr,eng)=>sayReport(en,tr,eng),history=window.ClinicalProfileWizard?.reportCards?.(profile,en)||[];
+  const basicSpecs=[...profileRowSpecs(profile,en),...basicMeasurementRowSpecs(m,en)];
+  const cards=[{id:'basic',title:t('Temel bilgiler','Basic information'),html:interactiveTable([t('Bilgi','Field'),t('Yanıt','Answer')],basicSpecs,en,interactive)}];
+  const health=history.filter(c=>!['basic','medications','supplementProducts','purpose','tests','conditionsIntro'].includes(c.id));
+  const healthHtml=health.map(c=>{
+   const itemList=Array.isArray(c.items)&&c.items.length
+    ? c.items
+    : c.parts.map(part=>{const colon=part.indexOf(': ');return {label:colon<0?t('Bilgi','Information'):part.slice(0,colon),value:colon<0?part:part.slice(colon+2),topicId:c.id,questionId:null,recordId:c.recordId||null,editable:false};});
+   const rowSpecs=itemList.map(item=>{
+    const valStr=window.ProfilePage?.profileChoiceLabel?String(item.value).split(/( · |, )/).map(window.ProfilePage.profileChoiceLabel).join(''):String(item.value);
+    const canEdit=!!(item.editable&&item.topicId&&item.questionId);
+    return {
+     cells:[item.label,valStr],
+     editable:canEdit,
+     editLabel:canEdit?(t('Düzenle: ','Edit: ')+item.label):(t('Salt okunur: ','Read-only: ')+item.label),
+     payload:canEdit?{topicId:item.topicId,questionId:item.questionId,recordId:item.recordId||null,title:item.label}:null
+    };
+   });
+   const headEdit=interactive&&c.repeat
+    ? fallbackEditBtnHtml(true,t('Kayıtları yönet: ','Manage entries: ')+c.title,{kind:'repeatManager',topicId:c.id,title:c.title},'dr-sec-edit-btn')
+    : '';
+   const headingHtml=headEdit?`<div class="dr-sec-head-row"><h3>${esc(c.title)}</h3>${headEdit}</div>`:`<h3>${esc(c.title)}</h3>`;
+   return '<article class="dr-panel">'+headingHtml+interactiveTable([t('Bilgi','Field'),t('Durum / kayıt','Status / entry')],rowSpecs,en,interactive)+'</article>';
+  }).join('');
+  cards.push({id:'health',title:t('Sağlık bilgilerim','Health information'),html:healthHtml||profileFacts(profile,en)});
+  const labSpecs=labSectionRowSpecs(profile,en,false);
+  const labHeaderEdit=interactive?{kind:'labsManager',allowSelection:true,title:t('Tahliller ve kontroller','Tests and checkups')}:null;
+  cards.push({
+   id:'labs',
+   title:t('Tahliller ve kontroller','Tests and checkups'),
+   headerEdit:labHeaderEdit,
+   html:labSpecs.length
+    ? interactiveTable([t('Tahlil / Kontrol','Test / Checkup'),t('Tarih','Date'),t('Sonuç','Result'),t('Not','Note'),t('Ekli Belgeler','Attachments')],labSpecs,en,interactive)
+    : interactiveTable([t('Durum','Status'),t('Açıklama','Details')],[{cells:[t('Tahlil kaydı','Lab records'),t('Seçili veya kayıtlı tahlil yok.','No selected or saved lab records.')],editable:false,editLabel:t('Tahlil eklemek için bölüm başlığındaki kalemi kullanın','Use section pencil to add labs'),payload:null}],en,interactive)
+  });
+  const medRows=currentMedicines(profile,en);
+  const medSpecs=medRows.map(cells=>({
+   cells,
+   editable:true,
+   editLabel:t('İlacı düzenle: ','Edit medicine: ')+cells[0],
+   payload:{kind:'medicationEdit',medName:cells[0],title:cells[0]}
+  }));
+  const medHeaderEdit=interactive?{kind:'medicines',title:t('Vitamin ve ilaçlarım','Vitamins and medicines')}:null;
+  cards.push({
+   id:'products',
+   title:t('Vitamin ve ilaçlarım','Vitamins and medicines'),
+   headerEdit:medHeaderEdit,
+   html:interactiveTable([t('Ad','Name'),t('Güç','Strength'),t('Miktar','Amount'),t('Periyot','Frequency'),t('Saatler','Times')],medSpecs,en,interactive)
+  });
+  const defs=chartDefinitions(m,en),order=['water','calories','sleep','activity','activityEnergy','glucose','pressure','pulse','symptoms','medicines'];
+  defs.sort((a,b)=>(order.includes(a.id)?order.indexOf(a.id):99)-(order.includes(b.id)?order.indexOf(b.id):99));
+  for(const c of defs){const kinds={glucose:['glucose'],pressure:['pressure'],pulse:['pulse'],activity:['activity'],symptoms:['symptom'],medicines:['medicine'],weight:['body'],waist:['body'],bodyFat:['body']};const entries=kinds[c.id]?m.ledger.flatMap(r=>(r.parts||[]).filter(p=>kinds[c.id].includes(p.kind)).map(p=>[r.date,r.time||'—',recordPart(p,en)])):[];const detail=entries.length?htmlTable([t('Tarih','Date'),t('Saat','Time'),t('Kayıt ayrıntısı','Entry details')],entries,en):'';cards.push({id:c.id,title:c.title,html:chartCard(c,m,en,detail)});}
+  return cards;
  }
  function report(profile,a,start,end,note,english=false,options={}){
- const en=!!english,t=(tr,eng)=>sayReport(en,tr,eng),m=reportModel(a.rows||[],profile||{},start,end),catalog=sectionCatalog(profile||{},m,en);
- const ids=Array.isArray(options.sections)?options.sections:catalog.map(c=>c.id),selected=[...new Set(ids)].map(id=>catalog.find(c=>c.id===id)).filter(Boolean);
- const title=t('HASTA ÖYKÜSÜ - TAKİP VERİLERİ','PATIENT HISTORY - TRACKING DATA'),palette=options.palette==='color'?'color':'mono',layout=options.layout==='mobile'?'mobile':'a4';
- const triggerPrint='try{if(window.parent&&window.parent!==window){window.parent.postMessage({type:\'GLK_REPORT_PRINT\'},\'*\');}else{window.print();}}catch(e){window.print();}';
- const controls='<div class="dr-toolbar"><button type="button" onclick="'+triggerPrint+'">'+esc(t('YAZDIR / PDF KAYDET','PRINT / SAVE PDF'))+'</button></div>';
- const content=controls+'<main><header class="dr-head"><h1>'+esc(title)+'</h1></header>'+(note?'<section class="dr-panel"><h2>'+esc(t('Hasta öyküsü - Yeni şikayetler','Patient history - New concerns'))+'</h2><div class="dr-note">'+esc(note)+'</div></section>':'')+selected.map(c=>'<section class="dr-report-section" data-section="'+esc(c.id)+'"><h2>'+esc(c.title)+'</h2>'+c.html+'</section>').join('')+'<footer class="dr-footer">'+esc(t('Kullanıcının kaydettiği bilgiler. Eksik günler sıfır değildir. Klinik değerlendirme veya tedavi önerisi üretilmez.','User-entered information. Missing days are not zero. No clinical assessment or treatment recommendation is generated.'))+'</footer></main>';
- return '<!doctype html><html lang="'+(en?'en':'tr')+'"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+esc(title)+'</title><style>'+reportStyle()+reportLayoutStyle()+chartDataStyle()+'</style></head><body class="dr-detailed dr-'+palette+' layout-'+layout+'">'+content+'</body></html>';
+  const en=!!english,interactive=options.interactive===true,t=(tr,eng)=>sayReport(en,tr,eng),m=reportModel(a.rows||[],profile||{},start,end),catalog=sectionCatalog(profile||{},m,en,interactive);
+  const ids=Array.isArray(options.sections)?options.sections:catalog.map(c=>c.id),selected=[...new Set(ids)].map(id=>catalog.find(c=>c.id===id)).filter(Boolean);
+  const title=t('HASTA ÖYKÜSÜ - TAKİP VERİLERİ','PATIENT HISTORY - TRACKING DATA'),palette=options.palette==='color'?'color':'mono',layout=options.layout==='mobile'?'mobile':'a4';
+  const triggerPrint='try{if(window.parent&&window.parent!==window){window.parent.postMessage({type:\'GLK_REPORT_PRINT\'},\'*\');}else{window.print();}}catch(e){window.print();}';
+  const controls='<div class="dr-toolbar"><button type="button" onclick="'+triggerPrint+'">'+esc(t('YAZDIR / PDF KAYDET','PRINT / SAVE PDF'))+'</button></div>';
+  const secHtml=selected.map(c=>{
+   const headBtn=interactive&&c.headerEdit?fallbackEditBtnHtml(true,t('Yönet: ','Manage: ')+c.title,c.headerEdit,'dr-sec-edit-btn'):'';
+   const heading=headBtn?`<div class="dr-sec-head-row"><h2>${esc(c.title)}</h2>${headBtn}</div>`:`<h2>${esc(c.title)}</h2>`;
+   return '<section class="dr-report-section" data-section="'+esc(c.id)+'">'+heading+c.html+'</section>';
+  }).join('');
+  const interactiveScript=interactive?'<script>document.addEventListener("click",function(e){var btn=e.target&&e.target.closest&&e.target.closest("button[data-glk-edit]");if(!btn)return;e.preventDefault();e.stopPropagation();try{var payload=JSON.parse(btn.getAttribute("data-glk-edit")||"{}");if(window.parent&&window.parent!==window){window.parent.postMessage({type:"GLK_STORY_EDIT",payload:payload},"*");}}catch(_){}});<\/script>':'';
+  const content=controls+'<main><header class="dr-head"><h1>'+esc(title)+'</h1></header>'+(note?'<section class="dr-panel"><h2>'+esc(t('Hasta öyküsü - Yeni şikayetler','Patient history - New concerns'))+'</h2><div class="dr-note">'+esc(note)+'</div></section>':'')+secHtml+'<footer class="dr-footer">'+esc(t('Kullanıcının kaydettiği bilgiler. Eksik günler sıfır değildir. Klinik değerlendirme veya tedavi önerisi üretilmez.','User-entered information. Missing days are not zero. No clinical assessment or treatment recommendation is generated.'))+'</footer></main>'+interactiveScript;
+  return '<!doctype html><html lang="'+(en?'en':'tr')+'"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+esc(title)+'</title><style>'+reportStyle(interactive)+reportLayoutStyle()+chartDataStyle()+'</style></head><body class="dr-detailed dr-'+palette+' layout-'+layout+'">'+content+'</body></html>';
  }
- function reportLayoutStyle(){return `.dr-report-section{padding:16px;margin:0 0 18px;background:white;border:1px solid var(--line);border-radius:12px;min-width:0}.dr-report-section>h2{border-bottom:2px solid var(--line);padding-bottom:10px}.dr-report-section .dr-chart{margin-bottom:12px}.dr-report-section .dr-chart>h3{display:none}.dr-head h1{font-size:20px}.layout-mobile main{max-width:480px;padding:10px}.layout-a4 main{max-width:210mm;padding:15mm}.dr-toolbar{display:grid;grid-template-columns:1fr}.dr-toolbar button{width:100%}td,th{word-break:normal;overflow-wrap:anywhere}.dr-report-section article{break-inside:avoid}.dr-color .dr-report-section>h2{color:#b45309}@media(max-width:650px){.layout-a4 main{padding:10px}.dr-report-section{padding:10px}table{font-size:10px}}@page{size:A4;margin:14mm}@media print{.layout-a4 main,.layout-mobile main{max-width:none;padding:0}.dr-report-section{padding:10px;border-radius:5px}.dr-chart{break-inside:avoid}thead{display:table-header-group}.dr-report-section>h2{break-after:avoid}tr{break-inside:avoid}}`;}
+ function reportLayoutStyle(){return `.dr-report-section{padding:16px;margin:0 0 18px;background:white;border:1px solid var(--line);border-radius:12px;min-width:0}.dr-report-section>h2,.dr-report-section>.dr-sec-head-row{border-bottom:2px solid var(--line);padding-bottom:10px;margin-bottom:12px}.dr-report-section>.dr-sec-head-row>h2{border-bottom:0;padding-bottom:0;margin:0}.dr-report-section .dr-chart{margin-bottom:12px}.dr-report-section .dr-chart>h3{display:none}.dr-head h1{font-size:20px}.layout-mobile main{max-width:480px;padding:10px}.layout-a4 main{max-width:210mm;padding:15mm}.dr-toolbar{display:grid;grid-template-columns:1fr}.dr-toolbar button{width:100%}td,th{word-break:normal;overflow-wrap:anywhere}.dr-report-section article{break-inside:avoid}.dr-color .dr-report-section>h2,.dr-color .dr-report-section>.dr-sec-head-row>h2{color:#b45309}@media(max-width:650px){.layout-a4 main{padding:10px}.dr-report-section{padding:10px}table{font-size:10px}}@page{size:A4;margin:14mm}@media print{.layout-a4 main,.layout-mobile main{max-width:none;padding:0}.dr-report-section{padding:10px;border-radius:5px}.dr-chart{break-inside:avoid}thead{display:table-header-group}.dr-report-section>h2,.dr-report-section>.dr-sec-head-row{break-after:avoid}tr{break-inside:avoid}}`;}
  let reportSelection=[];
+ function openStoryEditPayload(payload,source='storyPreview'){
+  if(!payload||typeof payload!=='object')return;
+  window.AppQuickEditModal?.open({...payload,source});
+ }
+ function buildLabsPreviewManager(en){
+  const wrap=document.createElement('div');wrap.className='report-labs-manager';
+  const top=document.createElement('div');top.className='report-labs-manager-head';
+  const addBtn=document.createElement('button');addBtn.type='button';addBtn.className='app-quick-btn app-quick-btn--save';addBtn.style.width='100%';
+  addBtn.innerHTML='<i class="ph-bold ph-plus" aria-hidden="true"></i><span>'+esc(sayReport(en,'Tahlil / Belge Ekle','Add Lab / File'))+'</span>';
+  addBtn.addEventListener('click',()=>window.LabRepositoryModal?.open(null,{source:'storyPreview'}));
+  top.appendChild(addBtn);wrap.appendChild(top);
+  const labs=window.AppStore?.getLabs?.()||[];
+  if(!labs.length){
+   const empty=document.createElement('p');empty.className='report-labs-empty';empty.textContent=sayReport(en,'Kayıtlı tahlil yok. Yukarıdan fotoğraf veya PDF ile ekleyebilirsiniz.','No lab records yet. Add one above with a photo or PDF.');
+   wrap.appendChild(empty);return wrap;
+  }
+  const list=document.createElement('div');list.className='report-labs-list';
+  for(const rec of labs){
+   const row=document.createElement('div');row.className='report-lab-item is-saved-record';row.dataset.labId=rec.id;
+   const cb=document.createElement('input');cb.type='checkbox';cb.checked=!excludedLabIds.has(String(rec.id));
+   cb.setAttribute('aria-label',rec.answers?.name||sayReport(en,'Tahlili dahil et','Include lab'));
+   cb.addEventListener('change',()=>{
+    if(cb.checked)excludedLabIds.delete(String(rec.id));
+    else excludedLabIds.add(String(rec.id));
+   });
+   const info=document.createElement('div');info.className='report-lab-info';
+   const titleEl=document.createElement('strong');titleEl.textContent=rec.answers?.name||sayReport(en,'Tahlil','Lab');
+   const metaEl=document.createElement('small');metaEl.textContent=[rec.answers?.date,rec.answers?.value,rec.answers?.note].filter(Boolean).join(' · ')||'—';
+   info.append(titleEl,metaEl);
+   const actions=document.createElement('div');actions.className='report-lab-actions';
+   const editBtn=document.createElement('button');editBtn.type='button';editBtn.className='lab-icon-btn';editBtn.setAttribute('aria-label',sayReport(en,'Düzenle','Edit'));editBtn.innerHTML='<i class="ph-bold ph-pencil-simple" aria-hidden="true"></i>';
+   editBtn.addEventListener('click',()=>window.LabRepositoryModal?.open(rec.id,{source:'storyPreview'}));
+   const delBtn=document.createElement('button');delBtn.type='button';delBtn.className='lab-icon-btn lab-icon-btn--danger';delBtn.setAttribute('aria-label',sayReport(en,'Sil','Delete'));delBtn.innerHTML='<i class="ph-bold ph-trash" aria-hidden="true"></i>';
+   delBtn.addEventListener('click',()=>{
+    UIEnhancer.showConfirm(sayReport(en,`“${rec.answers?.name||'Tahlil'}” kaydı silinsin mi?`,`Delete “${rec.answers?.name||'Lab'}”?`),async()=>{
+     await window.AppStore?.deleteLab(rec.id,{source:'storyPreview'});
+    },sayReport(en,'Tahlili sil','Delete lab'),sayReport(en,'Sil','Delete'));
+   });
+   actions.append(editBtn,delBtn);
+   const topLine=document.createElement('div');topLine.className='report-lab-row-top';
+   topLine.append(cb,info,actions);
+   row.appendChild(topLine);
+   if(Array.isArray(rec.attachments)&&rec.attachments.length){
+    const attStrip=document.createElement('div');attStrip.className='lab-card-attachments';
+    window.LabAttachmentStore?.getByLabId(rec.id).then(items=>{
+     const dlg=document.getElementById('healthReportDialog');
+     if(!row.isConnected||!dlg||!dlg.open)return;
+     attStrip.replaceChildren();
+     for(const att of items){
+      if(String(att.type||'').startsWith('image/')&&att.blob){
+       const url=window.LabPreviewRegistry?.create(att.blob,'report-labs')||'';
+       const b=document.createElement('button');b.type='button';b.className='lab-mini-thumb-btn';
+       const img=document.createElement('img');img.className='lab-mini-thumb';img.src=url;img.alt=att.name;
+       b.appendChild(img);b.addEventListener('click',()=>window.LabRepositoryModal?.openAttachmentLightbox?.(att));
+       attStrip.appendChild(b);
+      }else{
+       const b=document.createElement('button');b.type='button';b.className='lab-mini-pdf-btn';
+       b.innerHTML='<i class="ph-fill ph-file-pdf" aria-hidden="true"></i><span>'+esc(att.name)+'</span>';
+       b.addEventListener('click',()=>window.LabRepositoryModal?.openAttachmentLightbox?.(att));
+       attStrip.appendChild(b);
+      }
+     }
+    }).catch(()=>{});
+    row.appendChild(attStrip);
+   }
+   list.appendChild(row);
+  }
+  wrap.appendChild(list);
+  return wrap;
+ }
  function selectionCards(collapse=false){
  const root=document.getElementById('reportSelection');if(!root)return;
- const en=window.GLKOAITestLanguage?.currentLang==='en',p=DataManager.getProfile(),range=allRange(),m=reportModel(DataManager.getAll(),p,...range),catalog=sectionCatalog(p,m,en);
+ window.LabPreviewRegistry?.revokeScope('report-labs');
+ const en=window.GLKOAITestLanguage?.currentLang==='en',p=DataManager.getProfile(),range=allRange(),m=reportModel(DataManager.getAll(),p,...range),catalog=sectionCatalog(p,m,en,true);
  if(!reportSelection.length){let saved=[];try{saved=JSON.parse(localStorage.getItem('patientHistorySectionOrder')||'[]');}catch(_){}if(!Array.isArray(saved))saved=[];const ids=[...new Set([...saved,...catalog.map(c=>c.id)])].filter(id=>catalog.some(c=>c.id===id));reportSelection=ids.map(id=>({id,checked:true}));}
+ else{for(const c of catalog){if(!reportSelection.some(x=>x.id===c.id))reportSelection.splice(Math.min(2,reportSelection.length),0,{id:c.id,checked:true});}}
  root._reportSortable?.destroy();
  const opened=collapse?new Set():new Set([...root.querySelectorAll('details[open]')].map(el=>el.dataset.id));root.replaceChildren();
  for(const item of reportSelection){const c=catalog.find(c=>c.id===item.id);if(!c)continue;const card=document.createElement('article');card.className='report-choice-card';card.dataset.id=item.id;
  const row=document.createElement('div');row.className='report-choice-heading';const check=document.createElement('input');check.type='checkbox';check.checked=item.checked;check.setAttribute('aria-label',c.title);check.onchange=()=>item.checked=check.checked;
- const details=document.createElement('details');details.className='report-choice-detail';details.dataset.id=item.id;details.open=opened.has(item.id);const summary=document.createElement('summary');summary.textContent=c.title;const body=document.createElement('div');body.className='report-card-preview';body.innerHTML='<section class="dr-report-section"><h2>'+esc(c.title)+'</h2>'+c.html+'</section>';details.append(summary,body);
+ const details=document.createElement('details');details.className='report-choice-detail';details.dataset.id=item.id;details.open=opened.has(item.id);
+ details.addEventListener('toggle',()=>{
+  if(!details.open)return;
+  for(const other of root.querySelectorAll('details.report-choice-detail'))if(other!==details&&other.open)other.open=false;
+  const previewEl=details.querySelector('.report-card-preview');
+  if(previewEl)window.GLKTransition?.enter(previewEl);
+ });
+ const summary=document.createElement('summary');summary.textContent=c.title;
+ const body=document.createElement('div');body.className='report-card-preview';
+ if(item.id==='labs'){
+  body.appendChild(buildLabsPreviewManager(en));
+ }else{
+  const previewSec=document.createElement('div');
+  const headBtn=c.headerEdit?fallbackEditBtnHtml(true,sayReport(en,'Yönet: ','Manage: ')+c.title,c.headerEdit,'dr-sec-edit-btn'):'';
+  const heading=headBtn?'<div class="dr-sec-head-row"><h2>'+esc(c.title)+'</h2>'+headBtn+'</div>':'<h2>'+esc(c.title)+'</h2>';
+  previewSec.innerHTML='<section class="dr-report-section">'+heading+c.html+'</section>';
+  body.appendChild(previewSec);
+ }
+ details.append(summary,body);
  const handle=document.createElement('button');handle.type='button';handle.className='report-drag-handle';handle.innerHTML='<i class="ph-bold ph-dots-six-vertical" aria-hidden="true"></i>';handle.setAttribute('aria-label',sayReport(en,'Sıralamak için sürükle','Drag to reorder'));
  handle.onkeydown=event=>{const index=reportSelection.indexOf(item),delta=event.key==='ArrowUp'?-1:event.key==='ArrowDown'?1:0;if(!delta||!reportSelection[index+delta])return;event.preventDefault();[reportSelection[index],reportSelection[index+delta]]=[reportSelection[index+delta],item];try{localStorage.setItem('patientHistorySectionOrder',JSON.stringify(reportSelection.map(x=>x.id)));}catch(_){}selectionCards();root.querySelector('[data-id="'+item.id+'"] .report-drag-handle')?.focus();};
 
@@ -240,15 +466,35 @@ const HealthReport = (()=>{
  function chartStats(c,en){const stats=c.series.map(series=>{const v=series.points.map(p=>num(p.value)).filter(x=>x!==null).sort((a,b)=>a-b);return {label:series.label,values:v.length?[nfmt(avg(v),en),nfmt((v[Math.floor((v.length-1)/2)]+v[Math.floor(v.length/2)])/2,en),nfmt(v[0],en)+'–'+nfmt(v.at(-1),en),String(v.length)]:['—','—','—','0']};});return '<div class="chart-stats"><table aria-label="'+esc(sayReport(en,'Grafik istatistikleri','Chart statistics'))+'"><thead><tr><th>'+esc(c.unit)+'</th>'+stats.map(s=>'<th scope="col">'+esc(s.label)+'</th>').join('')+'</tr></thead><tbody>'+[sayReport(en,'Ortalama','Mean'),sayReport(en,'Medyan','Median'),sayReport(en,'Min–maks','Min–max'),'n'].map((label,i)=>'<tr><th scope="row">'+esc(label)+'</th>'+stats.map(s=>'<td>'+esc(s.values[i])+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>';}
  function chartStatsStyle(){return `.dr-chart .chart-stats{min-height:98px;height:auto!important;margin:6px 0 14px;min-width:0;overflow:visible}.dr-chart .chart-stats table{width:100%;height:auto!important;table-layout:fixed;border-collapse:collapse;font-size:10px!important;line-height:14px!important;margin:0!important}.dr-chart .chart-stats th,.dr-chart .chart-stats td{border:1px solid #64748b55;padding:1px 5px!important;text-align:center!important;vertical-align:middle;overflow-wrap:normal!important;word-break:normal;font-size:10px!important;line-height:14px!important;height:18px!important}.dr-chart .chart-stats thead th{height:22px!important;font-weight:700;background:#64748b14}.dr-chart .chart-stats tr{height:auto!important}.dr-chart .chart-stats th:first-child{width:70px!important;text-align:left!important;white-space:nowrap}.dr-chart .chart-stats tbody th{font-weight:500}.dr-chart>h3{min-height:28px;margin:0;display:flex;align-items:center}.dr-chart>.chart-stats+svg{display:block;clear:both;margin-top:0!important;width:100%;height:auto}.dr-chart .chart-stats td{font-variant-numeric:tabular-nums}@media(max-width:450px){.dr-chart .chart-stats th,.dr-chart .chart-stats td{padding:1px 2px!important;font-size:9px!important;line-height:13px!important}.dr-chart .chart-stats th:first-child{width:55px!important}.dr-chart .chart-stats thead th{height:30px!important}.dr-chart .chart-stats{min-height:106px}}@media print{.dr-chart .chart-stats{break-inside:avoid;min-height:98px}.dr-chart .chart-stats th,.dr-chart .chart-stats td{padding:1px 3px!important}}`;}
  function graphData(c,en,detail=''){const rows=c.series.flatMap(series=>series.points.filter(p=>num(p.value)!==null).map(p=>[p.date,p.time||'—',series.label,nfmt(Number(p.value),en)+' '+c.unit]));return '<details class="chart-data-toggle"><summary><span class="data-closed">'+esc(sayReport(en,'VERİLERİ GÖSTER','SHOW DATA'))+'</span><span class="data-open">'+esc(sayReport(en,'VERİLERİ GİZLE','HIDE DATA'))+'</span><i class="ph-fill ph-toggle-left data-closed" aria-hidden="true"></i><i class="ph-fill ph-toggle-right data-open" aria-hidden="true"></i></summary><div class="chart-data-card"><h4>'+esc(c.title)+'</h4>'+htmlTable([sayReport(en,'Tarih','Date'),sayReport(en,'Saat','Time'),sayReport(en,'Seri','Series'),sayReport(en,'Değer','Value')],rows,en)+detail+'</div></details>';}
- let activePreview={title:'',html:'',filename:'GLKAI_rapor'};
- function openPreviewDialog(title,html,filename){
-  activePreview={title:title||'',html:html||'',filename:filename||'GLKAI_rapor'};
+ let activePreview={title:'',html:'',filename:'GLKAI_rapor',context:null};
+ function regenerateActiveStoryPreview(){
+  const viewer=document.getElementById('comparisonGraphDialog');
+  if(!viewer||!viewer.open||!activePreview.context)return;
+  const ctx=activePreview.context;
+  const en=window.GLKOAITestLanguage?.currentLang==='en';
+  const profile=DataManager.getProfile();
+  const a=analyze(DataManager.getAll(),ctx.begin,ctx.finish);
+  const html=report(profile,a,ctx.begin,ctx.finish,ctx.note,en,{...(ctx.options||{}),interactive:true});
+  activePreview.html=html;
+  const frame=document.getElementById('comparisonGraphFrame');
+  if(frame){
+   let prevScroll=0;
+   try{prevScroll=frame.contentWindow?.scrollY||frame.contentDocument?.documentElement?.scrollTop||0;}catch(_){}
+   const restore=()=>{try{if(prevScroll>0)frame.contentWindow?.scrollTo(0,prevScroll);}catch(_){}};
+   frame.addEventListener('load',restore,{once:true});
+   frame.srcdoc=String(html||'').replace('</head>','<style>.dr-toolbar{display:none!important}</style></head>');
+  }
+ }
+ function openPreviewDialog(title,html,filename,context=null){
+  activePreview={title:title||'',html:html||'',filename:filename||'GLKAI_rapor',context};
   const titleEl=document.getElementById('comparisonGraphTitle');
   const frame=document.getElementById('comparisonGraphFrame');
   const viewer=document.getElementById('comparisonGraphDialog');
   if(titleEl)titleEl.textContent=title;
+  const oldBar=viewer?.querySelector('#storyPreviewQuickBar');if(oldBar)oldBar.remove();
   if(frame)frame.srcdoc=String(html||'').replace('</head>','<style>.dr-toolbar{display:none!important}</style></head>');
   if(viewer&&!viewer.open)viewer.showModal();
+  if(viewer)window.GLKTransition?.enter(viewer);
  }
  function ensurePrintSurface(){
   let surface=document.getElementById('glkPrintSurface');
@@ -271,11 +517,12 @@ const HealthReport = (()=>{
    const bodyRows=[...tableEl.querySelectorAll('tbody tr')];
    const allTr=headRows.length||bodyRows.length?[...headRows,...bodyRows]:[...tableEl.querySelectorAll('tr')];
    if(!allTr.length)return;
+   const visibleCells=tr=>[...tr.querySelectorAll('th,td')].filter(c=>!c.classList.contains('dr-edit-col'));
    let maxCols=0;
-   allTr.forEach(tr=>{const c=tr.querySelectorAll('th,td').length;if(c>maxCols)maxCols=c;});
+   allTr.forEach(tr=>{const c=visibleCells(tr).length;if(c>maxCols)maxCols=c;});
    if(!maxCols)return;
    allTr.forEach((tr,rIdx)=>{
-    const cells=[...tr.querySelectorAll('th,td')].map(cell=>({
+    const cells=visibleCells(tr).map(cell=>({
      text:(cell.textContent||'').replace(/\s+/g,' ').trim()||'—',
      bold:cell.tagName==='TH'||rIdx<headRows.length,
      fillColor:rIdx<headRows.length?'#edf1f5':null,
@@ -294,7 +541,7 @@ const HealthReport = (()=>{
   content.push({text:h1,fontSize:15,bold:true,color:'#172638',margin:[0,0,0,10]});
   const walk=node=>{
    for(const child of node.children){
-    if(child.classList.contains('dr-toolbar')||child.classList.contains('dr-print-guide'))continue;
+    if(child.classList.contains('dr-toolbar')||child.classList.contains('dr-print-guide')||child.classList.contains('dr-sec-edit-btn')||child.classList.contains('glk-row-edit-btn'))continue;
     if(child.matches('header.dr-head'))continue;
     if(child.matches('h2')){content.push({text:child.textContent.trim(),fontSize:12,bold:true,color:'#172638',margin:[0,10,0,5]});continue;}
     if(child.matches('h3,h4')){const txt=child.textContent.trim();if(txt)content.push({text:txt,fontSize:10,bold:true,color:'#334155',margin:[0,6,0,3]});continue;}
@@ -322,30 +569,40 @@ const HealthReport = (()=>{
    footer:(curr,total)=>({text:`GLK AI · ${curr} / ${total}`,alignment:'center',fontSize:8,color:'#64748b',margin:[36,0,36,14]})
   };
  }
+ function getCleanExportHtml(){
+  const en=window.GLKOAITestLanguage?.currentLang==='en';
+  if(activePreview.context){
+   const ctx=activePreview.context;
+   const a=analyze(DataManager.getAll(),ctx.begin,ctx.finish);
+   return report(DataManager.getProfile(),a,ctx.begin,ctx.finish,ctx.note,en,{...(ctx.options||{}),interactive:false});
+  }
+  return activePreview.html||'';
+ }
  function downloadActivePdf(){
   const en=window.GLKOAITestLanguage?.currentLang==='en';
   if(!activePreview.html){
    const root=document.getElementById('diaryDashboard');
    if(root)exportCharts('previewOnly');
   }
-  if(!activePreview.html)return false;
+  const cleanHtml=getCleanExportHtml();
+  if(!cleanHtml)return false;
   if(typeof pdfMake!=='undefined'){
    try{
-    const def=buildPdfFromHtml(activePreview.html,activePreview.title,en);
+    const def=buildPdfFromHtml(cleanHtml,activePreview.title,en);
     pdfMake.createPdf(def).download(`${activePreview.filename||'GLKAI_report'}.pdf`);
     if(typeof showToast==='function')showToast(sayReport(en,'PDF raporu indiriliyor…','Downloading PDF report…'),'success');
     return true;
    }catch(err){console.error('PDF export failed:',err);}
   }
-  const link=document.createElement('a'),url=URL.createObjectURL(new Blob([activePreview.html],{type:'text/html;charset=utf-8'}));
+  const link=document.createElement('a'),url=URL.createObjectURL(new Blob([cleanHtml],{type:'text/html;charset=utf-8'}));
   link.href=url;link.download=`${activePreview.filename||'GLKAI_report'}.html`;document.body.appendChild(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);
   if(typeof showToast==='function')showToast(sayReport(en,'Rapor HTML olarak indirildi.','Report downloaded as HTML.'),'info');
   return true;
  }
  function printActiveReport(){
-  const en=window.GLKOAITestLanguage?.currentLang==='en';
-  if(!activePreview.html)return;
-  const doc=new DOMParser().parseFromString(activePreview.html,'text/html');
+  const cleanHtml=getCleanExportHtml();
+  if(!cleanHtml)return;
+  const doc=new DOMParser().parseFromString(cleanHtml,'text/html');
   const main=doc.querySelector('main');
   const styleText=[...doc.querySelectorAll('style')].map(s=>s.textContent).join('\n');
   const surface=ensurePrintSurface();
@@ -356,7 +613,7 @@ const HealthReport = (()=>{
   wrap.className='glk-print-body '+(doc.body?.className||'layout-a4 dr-mono');
   if(main)wrap.innerHTML=main.outerHTML;
   else wrap.innerHTML=doc.body?.innerHTML||'';
-  wrap.querySelectorAll('.dr-toolbar').forEach(el=>el.remove());
+  wrap.querySelectorAll('.dr-toolbar,.dr-edit-col,.dr-sec-edit-btn,.glk-row-edit-btn').forEach(el=>el.remove());
   surface.append(styleEl,wrap);
   document.body.classList.add('glk-printing-report');
   let beforeFired=false,cleaned=false;
@@ -422,20 +679,64 @@ const HealthReport = (()=>{
   const m=reportModel(DataManager.getAll(),DataManager.getProfile(),start,end),defs=chartDefinitions(m,en);root.innerHTML='<div class="dr-dashboard-grid">'+defs.map(c=>chartCard(c,m,en)).join('')+'</div>';
 
  }
- function chooseRange(days){const end=localISO(new Date()),start=localISO(new Date(Date.now()-(days-1)*86400000));for(const [id,value] of [['diaryDashboardStart',start],['diaryDashboardEnd',end]]){const el=document.getElementById(id);if(el)el.value=value;}renderDashboard();}
+ function syncRangeActive(days){
+  document.querySelectorAll('#reportSection .diary-range-buttons button').forEach(btn=>{
+   const d=Number(btn.dataset.range||String(btn.getAttribute('onclick')||'').match(/chooseRange\((\d+)\)/)?.[1]||0);
+   const on=days>0&&d===days;
+   btn.classList.toggle('is-active',on);
+   btn.setAttribute('aria-pressed',on?'true':'false');
+  });
+ }
+ function chooseRange(days){const end=localISO(new Date()),start=localISO(new Date(Date.now()-(days-1)*86400000));for(const [id,value] of [['diaryDashboardStart',start],['diaryDashboardEnd',end]]){const el=document.getElementById(id);if(el)el.value=value;}syncRangeActive(days);renderDashboard();}
  function setup(){
   const d=document.getElementById('healthReportDialog');if(!d)return;
   const today=localISO(new Date()),start=localISO(new Date(Date.now()-29*86400000));for(const [id,value] of [['healthReportStart',start],['healthReportEnd',today],['diaryDashboardStart',start],['diaryDashboardEnd',today]]){const el=document.getElementById(id);if(el)el.value=value;}
+  syncRangeActive(30);
   document.getElementById('healthReportCancel').onclick=()=>d.close();
+  d.addEventListener('close',()=>{
+   window.LabPreviewRegistry?.revokeScope('report-labs');
+   const viewer=document.getElementById('comparisonGraphDialog');
+   if(!viewer?.open){
+    const repSec=document.getElementById('reportSection');
+    window.setActiveReportsSubtab?.(repSec&&!repSec.classList.contains('hidden')?'menuBtnReport':null);
+   }
+  });
   document.getElementById('comparisonGraphClose').onclick=()=>document.getElementById('comparisonGraphDialog').close();
   document.getElementById('comparisonGraphPrintBtn')?.addEventListener('click',printActiveReport);
   document.getElementById('comparisonGraphPdfBtn')?.addEventListener('click',downloadActivePdf);
-  document.getElementById('comparisonGraphDialog').addEventListener('close',()=>document.getElementById('comparisonGraphFrame').removeAttribute('srcdoc'));
-  window.addEventListener('message',event=>{if(event.data&&event.data.type==='GLK_REPORT_PRINT')printActiveReport();});
+  document.getElementById('comparisonGraphDialog').addEventListener('close',()=>{
+   document.getElementById('comparisonGraphFrame').removeAttribute('srcdoc');
+   activePreview.context=null;
+   window.LabPreviewRegistry?.revokeScope('report-labs');
+   const repSec=document.getElementById('reportSection');
+   window.setActiveReportsSubtab?.(repSec&&!repSec.classList.contains('hidden')?'menuBtnReport':null);
+  });
+  window.addEventListener('message',event=>{
+   if(!event.data||typeof event.data!=='object')return;
+   if(event.data.type==='GLK_REPORT_PRINT')printActiveReport();
+   else if(event.data.type==='GLK_STORY_EDIT')openStoryEditPayload(event.data.payload,'storyPreview');
+  });
+  const selRoot=document.getElementById('reportSelection');
+  selRoot?.addEventListener('click',event=>{
+   const btn=event.target?.closest?.('button[data-glk-edit]');
+   if(!btn)return;
+   event.preventDefault();event.stopPropagation();
+   try{openStoryEditPayload(JSON.parse(btn.getAttribute('data-glk-edit')||'{}'),'storyBuilder');}catch(_){}
+  });
+  window.addEventListener('stateChanged',()=>{
+   if(d.open)selectionCards(false);
+   regenerateActiveStoryPreview();
+   renderDashboard();
+  });
   document.getElementById('healthReportForm').addEventListener('submit',event=>{event.preventDefault();const en=window.GLKOAITestLanguage?.currentLang==='en',error=document.getElementById('healthReportError'),begin=document.getElementById('healthReportStart').value,finish=document.getElementById('healthReportEnd').value;error.hidden=true;if(!validDay(begin)||!validDay(finish)||begin>finish){error.textContent=sayReport(en,'Geçerli bir tarih aralığı seçin.','Choose a valid date range.');error.hidden=false;return;}
-   const options={sections:reportSelection.filter(c=>c.checked).map(c=>c.id),layout:document.getElementById('healthReportLayout').value,palette:document.getElementById('healthReportPalette').value},profile=DataManager.getProfile(),a=analyze(DataManager.getAll(),begin,finish),text=report(profile,a,begin,finish,document.getElementById('healthReportNote').value.trim(),en,options),mode=d.dataset.mode;
+   const noteVal=document.getElementById('healthReportNote').value.trim();
+   const mode=d.dataset.mode;
+   const isDownload=(mode==='alternative'||mode==='html');
+   const options={sections:reportSelection.filter(c=>c.checked).map(c=>c.id),layout:document.getElementById('healthReportLayout').value,palette:document.getElementById('healthReportPalette').value};
+   const profile=DataManager.getProfile(),a=analyze(DataManager.getAll(),begin,finish);
+   const text=report(profile,a,begin,finish,noteVal,en,{...options,interactive:!isDownload});
    const fname=`GLKAI_${begin}_${finish}_${options.layout}_${options.palette}`;
-   if(mode==='alternative'||mode==='html'){const link=document.createElement('a'),url=URL.createObjectURL(new Blob([text],{type:'text/html;charset=utf-8'}));link.href=url;link.download=fname+'.html';document.body.appendChild(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);}else{openPreviewDialog(sayReport(en,'HASTA ÖYKÜSÜ','PATIENT HISTORY'),text,fname);}d.close();
+   if(isDownload){const link=document.createElement('a'),url=URL.createObjectURL(new Blob([text],{type:'text/html;charset=utf-8'}));link.href=url;link.download=fname+'.html';document.body.appendChild(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);}else{openPreviewDialog(sayReport(en,'HASTA ÖYKÜSÜ','PATIENT HISTORY'),text,fname,{begin,finish,note:noteVal,options});}d.close();
   });
   renderDashboard();
   for(const id of ['diaryDashboardStart','diaryDashboardEnd'])document.getElementById(id)?.addEventListener('change',renderDashboard);
@@ -443,11 +744,12 @@ const HealthReport = (()=>{
  function helpContent(kind,en){const t=(tr,eng)=>sayReport(en,tr,eng);return kind==='charts'?{title:t('Takip grafik ve verileri','Tracking charts and data'),paragraphs:[t('Her kart bir takip türünün kayıtlarını gösterir. Üst tablodaki ortalama, medyan, en küçük–en büyük değer ve n (kayıt sayısı), yalnız mevcut kayıtlardan hesaplanır. Birimler kartlarda belirtilir.','Each card shows entries for one tracking type. Mean, median, minimum–maximum and n (entry count) in the top table are calculated only from available entries. Units appear on each card.'),t('Verileri Göster / Verileri Gizle ayracındaki anahtarla grafiğin ham veri tablosunu açıp kapatabilirsiniz.','Use the switch on Show Data / Hide Data to open or close the chart’s raw data table.'),t('HTML İndir veya Yazdır / PDF ile çıktı alın. Yalnız açık veri tabloları çıktıya eklenir; göster/gizle kontrolleri çıktıda görünmez. PDF için yazdırma ekranında PDF olarak kaydet seçeneğini kullanın.','Export using Download HTML or Print / PDF. Only open data tables are included; show/hide controls do not appear in the output. To create a PDF, choose Save as PDF in the print dialog.'),t('Eksik günler sıfır kabul edilmez. Grafikler kayıtları betimler; tanı, tedavi önerisi veya neden-sonuç değerlendirmesi üretmez.','Missing days are not treated as zero. Charts describe entries without diagnosis, treatment recommendations or causal interpretation.')]}:{title:t('Hasta öyküsü oluşturma','Creating patient history'),paragraphs:[t('Rapora eklenecek bölümleri sağdaki seçim kutularından işaretleyin. Bölüm başlığına dokunarak bilgilerin rapordaki görünümünü inceleyebilirsiniz.','Select the sections to include using the checkboxes on the right. Tap a section heading to review how its information will appear.'),t('Soldaki noktalı tutamacı tutup sürükleyerek kartları sıralayın. Liste, üst veya alt kenara yaklaştığınızda otomatik kayar. Bıraktığınız sıra raporda da kullanılır. Sayfayı her açtığınızda bölüm ayrıntıları kapalı başlar.','Drag the dotted handle on the left to reorder cards. The list scrolls automatically near its top or bottom edge. The resulting order is used in the report. Section details start collapsed whenever you reopen the page.'),t('Hasta öyküsü - Yeni şikayetler alanına eklemek istediğiniz bilgileri yazabilirsiniz. En alttaki Ayarlar kartından Mobil veya A4 / PDF yerleşimini ve siyah-beyaz ya da renkli görünümü seçin.','Add information in Patient history - New concerns. In the Settings card at the bottom, select Mobile or A4 / PDF layout and black-and-white or colour appearance.'),t('Raporu Önizle ile yalnız seçtiğiniz bölümleri ve sıralamayı kontrol edin. Ön izlemedeki Yazdır / PDF Kaydet düğmesiyle çıktı alın. Üstteki yönlendirme kartı ve seçim/sıralama kontrolleri rapora eklenmez.','Use Preview Report to check the selected sections and their order, then Print / Save PDF in the preview. The instruction card and selection/reordering controls are excluded from the report.')]};}
  function showHelp(kind){const en=window.GLKOAITestLanguage?.currentLang==='en',content=helpContent(kind,en),dialog=document.getElementById('reportHelpDialog'),body=document.getElementById('reportHelpBody');document.getElementById('reportHelpTitle').textContent=content.title;body.replaceChildren();for(const text of content.paragraphs){const p=document.createElement('p');p.textContent=text;body.appendChild(p);}if(!dialog.open)dialog.showModal();}
  function open(mode='preview'){
+  window.setActiveReportsSubtab?.('menuBtnCompareGraph');
   const d=document.getElementById('healthReportDialog'),en=window.GLKOAITestLanguage?.currentLang==='en';d.dataset.mode=mode;const range=allRange();document.getElementById('healthReportStart').value=range[0];document.getElementById('healthReportEnd').value=range[1];selectionCards(true);
   for(const [id,tr,eng] of [['healthReportNote','Yeni şikâyet veya doktora iletmek istediğiniz bilgi','New concern or information for your clinician']])document.getElementById(id).placeholder=sayReport(en,tr,eng);
-  document.getElementById('healthReportTitle').textContent=sayReport(en,'HASTA ÖYKÜSÜ OLUŞTURULUYOR','CREATING PATIENT HISTORY');document.getElementById('healthReportSubmit').textContent=mode==='alternative'||mode==='html'?sayReport(en,'RAPOR İNDİR','DOWNLOAD'):sayReport(en,'ÖNİZLE','PREVIEW');document.getElementById('healthReportError').hidden=true;if(!d.open)d.showModal();d.scrollTop=0;
+  document.getElementById('healthReportTitle').textContent=sayReport(en,'HASTA ÖYKÜSÜ OLUŞTURULUYOR','CREATING PATIENT HISTORY');document.getElementById('healthReportSubmit').textContent=mode==='alternative'||mode==='html'?sayReport(en,'RAPOR İNDİR','DOWNLOAD'):sayReport(en,'ÖNİZLE','PREVIEW');document.getElementById('healthReportError').hidden=true;if(!d.open)d.showModal();window.GLKTransition?.enter(d);d.scrollTop=0;
  }
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',setup,{once:true});else setup();
- return {analyze,report,pearson,dayOf,buildTimeline,matchMeals,mealContext,foodComparisons,activityPressurePairs,reportModel,canonicalRows,chartDefinitions,graph,periodComparison,renderDashboard,chooseRange,open,sectionCatalog,exportCharts,printActiveReport,downloadActivePdf,graphData,chartStats,showHelp,helpContent};
+ return {analyze,report,pearson,dayOf,buildTimeline,matchMeals,mealContext,foodComparisons,activityPressurePairs,reportModel,canonicalRows,chartDefinitions,graph,periodComparison,renderDashboard,chooseRange,open,sectionCatalog,exportCharts,printActiveReport,downloadActivePdf,graphData,chartStats,showHelp,helpContent,selectionCards,regenerateActiveStoryPreview,getExcludedLabIds,setLabExcluded};
 })();
 window.HealthReport=HealthReport;

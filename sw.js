@@ -1,6 +1,6 @@
 // Build sürümünü her yayın sonrası güncelleyin; SW değişmezse yeni sürüm alınmaz.
 // Format: YYYYMMDD-Vxx-sss (sss: 001-999)
-const CACHE_VERSION = '20261129-66-501';
+const CACHE_VERSION = '20261130-66-509';
 const CACHE_NAME = `GLKOAI-${CACHE_VERSION}`;
 // HTTP Range header pattern - video kısmi indirme (206 Partial Content) için
 const RANGE_PATTERN = /bytes=(\d+)-(\d+)?/;
@@ -8,23 +8,23 @@ const ASSETS = [
     './',
     './index.html',
     './privacy.html',
-    './app.js?v=66.501',
+    './app.js?v=66.509',
     './food-nutrients.js?v=66.498',
-    './health-report.js?v=66.500',
+    './health-report.js?v=66.508',
     './alternative-report.js?v=66.482',
     './activity-energy.js?v=66.482',
     './activity-catalog.js?v=66.482',
     './activity-catalog-details.js?v=66.482',
     './duration-wheel.js?v=66.485',
-    './profile-wizard.js?v=66.494',
-    './profile-page.js?v=66.501',
+    './profile-wizard.js?v=66.507',
+    './profile-page.js?v=66.507',
     './profile-inputs.js?v=66.493',
-    './body-tracker.js?v=66.491',
+    './body-tracker.js?v=66.506',
     './universal-wheel.js?v=66.485',
     './sleep-tracker.js?v=66.482',
-    './medication-module.js?v=66.500',
-    './medication-editor.js?v=66.501',
-    './food-lists.js?v=66.498',
+    './medication-module.js?v=66.505',
+    './medication-editor.js?v=66.505',
+    './food-lists.js?v=66.506',
     './diet-plan.js?v=66.501',
     './food-lists/turkey.json?v=7',
     './food-lists/uk.json?v=7',
@@ -46,13 +46,13 @@ const ASSETS = [
     './food-lists/low_fat.json?v=1',
     './food-lists/high_protein.json?v=1',
     './custom-cuisine.js',
-    './language-test.js?v=66.485',
+    './language-test.js?v=66.503',
     './app-utils.js?v=66.482',
     './language.js',
-    './style.css?v=66.501',
+    './style.css?v=66.509',
     './yemekler.js',
-    './guide_content.js?v=66.482',
-    './guide-en.js?v=66.482',
+    './guide_content.js?v=66.509',
+    './guide-en.js?v=66.509',
     './manifest.json',
     './assets/img/kklogo.png',
     './icon-192.png',
@@ -129,6 +129,11 @@ self.addEventListener('message', (event) => {
 
 // Fetch: İnternet yoksa önbellekten getir
 self.addEventListener('fetch', (event) => {
+    // ZIP arşiv indirmelerini önbelleğe alma; doğrudan sunucudan indir
+    if (event.request.url.includes('/downloads/') || event.request.url.endsWith('.zip')) {
+        return;
+    }
+
     // Sayfa geçişleri için
     if (event.request.mode === 'navigate') {
         event.respondWith(
