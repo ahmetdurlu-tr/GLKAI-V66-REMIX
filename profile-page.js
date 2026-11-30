@@ -15,7 +15,7 @@ const modules = [
  ['symptom','Belirti','Symptoms','smiley-sad','todaySymptomsRow','statusContainer'],
  ['medication','Vitamin/İlaç','Vitamin/Medicine','pill','todayMedicationRow','medicationModule']
 ];
-let profileAutosaveTimer=null, profileDraftBaseline=null;
+let profileAutosaveTimer=null, profileDraftBaseline=null, internalProfileSaveDepth=0;
 let completionFields=[],completionSections=[];
 let draft, changed, conditionChecks=[], productPainters=[], refreshSuggestions = () => {}, refreshSummary = () => {}, currentView = 'home';
 function isActive(id, profile = DataManager.getProfile()) {
@@ -1271,7 +1271,7 @@ function topicSection(topic,parent){
    box.addEventListener('profile-answer-changed',repaintTitle);organizeLists(box);
   });
  };
- paint();button(topic.id==='allergies'?say('+ Alerji ekle','+ Add allergy'):say('+ Kayıt ekle','+ Add entry'),body,()=>{const t=draft.clinicalWizard.topics[topic.id] ||= {};t.entries ||= [];let rec=t.entries.find(emptyRecord);if(!rec){rec={id:'profile-'+Date.now()+'-'+Math.random().toString(36).slice(2,7),answers:{}};t.entries.push(rec);mark(topic.id);}paint();const entry=document.getElementById('profile-entry-'+topic.id+'-'+rec.id);if(entry){entry.open=true;entry.scrollIntoView({block:'start',behavior:'smooth'});entry.querySelector('input,select')?.focus?.();}});
+ paint();button(topic.id==='allergies'?say('+ Alerji ekle','+ Add allergy'):say('+ Kayıt ekle','+ Add entry'),body,()=>{const t=draft.clinicalWizard.topics[topic.id] ||= {};t.entries ||= [];let rec=t.entries.find(emptyRecord);if(!rec){rec={id:'profile-'+Date.now()+'-'+Math.random().toString(36).slice(2,7),answers:{}};t.entries.push(rec);}paint();const entry=document.getElementById('profile-entry-'+topic.id+'-'+rec.id);if(entry){entry.open=true;entry.scrollIntoView({block:'start',behavior:'smooth'});entry.querySelector('input,select')?.focus?.();}});
 }
 function medicineList(parent){
  const list=node('div',null,parent,'profile-medicine-list med-unified-list');
@@ -2078,7 +2078,8 @@ function save(options={}){
     for(const item of profile.clinicalWizard.topics.dailyActivity?.answers?.customActivities||[])if(item.name&&!list.includes(item.name))list.push(item.name);
     localStorage.setItem('activityList',JSON.stringify(list));activityChanged=true;
    }
-   profile=DataManager.saveProfile(profile,profileDraftBaseline);
+   internalProfileSaveDepth++;
+   try{profile=DataManager.saveProfile(profile,profileDraftBaseline);}finally{internalProfileSaveDepth--;}
   }catch(error){if(activityChanged){if(oldActivities===null)localStorage.removeItem('activityList');else localStorage.setItem('activityList',oldActivities);}throw error;}
   if(typeof renderActivityButtons==='function')renderActivityButtons();
   const opened=[...root.querySelectorAll('details[id][open]')].map(x=>x.id);const scroller=root.parentElement,scrollTop=scroller.scrollTop;
@@ -2099,7 +2100,8 @@ function setModuleActive(id,active,options={}){
  if(!modules.some(m=>m[0]===id))return false;
  const previousActive=isActive(id);
  let profile={...DataManager.getProfile(),modulePreferences:{...(DataManager.getProfile().modulePreferences||{}),[id]:!!active}};
- try{profile=DataManager.saveProfile(profile);}catch(error){if(typeof showToast==='function')showToast(say('Takip tercihi kaydedilemedi.','Tracking preference could not be saved.'),'error');return false;}
+ internalProfileSaveDepth++;
+ try{profile=DataManager.saveProfile(profile);}catch(error){if(typeof showToast==='function')showToast(say('Takip tercihi kaydedilemedi.','Tracking preference could not be saved.'),'error');return false;}finally{internalProfileSaveDepth--;}
  if(draft)draft.modulePreferences[id]=!!active;
  window.SleepTracker?.render();window.MedicationModule?.render();
  if(typeof updateHeaderStats==='function')updateHeaderStats();
@@ -2255,7 +2257,7 @@ function applyModules(view=currentView){
 function syncFromExternalState(detail){
  const overlay=document.getElementById('profileOverlay');
  if(!overlay||overlay.style.display!=='flex'||!draft)return;
- if(detail?.source==='profilePageSave')return;
+ if(internalProfileSaveDepth>0||detail?.source==='profilePageSave')return;
  const root=document.getElementById('profilePageContent');
  const scroller=root?.parentElement;
  const scrollTop=scroller?.scrollTop||0;
@@ -2298,7 +2300,7 @@ function init(){
   }
  });
  window.AppStore?.subscribe(detail=>{
-  if(detail?.source!=='profilePageSave'){
+  if(internalProfileSaveDepth===0&&detail?.source!=='profilePageSave'){
    syncFromExternalState(detail);
   }
  });
