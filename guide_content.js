@@ -186,12 +186,13 @@ const APP_GUIDE_DATA = [
     icon: "ph-shield-check",
     title: "Ayarlar & Veri (Yedekleme, Geri Yükleme ve Sıfırlama)",
     path: "Menü › Ayarlar (Ayarlar & Veri)",
-    benefit: "Tüm ölçümleriniz, profiliniz, ilaçlarınız ve yüklediğiniz tahlil belgeleriniz buluta gönderilmeden yalnızca kendi cihazınızda saklanır. Tek dokunuşla eksiksiz yedek dosyası oluşturabilir, yeni bir telefona geçtiğinizde ya da tarayıcı temizliği yaptığınızda bütün geçmişinizi güvenle geri yükleyebilirsiniz.",
+    benefit: "Tüm ölçümleriniz, profiliniz, hasta öykünüz ve IndexedDB üzerinde saklanan tahlil PDF/fotoğraf belgeleriniz buluta gönderilmeden yalnızca cihazınızda tutulur. Yeni çift dosyalı yedekleme sistemi sayesinde en güncel yedeğiniz A → Z sıralamada her zaman en üstte görünür ve geri yükleme sırasında dosyaların eksiksiz eşleşmesi doğrulanır.",
     steps: [
-      "Menü penceresinde Ayarlar satırına dokunarak Ayarlar & Veri penceresini açın.",
-      "Uygulama Hakkında başlığı altındaki Tanıtımı İzle düğmesiyle ilk karşılama ekranlarını istediğiniz zaman yeniden izleyin.",
-      "Yedekleme bölümünde Yedek Kaydet düğmesine basarak tüm kayıtlarınızı, profilinizi ve tahlil belgelerinizi içeren yedek dosyasını cihazınıza indirin ve güvenli bir klasörde saklayın.",
-      "Eski yedeğinizi geri almak veya başka bir cihaza taşımak için Yedeği Yükle düğmesine dokunup yedek dosyanızı seçin; uygulama önce dosyayı doğrular, sorun yoksa tüm verilerinizi tek seferde geri yükler.",
+      "Menü penceresinde Ayarlar satırına dokunarak Ayarlar & Veri penceresini açın; Uygulama Hakkında bölümündeki Tanıtımı İzle düğmesiyle ilk karşılama ekranlarını istediğiniz zaman yeniden izleyebilirsiniz.",
+      "Yedekleme bölümünde Yedek Kaydet düğmesine dokunduğunuzda iki eşleşen dosya kaydedilir: uygulama, profil, ölçüm ve öykü verileriniz için [Sayaç]GLK[YYAAGG].json (örneğin 999GLK261201.json) ve IndexedDB içindeki tahlil PDF/fotoğraf belgeleriniz için aynı sayaç ve tarihli [Sayaç]GLK[YYAAGG]Tahlil.idb.json (örneğin 999GLK261201Tahlil.idb.json). Açılan pencerede 2. Dosyayı Kaydet düğmesine dokunarak tahlil yedeğini de cihazınıza kaydedin.",
+      "Yedek sayacı ilk yedekte 999 ile başlar ve her yeni yedekte 1 azalarak (999, 998, 997… 000) ilerler; böylece klasörlerde varsayılan A → Z sıralamada en son aldığınız yedek en üstte kalır. Sayaç 000’a ulaştığında sonraki yedekte tekrar 999’a döner ve her iki dosyanın içinde yedek alınma zamanı (exportedAt) saklanır.",
+      "Yedeği geri yüklemek için Yedeği Yükle düğmesine basarak iki eşleşen dosyayı birlikte veya önce ana .json dosyasını seçin. Yalnızca ana .json dosyasını (örneğin 999GLK261201.json) seçerseniz uygulama hemen veri yazmaz; ekranda eşleşen ikinci dosyanın tam adını (999GLK261201Tahlil.idb.json) göstererek bu dosyayı da seçmenizi ister.",
+      "Eşleşen ikinci dosya seçildiğinde doğrulama yapılır, hem ana veriler hem de tüm IndexedDB tahlil belgeleri eksiksiz geri yüklendi uyarısıyla tamamlanır ve açık ekranlar ile ön izlemeler anında güncellenir. İkinci dosyanız yoksa veya ek belgeniz bulunmuyorsa, “İkinci Dosya Yok / Olmadan Devam Et” seçeneğiyle açılan açık UYARI metnini okuyup onay vererek yalnızca ana verilerinizi geri yükleyebilirsiniz.",
       "Tehlikeli Bölge altındaki Yemekleri Sıfırla düğmesi yalnızca yemek listelerini temizler; Her Şeyi Sil düğmesi ise onay penceresinden sonra tüm uygulamayı sıfırlar. Bu adımlardan önce mutlaka Yedek Kaydet yapın."
     ]
   },

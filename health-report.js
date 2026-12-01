@@ -885,7 +885,8 @@ const HealthReport = (()=>{
    event.preventDefault();event.stopPropagation();
    try{openStoryEditPayload(JSON.parse(btn.getAttribute('data-glk-edit')||'{}'),'storyBuilder');}catch(_){}
   });
-  window.addEventListener('stateChanged',()=>{
+  window.addEventListener('stateChanged',event=>{
+   if(event?.detail?.source==='backupRestore')reportSelection=[];
    if(d.open)selectionCards(false);
    regenerateActiveStoryPreview();
    renderDashboard();

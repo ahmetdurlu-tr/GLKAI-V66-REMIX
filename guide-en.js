@@ -110,12 +110,13 @@ const APP_GUIDE_EN = [
     id: "menu-settings-data", chapterId: "menu", number: "2.4", icon: "ph-shield-check",
     title: "Settings & Data (Backup, Restore & Reset)",
     path: "Menu › Settings (Settings & Data)",
-    benefit: "All your readings, profile details, medicines, and lab attachments stay safely on your own device without cloud tracking. Save a complete backup file in one tap and restore everything effortlessly if you switch phones.",
+    benefit: "All your readings, profile, patient history, and IndexedDB lab PDFs/photos stay safely on your device without cloud tracking. The paired dual-file backup system keeps your latest backup at the top of A → Z folders and verifies file pairing before restoring.",
     steps: [
-      "Open Menu and tap Settings to view Settings & Data.",
-      "Tap Watch Intro under About App to replay the welcome slides anytime.",
-      "Under Backup, tap Save Backup to download a complete backup file—including your profile, logs, and lab documents—to your device.",
-      "Tap Restore Backup and pick your saved file to validate and restore all your records safely.",
+      "Open Menu and tap Settings to view Settings & Data; tap Watch Intro under About App anytime to replay the welcome slides.",
+      "Under Backup, tap Save Backup to download two paired files: [Counter]GLK[YYMMDD].json (e.g. 999GLK261201.json) for your app, profile, readings, and history data, plus [Counter]GLK[YYMMDD]Tahlil.idb.json (e.g. 999GLK261201Tahlil.idb.json) for your IndexedDB lab PDFs and photos.",
+      "The counter starts at 999 and decrements by 1 on each new backup (999, 998, 997… 000) so your newest backup always sorts first in standard A → Z file lists; after 000 it wraps back to 999, and both files embed the exact exportedAt timestamp.",
+      "Tap Import Backup and select both paired files together, or select the main .json file first. If only the main .json file (e.g. 999GLK261201.json) is selected, nothing is written yet—the app clearly displays the exact matching 2nd filename (999GLK261201Tahlil.idb.json) and asks you to select it.",
+      "Once the matching 2nd file is verified, both main data and IndexedDB lab documents are restored and all open views refresh immediately. If you do not have the 2nd file, use Continue Without 2nd File, read the explicit WARNING, and confirm before restoring main data only.",
       "In Danger Zone, Reset Foods clears only food lists while Delete Everything resets the entire app after confirmation—always save a backup first."
     ]
   },

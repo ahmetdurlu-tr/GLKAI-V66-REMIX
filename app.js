@@ -1967,65 +1967,9 @@ const DataManager = {
         location.reload();
     },
     async exportJSON() {
-        let labAttachments = [];
-        try {
-            labAttachments = await window.LabAttachmentStore?.exportAll() || [];
-        } catch (err) {
-            console.error('Could not read lab attachments for backup:', err);
-            labAttachments = [];
+        if (window.BackupSystem?.exportDualBackup) {
+            return await window.BackupSystem.exportDualBackup();
         }
-        const dataStr = JSON.stringify({ 
-            backupSchemaVersion: 2,
-            sugarData: this._data, 
-            userProfile: this._profile, 
-            customFoodLibrary: FoodLibraryManager.library.filter(item => !item._pendingFood),
-            assistantData: safeParseStorage('assistantData', []),
-            activityList: safeParseStorage('activityList', []),
-            foodListSelection: safeParseStorage('foodListSelection', []),
-            foodListGroupHidden: safeParseStorage('foodListGroupHidden', []),
-            foodListActive: localStorage.getItem('foodListActive') === null ? null : safeParseStorage('foodListActive', []),
-            foodListSetupCompleted: localStorage.getItem('foodListSetupCompleted') === '1',
-            foodListDownloaded: safeParseStorage('foodListDownloaded', {}),
-            customCuisineLists: safeParseStorage('customCuisineLists', []),
-            customSymptoms: safeParseStorage('customSymptoms', []),
-            cardOrder: safeParseStorage('cardOrder', []),
-            todaySummaryCardOrder: safeParseStorage('todaySummaryCardOrder', []),
-            patientHistorySectionOrder: safeParseStorage('patientHistorySectionOrder', []),
-            glkoaiLanguageTest: localStorage.getItem('glkoaiLanguageTest'),
-            labAttachments
-        }, null, 2);
-
-        const d = new Date();
-        const fileName = `G${d.getFullYear().toString().slice(-2)}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}${String(d.getHours()).padStart(2, '0')}${String(d.getMinutes()).padStart(2, '0')}.json`;
-        
-        try {
-            if (window.showSaveFilePicker) {
-                const handle = await window.showSaveFilePicker({
-                    suggestedName: fileName,
-                    types: [{ description: 'GLKOAI Yedek Dosyası', accept: { 'application/json': ['.json'] } }],
-                });
-                const writable = await handle.createWritable();
-                await writable.write(dataStr);
-                await writable.close();
-                markBackupCompleted();
-                showToast('Yedek kaydedildi.', 'success');
-                return;
-            }
-        } catch (err) {
-            if (err.name === 'AbortError') return;
-        }
-
-        const blob = new Blob([dataStr], { type: 'application/json' });
-        const a = document.createElement('a');
-        const blobUrl = URL.createObjectURL(blob);
-        a.href = blobUrl;
-        a.download = fileName;
-        document.body.appendChild(a);
-        a.click();
-        document.body.removeChild(a);
-        setTimeout(() => URL.revokeObjectURL(blobUrl), 10000);
-        markBackupCompleted();
-        showToast('Yedek kaydedildi.', 'success');
     },
     _validateBackupPayload(backup) {
         const isObject = value => value !== null && typeof value === 'object' && !Array.isArray(value);
@@ -2110,15 +2054,22 @@ const DataManager = {
         }
         return changes;
     },
-    async restoreBackupFull(backup) {
+    async restoreBackupFull(backup, externalAttachments = null, options = {}) {
         // Validate both JSON payload and IndexedDB attachment entries BEFORE mutating anything.
         this._validateBackupPayload(backup);
-        const hasAttachments = Object.hasOwn(backup, 'labAttachments') && Array.isArray(backup.labAttachments);
-        const previousIdb = hasAttachments && window.LabAttachmentStore ? await window.LabAttachmentStore.exportAll().catch(() => null) : null;
+        const useExternalAttachments = Array.isArray(externalAttachments);
+        if (useExternalAttachments && !window.LabAttachmentStore?.validateBackupEntries(externalAttachments)) {
+            throw new Error('Invalid external labAttachments');
+        }
+        const attachmentsToRestore = useExternalAttachments
+            ? externalAttachments
+            : (options.skipIdb ? null : (Object.hasOwn(backup, 'labAttachments') && Array.isArray(backup.labAttachments) ? backup.labAttachments : null));
+        const shouldRestoreIdb = Array.isArray(attachmentsToRestore);
+        const previousIdb = shouldRestoreIdb && window.LabAttachmentStore ? await window.LabAttachmentStore.exportAll().catch(() => null) : null;
         const localChanges = this.restoreBackup(backup);
-        if (hasAttachments && window.LabAttachmentStore) {
+        if (shouldRestoreIdb && window.LabAttachmentStore) {
             try {
-                await window.LabAttachmentStore.restoreAll(backup.labAttachments);
+                await window.LabAttachmentStore.restoreAll(attachmentsToRestore);
             } catch (idbError) {
                 const rollbackErrors = [];
                 for (const change of localChanges.slice().reverse()) {
@@ -2138,32 +2089,16 @@ const DataManager = {
             }
         }
         this.init();
-        try { window.AppStore?.emit({ source: 'backupRestore', scope: 'all', fieldKey: 'all', recordId: null }); } catch (_) {}
+        if (window.BackupSystem?.refreshAllViewsAfterRestore) {
+            window.BackupSystem.refreshAllViewsAfterRestore();
+        } else {
+            try { window.AppStore?.emit({ source: 'backupRestore', scope: 'all', fieldKey: 'all', recordId: null }); } catch (_) {}
+        }
     },
     importJSON(event) {
-        const file = event.target.files[0];
-        if (!file) return;
-        const reader = new FileReader();
-        const english = window.GLKOAITestLanguage?.currentLang === 'en';
-        const reportFailure = () => {
-            event.target.value = '';
-            showToast(english ? 'Could not restore this backup.' : 'Bu yedek geri yüklenemedi.', 'error');
-        };
-        reader.onerror = reportFailure;
-        reader.onload = async () => {
-            try {
-                const parsed = JSON.parse(reader.result);
-                await this.restoreBackupFull(parsed);
-            } catch (error) {
-                if (error instanceof AggregateError) {
-                    event.target.value = '';
-                    showToast(english ? 'Restore failed and some changes could not be reverted.' : 'Geri yükleme başarısız oldu ve bazı değişiklikler geri alınamadı.', 'error');
-                } else reportFailure();
-                return;
-            }
-            location.reload();
-        };
-        reader.readAsText(file);
+        if (window.BackupSystem?.handleFileInputChange) {
+            return window.BackupSystem.handleFileInputChange(event);
+        }
     },
 };
 
@@ -2245,7 +2180,8 @@ window.LabPreviewRegistry = (() => {
 window.LabAttachmentStore = (() => {
     const DB_NAME = 'GLKOAI_LabDB';
     const STORE_NAME = 'labAttachments';
-    const DB_VERSION = 1;
+    const META_STORE_NAME = 'backupMeta';
+    const DB_VERSION = 2;
     let dbPromise = null;
 
     function openDB() {
@@ -2262,11 +2198,44 @@ window.LabAttachmentStore = (() => {
                     const store = db.createObjectStore(STORE_NAME, { keyPath: 'id' });
                     store.createIndex('by_labId', 'labId', { unique: false });
                 }
+                if (!db.objectStoreNames.contains(META_STORE_NAME)) {
+                    db.createObjectStore(META_STORE_NAME, { keyPath: 'key' });
+                }
             };
             req.onsuccess = () => resolve(req.result);
             req.onerror = () => { dbPromise = null; reject(req.error || new Error('IndexedDB open failed')); };
         });
         return dbPromise;
+    }
+
+    async function getMeta(key) {
+        try {
+            const db = await openDB();
+            if (!db.objectStoreNames.contains(META_STORE_NAME)) return null;
+            return await new Promise((resolve, reject) => {
+                const tx = db.transaction(META_STORE_NAME, 'readonly');
+                const req = tx.objectStore(META_STORE_NAME).get(String(key));
+                req.onsuccess = () => resolve(req.result ? req.result.value : null);
+                req.onerror = () => reject(req.error || new Error('IndexedDB meta get failed'));
+            });
+        } catch (_) {
+            return null;
+        }
+    }
+
+    async function setMeta(key, value) {
+        try {
+            const db = await openDB();
+            if (!db.objectStoreNames.contains(META_STORE_NAME)) return false;
+            return await new Promise((resolve, reject) => {
+                const tx = db.transaction(META_STORE_NAME, 'readwrite');
+                tx.objectStore(META_STORE_NAME).put({ key: String(key), value, updatedAt: Date.now() });
+                tx.oncomplete = () => resolve(true);
+                tx.onerror = () => reject(tx.error || new Error('IndexedDB meta put failed'));
+            });
+        } catch (_) {
+            return false;
+        }
     }
 
     function arrayBufferToBase64(buffer) {
@@ -2442,7 +2411,747 @@ window.LabAttachmentStore = (() => {
         });
     }
 
-    return { openDB, put, get, getByLabId, remove, deleteByLabId, clear, exportAll, validateBackupEntries, restoreAll, DB_NAME, STORE_NAME };
+    return { openDB, put, get, getByLabId, remove, deleteByLabId, clear, exportAll, validateBackupEntries, restoreAll, getMeta, setMeta, DB_NAME, STORE_NAME, META_STORE_NAME };
+})();
+
+window.BackupSystem = (() => {
+    const COUNTER_STORAGE_KEY = 'glkBackupCounterMeta_v1';
+    const COUNTER_IDB_KEY = 'backupCounter';
+    let pendingState = null;
+
+    const isEn = () => window.GLKOAITestLanguage?.currentLang === 'en';
+    const say = (tr, en) => (isEn() ? en : tr);
+
+    function formatCounter(n) {
+        const clamped = Math.max(0, Math.min(999, Math.floor(Number(n))));
+        return String(clamped).padStart(3, '0');
+    }
+
+    function formatDateYYMMDD(date = new Date()) {
+        const yy = String(date.getFullYear()).slice(-2);
+        const mm = String(date.getMonth() + 1).padStart(2, '0');
+        const dd = String(date.getDate()).padStart(2, '0');
+        return `${yy}${mm}${dd}`;
+    }
+
+    function formatReadableTimestamp(isoStr) {
+        if (!isoStr) return '—';
+        const dt = new Date(isoStr);
+        if (Number.isNaN(dt.getTime())) return String(isoStr);
+        try {
+            return dt.toLocaleString(isEn() ? 'en-GB' : 'tr-TR', {
+                year: 'numeric', month: '2-digit', day: '2-digit',
+                hour: '2-digit', minute: '2-digit', second: '2-digit'
+            });
+        } catch (_) {
+            return dt.toISOString();
+        }
+    }
+
+    function isValidCounterMeta(meta) {
+        return !!meta && typeof meta === 'object' && Number.isInteger(meta.lastCounter) && meta.lastCounter >= 0 && meta.lastCounter <= 999;
+    }
+
+    async function readCounterMeta() {
+        let lsMeta = null;
+        try {
+            const raw = localStorage.getItem(COUNTER_STORAGE_KEY);
+            if (raw) {
+                const parsed = JSON.parse(raw);
+                if (isValidCounterMeta(parsed)) lsMeta = parsed;
+            }
+        } catch (_) {}
+        let idbMeta = null;
+        try {
+            const stored = await window.LabAttachmentStore?.getMeta?.(COUNTER_IDB_KEY);
+            if (isValidCounterMeta(stored)) idbMeta = stored;
+        } catch (_) {}
+        if (lsMeta && idbMeta) {
+            return (Number(idbMeta.updatedAt || 0) > Number(lsMeta.updatedAt || 0)) ? idbMeta : lsMeta;
+        }
+        return lsMeta || idbMeta || null;
+    }
+
+    async function getNextCounter() {
+        const prev = await readCounterMeta();
+        if (!prev) return 999;
+        return prev.lastCounter <= 0 ? 999 : (prev.lastCounter - 1);
+    }
+
+    async function persistCounterMeta(counter, dateStamp, exportedAt) {
+        const record = {
+            lastCounter: counter,
+            lastCounterStr: formatCounter(counter),
+            lastDateStamp: dateStamp,
+            lastExportedAt: exportedAt,
+            updatedAt: Date.now()
+        };
+        try { localStorage.setItem(COUNTER_STORAGE_KEY, JSON.stringify(record)); } catch (_) {}
+        try { await window.LabAttachmentStore?.setMeta?.(COUNTER_IDB_KEY, record); } catch (_) {}
+        return record;
+    }
+
+    function triggerJsonDownload(jsonStr, fileName) {
+        const blob = new Blob([jsonStr], { type: 'application/json;charset=utf-8' });
+        const a = document.createElement('a');
+        const blobUrl = URL.createObjectURL(blob);
+        a.href = blobUrl;
+        a.download = fileName;
+        a.rel = 'noopener';
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        setTimeout(() => URL.revokeObjectURL(blobUrl), 15000);
+    }
+
+    async function buildDualBackupPayloads(now = new Date()) {
+        let labAttachments = [];
+        try {
+            labAttachments = await window.LabAttachmentStore?.exportAll() || [];
+        } catch (err) {
+            console.error('Could not read lab attachments for backup:', err);
+            labAttachments = [];
+        }
+        const counter = await getNextCounter();
+        const counterStr = formatCounter(counter);
+        const dateStamp = formatDateYYMMDD(now);
+        const baseName = `${counterStr}GLK${dateStamp}`;
+        const mainFileName = `${baseName}.json`;
+        const idbFileName = `${baseName}Tahlil.idb.json`;
+        const exportedAt = now.toISOString();
+        const pairId = `${baseName}_${now.getTime()}`;
+        const backupMeta = {
+            version: 3,
+            counter,
+            counterStr,
+            dateStamp,
+            pairId,
+            exportedAt,
+            exportedAtLocal: formatReadableTimestamp(exportedAt),
+            mainFileName,
+            idbFileName,
+            attachmentCount: labAttachments.length
+        };
+
+        const mainPayload = {
+            backupSchemaVersion: 3,
+            backupKind: 'glk_main',
+            exportedAt,
+            backupMeta,
+            sugarData: DataManager._data,
+            userProfile: DataManager._profile,
+            customFoodLibrary: FoodLibraryManager.library.filter(item => !item._pendingFood),
+            assistantData: safeParseStorage('assistantData', []),
+            activityList: safeParseStorage('activityList', []),
+            foodListSelection: safeParseStorage('foodListSelection', []),
+            foodListGroupHidden: safeParseStorage('foodListGroupHidden', []),
+            foodListActive: localStorage.getItem('foodListActive') === null ? null : safeParseStorage('foodListActive', []),
+            foodListSetupCompleted: localStorage.getItem('foodListSetupCompleted') === '1',
+            foodListDownloaded: safeParseStorage('foodListDownloaded', {}),
+            customCuisineLists: safeParseStorage('customCuisineLists', []),
+            customSymptoms: safeParseStorage('customSymptoms', []),
+            cardOrder: safeParseStorage('cardOrder', []),
+            todaySummaryCardOrder: safeParseStorage('todaySummaryCardOrder', []),
+            patientHistorySectionOrder: safeParseStorage('patientHistorySectionOrder', []),
+            glkoaiLanguageTest: localStorage.getItem('glkoaiLanguageTest')
+        };
+
+        const idbPayload = {
+            backupSchemaVersion: 3,
+            backupKind: 'glk_lab_idb',
+            exportedAt,
+            backupMeta,
+            labAttachments
+        };
+
+        return { counter, counterStr, dateStamp, exportedAt, mainFileName, idbFileName, backupMeta, mainPayload, idbPayload };
+    }
+
+    let pendingExport = null;
+    let exportDialogBound = false;
+
+    function getExportDialogEls() {
+        return {
+            dialog: document.getElementById('backupExportDialog'),
+            title: document.getElementById('backupExportTitle'),
+            hint: document.getElementById('backupExportHint'),
+            mainName: document.getElementById('backupExportMainName'),
+            mainBadge: document.getElementById('backupExportMainBadge'),
+            mainBtn: document.getElementById('backupExportMainBtn'),
+            idbName: document.getElementById('backupExportIdbName'),
+            idbMeta: document.getElementById('backupExportIdbMeta'),
+            idbBadge: document.getElementById('backupExportIdbBadge'),
+            idbBtn: document.getElementById('backupExportIdbBtn'),
+            doneBtn: document.getElementById('backupExportDoneBtn'),
+            closeX: document.getElementById('backupExportCloseBtn')
+        };
+    }
+
+    function closeExportDialog() {
+        const els = getExportDialogEls();
+        pendingExport = null;
+        if (els.dialog?.open) els.dialog.close();
+    }
+
+    function renderExportDialog() {
+        const els = getExportDialogEls();
+        if (!els.dialog || !pendingExport) return;
+        const { bundle, mainDownloaded, idbDownloaded } = pendingExport;
+        const attCount = Number(bundle.backupMeta?.attachmentCount || 0);
+
+        els.title.textContent = say('Yedek Dosyaları Hazır (2/2)', 'Backup Files Ready (2/2)');
+        els.hint.textContent = idbDownloaded
+            ? say(
+                'Her iki eşleşen yedek dosyası da cihazınıza kaydedildi. İki dosyayı aynı klasörde saklayın.',
+                'Both paired backup files have been saved. Keep both files together in the same folder.'
+            )
+            : say(
+                'Ana yedek kaydedildi. 2. tahlil/ek belge dosyasını kaydetmek için aşağıdaki turuncu düğmeye dokunun:',
+                'Main backup saved. Tap the orange button below to save the 2nd lab/attachment file:'
+            );
+
+        els.mainName.textContent = bundle.mainFileName;
+        els.mainBadge.textContent = mainDownloaded ? say('✓ Kaydedildi', '✓ Saved') : say('Bekliyor', 'Pending');
+        els.mainBadge.className = 'backup-export-badge' + (mainDownloaded ? ' is-done' : '');
+        els.mainBtn.textContent = mainDownloaded ? say('Tekrar Kaydet', 'Save Again') : say('1. Dosyayı Kaydet', 'Save 1st File');
+
+        els.idbName.textContent = bundle.idbFileName;
+        els.idbMeta.textContent = say(
+            `IndexedDB tahlil ve ek belgeleri · ${attCount} dosya · ${bundle.backupMeta?.exportedAtLocal || ''}`,
+            `IndexedDB lab & attachment files · ${attCount} file(s) · ${bundle.backupMeta?.exportedAtLocal || ''}`
+        );
+        els.idbBadge.textContent = idbDownloaded ? say('✓ Kaydedildi', '✓ Saved') : say('Kaydedilmedi', 'Not Saved');
+        els.idbBadge.className = 'backup-export-badge' + (idbDownloaded ? ' is-done' : ' is-pending');
+        els.idbBtn.innerHTML = `<i class="ph-bold ph-download-simple" aria-hidden="true"></i><span>${idbDownloaded ? say('2. Dosyayı Tekrar Kaydet', 'Save 2nd File Again') : say('2. Dosyayı Kaydet (Tahlil.idb.json)', 'Save 2nd File (Tahlil.idb.json)')}</span>`;
+        els.idbBtn.className = idbDownloaded ? 'backup-restore-secondary-btn' : 'backup-restore-primary-btn';
+
+        els.doneBtn.textContent = idbDownloaded ? say('TAMAM', 'DONE') : say('Kapat', 'Close');
+    }
+
+    function bindExportDialogOnce() {
+        if (exportDialogBound) return;
+        const els = getExportDialogEls();
+        if (!els.dialog) return;
+        exportDialogBound = true;
+
+        els.closeX?.addEventListener('click', closeExportDialog);
+        els.doneBtn?.addEventListener('click', closeExportDialog);
+        els.dialog.addEventListener('cancel', e => { e.preventDefault(); closeExportDialog(); });
+
+        els.mainBtn?.addEventListener('click', () => {
+            if (!pendingExport) return;
+            triggerJsonDownload(pendingExport.mainStr, pendingExport.bundle.mainFileName);
+            pendingExport.mainDownloaded = true;
+            renderExportDialog();
+            showToast(say(`${pendingExport.bundle.mainFileName} kaydedildi.`, `${pendingExport.bundle.mainFileName} saved.`), 'success');
+        });
+
+        els.idbBtn?.addEventListener('click', () => {
+            if (!pendingExport) return;
+            triggerJsonDownload(pendingExport.idbStr, pendingExport.bundle.idbFileName);
+            pendingExport.idbDownloaded = true;
+            renderExportDialog();
+            showToast(say(`${pendingExport.bundle.idbFileName} kaydedildi.`, `${pendingExport.bundle.idbFileName} saved.`), 'success');
+        });
+    }
+
+    async function exportDualBackup() {
+        const bundle = await buildDualBackupPayloads(new Date());
+        const mainStr = JSON.stringify(bundle.mainPayload, null, 2);
+        const idbStr = JSON.stringify(bundle.idbPayload, null, 2);
+
+        await persistCounterMeta(bundle.counter, bundle.dateStamp, bundle.exportedAt);
+        markBackupCompleted();
+
+        triggerJsonDownload(mainStr, bundle.mainFileName);
+
+        const els = getExportDialogEls();
+        if (els.dialog) {
+            pendingExport = { bundle, mainStr, idbStr, mainDownloaded: true, idbDownloaded: false };
+            bindExportDialogOnce();
+            renderExportDialog();
+            if (!els.dialog.open) els.dialog.showModal();
+            window.GLKTransition?.enter?.(els.dialog);
+            showToast(
+                say(
+                    `1. dosya (${bundle.mainFileName}) kaydedildi. 2. dosya (${bundle.idbFileName}) için pencerede "2. Dosyayı Kaydet"e dokunun.`,
+                    `1st file (${bundle.mainFileName}) saved. Tap "Save 2nd File" in the dialog for ${bundle.idbFileName}.`
+                ),
+                'info'
+            );
+        } else {
+            await new Promise(resolve => setTimeout(resolve, 350));
+            triggerJsonDownload(idbStr, bundle.idbFileName);
+            showToast(
+                say(
+                    `2 yedek dosyası kaydedildi: ${bundle.mainFileName} ve ${bundle.idbFileName}`,
+                    `2 backup files saved: ${bundle.mainFileName} and ${bundle.idbFileName}`
+                ),
+                'success'
+            );
+        }
+        return bundle;
+    }
+
+    function isIdbBackupPayload(fileName, parsed) {
+        if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return false;
+        if (parsed.backupKind === 'glk_lab_idb') return true;
+        if (/tahlil\.idb\.json$/i.test(String(fileName || ''))) return true;
+        if (Array.isArray(parsed.labAttachments) && !Object.hasOwn(parsed, 'sugarData') && !Object.hasOwn(parsed, 'userProfile')) return true;
+        return false;
+    }
+
+    function deriveExpectedIdbFileName(mainFileName, mainParsed) {
+        const meta = mainParsed?.backupMeta;
+        if (meta && typeof meta.idbFileName === 'string' && meta.idbFileName.trim()) return meta.idbFileName.trim();
+        if (meta && meta.counterStr && meta.dateStamp) return `${meta.counterStr}GLK${meta.dateStamp}Tahlil.idb.json`;
+        const clean = String(mainFileName || '').trim();
+        const match = clean.match(/^(\d{3}GLK\d{6})\.json$/i);
+        if (match) return `${match[1]}Tahlil.idb.json`;
+        return `${clean.replace(/\.json$/i, '') || '999GLK000000'}Tahlil.idb.json`;
+    }
+
+    function deriveExpectedMainFileName(idbFileName, idbParsed) {
+        const meta = idbParsed?.backupMeta;
+        if (meta && typeof meta.mainFileName === 'string' && meta.mainFileName.trim()) return meta.mainFileName.trim();
+        if (meta && meta.counterStr && meta.dateStamp) return `${meta.counterStr}GLK${meta.dateStamp}.json`;
+        const clean = String(idbFileName || '').trim();
+        const match = clean.match(/^(.+?)Tahlil\.idb\.json$/i);
+        if (match) return `${match[1]}.json`;
+        return clean.replace(/\.idb\.json$/i, '.json') || '999GLK000000.json';
+    }
+
+    function validateIdbBackupPayload(parsed) {
+        if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) throw new Error('Invalid IDB backup');
+        if (!Array.isArray(parsed.labAttachments)) throw new Error('Missing labAttachments');
+        if (!window.LabAttachmentStore?.validateBackupEntries(parsed.labAttachments)) {
+            throw new Error('Invalid labAttachments entries');
+        }
+        return true;
+    }
+
+    function checkPairMatch(mainObj, idbObj) {
+        const expectedIdbName = deriveExpectedIdbFileName(mainObj.fileName, mainObj.parsed);
+        const expectedMainName = deriveExpectedMainFileName(idbObj.fileName, idbObj.parsed);
+        const mMeta = mainObj.parsed?.backupMeta;
+        const iMeta = idbObj.parsed?.backupMeta;
+        if (mMeta?.pairId && iMeta?.pairId) {
+            return {
+                matched: String(mMeta.pairId) === String(iMeta.pairId),
+                expectedIdbName,
+                expectedMainName
+            };
+        }
+        if (mMeta?.counterStr && mMeta?.dateStamp && iMeta?.counterStr && iMeta?.dateStamp) {
+            return {
+                matched: String(mMeta.counterStr) === String(iMeta.counterStr) && String(mMeta.dateStamp) === String(iMeta.dateStamp),
+                expectedIdbName,
+                expectedMainName
+            };
+        }
+        const idbLower = String(idbObj.fileName || '').trim().toLowerCase();
+        const expectedLower = expectedIdbName.toLowerCase();
+        const mainLower = String(mainObj.fileName || '').trim().toLowerCase();
+        const expectedMainLower = expectedMainName.toLowerCase();
+        return {
+            matched: idbLower === expectedLower || mainLower === expectedMainLower,
+            expectedIdbName,
+            expectedMainName
+        };
+    }
+
+    function readFileAsJson(file) {
+        return new Promise((resolve, reject) => {
+            const reader = new FileReader();
+            reader.onerror = () => reject(new Error('File read failed'));
+            reader.onload = () => {
+                try {
+                    const parsed = JSON.parse(String(reader.result || ''));
+                    resolve({ fileName: file.name || 'backup.json', parsed });
+                } catch (err) {
+                    reject(err);
+                }
+            };
+            reader.readAsText(file);
+        });
+    }
+
+    function refreshAllViewsAfterRestore() {
+        try { if (typeof FoodLibraryManager !== 'undefined') FoodLibraryManager.init(); } catch (_) {}
+        try { if (typeof loadProfile === 'function') loadProfile(); } catch (_) {}
+        try { if (typeof renderList === 'function') renderList(); } catch (_) {}
+        try { if (typeof renderCustomSymptoms === 'function') renderCustomSymptoms(); } catch (_) {}
+        try { if (typeof renderMainPageMeds === 'function') renderMainPageMeds(); } catch (_) {}
+        try { if (typeof updateHeaderStats === 'function') updateHeaderStats(); } catch (_) {}
+        try { if (typeof updateCharts === 'function') updateCharts(); } catch (_) {}
+        try {
+            if (typeof initSortableCards === 'function') {
+                initSortableCards('sortableCards', 'cardOrder');
+                initSortableCards('sortableTodaySummary', 'todaySummaryCardOrder');
+            }
+        } catch (_) {}
+        try { window.SleepTracker?.render?.(); } catch (_) {}
+        try { window.BodyTracker?.refresh?.(); } catch (_) {}
+        try { window.BodyTracker?.previewFat?.(); } catch (_) {}
+        try { window.MedicationModule?.render?.(); } catch (_) {}
+        try { window.CentralMedTracker?.refreshAll?.(); } catch (_) {}
+        try { window.ProfilePage?.applyModules?.(); } catch (_) {}
+        try { window.GLKOAITestLanguage?.apply?.(); } catch (_) {}
+        try { window.AppStore?.emit({ source: 'backupRestore', scope: 'all', fieldKey: 'all', recordId: null }); } catch (_) {}
+    }
+
+    function getDialogEls() {
+        return {
+            dialog: document.getElementById('backupRestoreDialog'),
+            title: document.getElementById('backupRestoreTitle'),
+            summary: document.getElementById('backupRestoreSummary'),
+            expectedWrap: document.getElementById('backupRestoreExpectedWrap'),
+            expectedLabel: document.getElementById('backupRestoreExpectedLabel'),
+            expectedFile: document.getElementById('backupRestoreExpectedFile'),
+            statusMsg: document.getElementById('backupRestoreStatus'),
+            pickPairBtn: document.getElementById('backupRestorePickPairBtn'),
+            pickPairInput: document.getElementById('importPairFile'),
+            skipTriggerBtn: document.getElementById('backupRestoreSkipTriggerBtn'),
+            warningBox: document.getElementById('backupRestoreWarningBox'),
+            warningText: document.getElementById('backupRestoreWarningText'),
+            confirmSkipBtn: document.getElementById('backupRestoreConfirmSkipBtn'),
+            cancelBtn: document.getElementById('backupRestoreCancelBtn'),
+            closeX: document.getElementById('backupRestoreCloseBtn')
+        };
+    }
+
+    function renderRestoreDialog() {
+        const els = getDialogEls();
+        if (!els.dialog || !pendingState) return;
+        const { main, idb, errorMessage, showSkipWarning } = pendingState;
+
+        els.title.textContent = say('Yedek Geri Yükleme Doğrulaması', 'Backup Restore Verification');
+        els.statusMsg.hidden = !errorMessage;
+        els.statusMsg.textContent = errorMessage || '';
+        els.statusMsg.className = 'backup-restore-status' + (errorMessage ? ' is-error' : '');
+
+        if (main && !idb) {
+            const expectedIdb = deriveExpectedIdbFileName(main.fileName, main.parsed);
+            const ts = formatReadableTimestamp(main.parsed?.exportedAt || main.parsed?.backupMeta?.exportedAt);
+            const expectedCount = Number(main.parsed?.backupMeta?.attachmentCount);
+            const countHint = Number.isFinite(expectedCount) && expectedCount > 0
+                ? say(` (${expectedCount} tahlil/ek belge içerir)`, ` (contains ${expectedCount} lab/attachment file(s))`)
+                : '';
+
+            els.summary.innerHTML = '';
+            const line1 = document.createElement('div');
+            line1.className = 'backup-restore-meta-row';
+            line1.innerHTML = `<i class="ph-fill ph-check-circle text-emerald-400" aria-hidden="true"></i><span><strong>${say('Seçilen ana yedek:', 'Selected main backup:')}</strong> <code></code></span>`;
+            line1.querySelector('code').textContent = main.fileName;
+            const line2 = document.createElement('div');
+            line2.className = 'backup-restore-meta-sub';
+            line2.textContent = `${say('Yedek zamanı:', 'Backup time:')} ${ts}`;
+            els.summary.append(line1, line2);
+
+            els.expectedWrap.hidden = false;
+            els.expectedLabel.textContent = say(
+                `Tahlil, rapor ve ek belgelerin geri yüklenmesi için eşleşen 2. dosyayı seçin${countHint}:`,
+                `Select the matching 2nd file to restore lab reports and attachments${countHint}:`
+            );
+            els.expectedFile.textContent = expectedIdb;
+
+            els.pickPairBtn.hidden = false;
+            els.pickPairBtn.innerHTML = `<i class="ph-bold ph-file-plus" aria-hidden="true"></i><span>${say('2. Dosyayı Seç', 'Select 2nd File')}</span>`;
+
+            els.skipTriggerBtn.hidden = !!showSkipWarning;
+            els.skipTriggerBtn.textContent = say('İkinci Dosya Yok / Olmadan Devam Et', 'Continue Without 2nd File');
+
+            els.warningBox.hidden = !showSkipWarning;
+            els.warningText.textContent = say(
+                `UYARI: “${expectedIdb}” dosyası seçilmedi! Devam ederseniz yalnızca ana uygulama ve ölçüm verileri geri yüklenecek; bu yedekteki IndexedDB tahlil PDF ve fotoğraf belgeleri geri yüklenmeyecektir. Onaylıyor musunuz?`,
+                `WARNING: “${expectedIdb}” was not selected! If you continue, only the main app and measurement data will be restored; IndexedDB lab PDFs and photos from this backup will NOT be restored. Do you confirm?`
+            );
+            els.confirmSkipBtn.textContent = say('UYARIYI ONAYLIYORUM, ANA VERİYİ GERİ YÜKLE', 'I CONFIRM, RESTORE MAIN DATA ONLY');
+        } else if (idb && !main) {
+            const expectedMain = deriveExpectedMainFileName(idb.fileName, idb.parsed);
+            const ts = formatReadableTimestamp(idb.parsed?.exportedAt || idb.parsed?.backupMeta?.exportedAt);
+            const fileCount = Array.isArray(idb.parsed?.labAttachments) ? idb.parsed.labAttachments.length : 0;
+
+            els.summary.innerHTML = '';
+            const line1 = document.createElement('div');
+            line1.className = 'backup-restore-meta-row';
+            line1.innerHTML = `<i class="ph-fill ph-check-circle text-emerald-400" aria-hidden="true"></i><span><strong>${say('Seçilen tahlil yedeği:', 'Selected lab backup:')}</strong> <code></code></span>`;
+            line1.querySelector('code').textContent = idb.fileName;
+            const line2 = document.createElement('div');
+            line2.className = 'backup-restore-meta-sub';
+            line2.textContent = `${say('Yedek zamanı:', 'Backup time:')} ${ts} · ${fileCount} ${say('ek belge', 'attachment(s)')}`;
+            els.summary.append(line1, line2);
+
+            els.expectedWrap.hidden = false;
+            els.expectedLabel.textContent = say(
+                'Geri yüklemeyi tamamlamak için eşleşen ana yedek dosyasını seçin:',
+                'Select the matching main backup file to complete restore:'
+            );
+            els.expectedFile.textContent = expectedMain;
+
+            els.pickPairBtn.hidden = false;
+            els.pickPairBtn.innerHTML = `<i class="ph-bold ph-file-plus" aria-hidden="true"></i><span>${say('Ana Yedek Dosyasını Seç', 'Select Main Backup File')}</span>`;
+            els.skipTriggerBtn.hidden = true;
+            els.warningBox.hidden = true;
+        }
+    }
+
+    function closeRestoreDialog() {
+        const els = getDialogEls();
+        pendingState = null;
+        if (els.pickPairInput) els.pickPairInput.value = '';
+        if (els.dialog?.open) els.dialog.close();
+    }
+
+    async function executeFinalRestore(mainObj, idbObj, options = {}) {
+        try {
+            const externalAttachments = idbObj ? idbObj.parsed.labAttachments : null;
+            await DataManager.restoreBackupFull(mainObj.parsed, externalAttachments, options);
+            closeRestoreDialog();
+            const settingsOverlay = document.getElementById('settingsOverlay');
+            if (settingsOverlay && settingsOverlay.style.display === 'flex') {
+                settingsOverlay.style.display = 'none';
+            }
+            const attCount = Array.isArray(externalAttachments) ? externalAttachments.length : 0;
+            const msg = idbObj
+                ? say(
+                    `Yedek eksiksiz geri yüklendi (${mainObj.fileName} + ${attCount} tahlil belgesi).`,
+                    `Backup restored completely (${mainObj.fileName} + ${attCount} lab file(s)).`
+                )
+                : say(
+                    `Ana yedek geri yüklendi (${mainObj.fileName}).`,
+                    `Main backup restored (${mainObj.fileName}).`
+                );
+            showToast(msg, 'success');
+            return true;
+        } catch (error) {
+            if (error instanceof AggregateError) {
+                showToast(say('Geri yükleme başarısız oldu ve bazı değişiklikler geri alınamadı.', 'Restore failed and some changes could not be reverted.'), 'error');
+            } else {
+                showToast(say('Bu yedek geri yüklenemedi.', 'Could not restore this backup.'), 'error');
+            }
+            return false;
+        }
+    }
+
+    function openRestoreDialog(state) {
+        const els = getDialogEls();
+        if (!els.dialog) return;
+        pendingState = {
+            main: state.main || null,
+            idb: state.idb || null,
+            errorMessage: state.errorMessage || '',
+            showSkipWarning: false
+        };
+        bindDialogOnce();
+        renderRestoreDialog();
+        if (!els.dialog.open) els.dialog.showModal();
+        window.GLKTransition?.enter?.(els.dialog);
+    }
+
+    let dialogBound = false;
+    function bindDialogOnce() {
+        if (dialogBound) return;
+        const els = getDialogEls();
+        if (!els.dialog) return;
+        dialogBound = true;
+
+        els.cancelBtn?.addEventListener('click', closeRestoreDialog);
+        els.closeX?.addEventListener('click', closeRestoreDialog);
+        els.dialog.addEventListener('cancel', e => { e.preventDefault(); closeRestoreDialog(); });
+
+        els.pickPairBtn?.addEventListener('click', () => {
+            if (els.pickPairInput) {
+                els.pickPairInput.value = '';
+                els.pickPairInput.click();
+            }
+        });
+
+        els.skipTriggerBtn?.addEventListener('click', () => {
+            if (!pendingState || !pendingState.main) return;
+            pendingState.showSkipWarning = true;
+            pendingState.errorMessage = '';
+            renderRestoreDialog();
+        });
+
+        els.confirmSkipBtn?.addEventListener('click', async () => {
+            if (!pendingState || !pendingState.main || !pendingState.showSkipWarning) return;
+            els.confirmSkipBtn.disabled = true;
+            try {
+                await executeFinalRestore(pendingState.main, null, { skipIdb: true });
+            } finally {
+                els.confirmSkipBtn.disabled = false;
+            }
+        });
+
+        els.pickPairInput?.addEventListener('change', async event => {
+            const file = event.target?.files?.[0];
+            event.target.value = '';
+            if (!file || !pendingState) return;
+            await handleSecondFileSelected(file);
+        });
+    }
+
+    async function handleSecondFileSelected(file) {
+        if (!pendingState) return;
+        let obj;
+        try {
+            obj = await readFileAsJson(file);
+        } catch (_) {
+            pendingState.errorMessage = say('Seçilen dosya geçerli bir JSON yedek dosyası değil.', 'Selected file is not a valid JSON backup.');
+            renderRestoreDialog();
+            return;
+        }
+
+        if (pendingState.main && !pendingState.idb) {
+            if (!isIdbBackupPayload(obj.fileName, obj.parsed)) {
+                const expectedIdb = deriveExpectedIdbFileName(pendingState.main.fileName, pendingState.main.parsed);
+                pendingState.errorMessage = say(
+                    `Bu dosya tahlil yedeği değil. Lütfen “${expectedIdb}” dosyasını seçin.`,
+                    `This is not a lab backup file. Please select “${expectedIdb}”.`
+                );
+                renderRestoreDialog();
+                return;
+            }
+            try {
+                validateIdbBackupPayload(obj.parsed);
+            } catch (_) {
+                pendingState.errorMessage = say('Tahlil yedek dosyasının içeriği doğrulanamadı.', 'Lab backup file contents could not be validated.');
+                renderRestoreDialog();
+                return;
+            }
+            const match = checkPairMatch(pendingState.main, obj);
+            if (!match.matched) {
+                pendingState.errorMessage = say(
+                    `Dosya eşleşmiyor! Seçilen: “${obj.fileName}” — Beklenen: “${match.expectedIdbName}”. Veri yazılmadı.`,
+                    `File mismatch! Selected: “${obj.fileName}” — Expected: “${match.expectedIdbName}”. No data was written.`
+                );
+                renderRestoreDialog();
+                return;
+            }
+            await executeFinalRestore(pendingState.main, obj);
+        } else if (pendingState.idb && !pendingState.main) {
+            if (isIdbBackupPayload(obj.fileName, obj.parsed)) {
+                const expectedMain = deriveExpectedMainFileName(pendingState.idb.fileName, pendingState.idb.parsed);
+                pendingState.errorMessage = say(
+                    `Ana yedek dosyası bekleniyor. Lütfen “${expectedMain}” dosyasını seçin.`,
+                    `Main backup file expected. Please select “${expectedMain}”.`
+                );
+                renderRestoreDialog();
+                return;
+            }
+            try {
+                DataManager._validateBackupPayload(obj.parsed);
+            } catch (_) {
+                pendingState.errorMessage = say('Ana yedek dosyasının içeriği doğrulanamadı.', 'Main backup file contents could not be validated.');
+                renderRestoreDialog();
+                return;
+            }
+            const match = checkPairMatch(obj, pendingState.idb);
+            if (!match.matched) {
+                pendingState.errorMessage = say(
+                    `Dosya eşleşmiyor! Seçilen: “${obj.fileName}” — Beklenen: “${match.expectedMainName}”. Veri yazılmadı.`,
+                    `File mismatch! Selected: “${obj.fileName}” — Expected: “${match.expectedMainName}”. No data was written.`
+                );
+                renderRestoreDialog();
+                return;
+            }
+            await executeFinalRestore(obj, pendingState.idb);
+        }
+    }
+
+    async function processSelectedFiles(fileList) {
+        const files = [...(fileList || [])].filter(Boolean);
+        if (!files.length) return;
+        let parsedList = [];
+        try {
+            parsedList = await Promise.all(files.map(readFileAsJson));
+        } catch (_) {
+            showToast(say('Yedek dosyası okunamadı veya geçersiz JSON.', 'Could not read backup file or invalid JSON.'), 'error');
+            return;
+        }
+
+        let mainObj = null;
+        let idbObj = null;
+        for (const item of parsedList) {
+            if (isIdbBackupPayload(item.fileName, item.parsed)) {
+                if (!idbObj) idbObj = item;
+            } else {
+                if (!mainObj) mainObj = item;
+            }
+        }
+
+        if (mainObj) {
+            try { DataManager._validateBackupPayload(mainObj.parsed); }
+            catch (_) {
+                showToast(say('Ana yedek dosyası doğrulanamadı.', 'Main backup file could not be validated.'), 'error');
+                return;
+            }
+        }
+        if (idbObj) {
+            try { validateIdbBackupPayload(idbObj.parsed); }
+            catch (_) {
+                showToast(say('Tahlil yedek dosyası doğrulanamadı.', 'Lab backup file could not be validated.'), 'error');
+                return;
+            }
+        }
+
+        if (mainObj && idbObj) {
+            const match = checkPairMatch(mainObj, idbObj);
+            if (!match.matched) {
+                openRestoreDialog({
+                    main: mainObj,
+                    idb: null,
+                    errorMessage: say(
+                        `Seçilen iki dosya eşleşmiyor! “${mainObj.fileName}” için beklenen dosya: “${match.expectedIdbName}”. Veri yazılmadı.`,
+                        `The two selected files do not match! Expected for “${mainObj.fileName}”: “${match.expectedIdbName}”. No data was written.`
+                    )
+                });
+                return;
+            }
+            await executeFinalRestore(mainObj, idbObj);
+            return;
+        }
+
+        if (mainObj && !idbObj) {
+            // Never write directly when only the main .json is selected: require paired .idb.json or explicit warning confirmation.
+            openRestoreDialog({ main: mainObj, idb: null, errorMessage: '' });
+            return;
+        }
+
+        if (idbObj && !mainObj) {
+            openRestoreDialog({ main: null, idb: idbObj, errorMessage: '' });
+            return;
+        }
+
+        showToast(say('Geçerli bir yedek dosyası bulunamadı.', 'No valid backup file found.'), 'error');
+    }
+
+    function handleFileInputChange(event) {
+        const files = event?.target?.files ? [...event.target.files] : [];
+        if (event?.target) event.target.value = '';
+        if (!files.length) return;
+        processSelectedFiles(files);
+    }
+
+    return {
+        COUNTER_STORAGE_KEY,
+        formatCounter,
+        formatDateYYMMDD,
+        readCounterMeta,
+        getNextCounter,
+        persistCounterMeta,
+        buildDualBackupPayloads,
+        exportDualBackup,
+        deriveExpectedIdbFileName,
+        deriveExpectedMainFileName,
+        checkPairMatch,
+        processSelectedFiles,
+        handleFileInputChange,
+        handleSecondFileSelected,
+        closeRestoreDialog,
+        refreshAllViewsAfterRestore
+    };
 })();
 
 window.LabDocumentRenderer = (() => {

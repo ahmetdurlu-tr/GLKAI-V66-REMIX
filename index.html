@@ -68,19 +68,19 @@
     <script src="./assets/libs/marked.min.js"></script>
     <script src="./assets/libs/sortable.min.js"></script>
     <script src="yemekler.js"></script> 
-    <script src="guide_content.js?v=66.511"></script>
-    <script src="guide-en.js?v=66.511"></script>
+    <script src="guide_content.js?v=66.515"></script>
+    <script src="guide-en.js?v=66.513"></script>
     <script src="app-utils.js?v=66.482"></script>
     <script src="activity-catalog.js?v=66.482"></script>
     <script src="activity-catalog-details.js?v=66.482"></script>
     <script src="activity-energy.js?v=66.482"></script>
-    <script src="app.js?v=66.512"></script>
+    <script src="app.js?v=66.515"></script>
     <script src="food-nutrients.js?v=66.498"></script>
     <script src="language-test.js?v=66.503"></script>
     <script src="food-lists.js?v=66.506"></script>
     <script src="diet-plan.js?v=66.501"></script>
     <script src="custom-cuisine.js"></script>
-    <script src="health-report.js?v=66.512"></script>
+    <script src="health-report.js?v=66.513"></script>
     <script src="alternative-report.js?v=66.482"></script>
     <script defer src="duration-wheel.js?v=66.485"></script>
     <script defer src="medication-editor.js?v=66.505"></script>
@@ -89,10 +89,10 @@
     <script defer src="profile-wizard.js?v=66.507"></script>
     <script defer src="universal-wheel.js?v=66.485"></script>
     <script defer src="body-tracker.js?v=66.506"></script>
-    <script defer src="profile-page.js?v=66.512"></script>
+    <script defer src="profile-page.js?v=66.513"></script>
     <script defer src="profile-inputs.js?v=66.493"></script>
 
-    <link rel="stylesheet" href="style.css?v=66.512">
+    <link rel="stylesheet" href="style.css?v=66.514">
     
     <style>
         /* Profilim bölümündeki tüm label'lar için standart font ve hizalama */
@@ -906,13 +906,13 @@
                                 </div>
                                 <div class="text-left min-w-0">
                                     <div class="text-sm font-bold" data-test-tr="Yedek Kaydet" data-test-en="Save Backup">Yedek Kaydet</div>
-                                    <div class="text-xs text-slate-400" data-test-tr="Verilerinizi cihazınıza kaydedin" data-test-en="Save data to your device">Verilerinizi cihazınıza kaydedin</div>
+                                    <div class="text-xs text-slate-400" data-test-tr="Ana .json ve eşleşen Tahlil.idb.json dosyalarını kaydedin" data-test-en="Save paired .json and Tahlil.idb.json backup files">Ana .json ve eşleşen Tahlil.idb.json dosyalarını kaydedin</div>
                                 </div>
                             </div>
                             <i class="ph-bold ph-caret-right text-slate-500 shrink-0"></i>
                         </button>
 
-                        <input type="file" id="importFile" class="hidden" accept=".json" onchange="DataManager.importJSON(event)">
+                        <input type="file" id="importFile" class="hidden" accept=".json" multiple onchange="DataManager.importJSON(event)">
                         <button type="button" onclick="document.getElementById('importFile').click()" class="settings-row-btn w-full bg-slate-800 hover:bg-slate-700 border border-slate-600 text-white p-3.5 rounded-xl flex items-center justify-between group transition">
                             <div class="flex items-center gap-3 min-w-0">
                                 <div class="w-10 h-10 rounded-lg bg-emerald-500/20 flex items-center justify-center text-emerald-400 shrink-0 group-hover:scale-105 transition">
@@ -920,7 +920,7 @@
                                 </div>
                                 <div class="text-left min-w-0">
                                     <div class="text-sm font-bold" data-test-tr="Yedeği Yükle" data-test-en="Import Backup">Yedeği Yükle</div>
-                                    <div class="text-xs text-slate-400" data-test-tr="Yedek dosyasından geri yükleyin" data-test-en="Restore from a backup file">Yedek dosyasından geri yükleyin</div>
+                                    <div class="text-xs text-slate-400" data-test-tr="Eşleşen .json ve Tahlil.idb.json yedeklerinden geri yükleyin" data-test-en="Restore from paired .json and Tahlil.idb.json backups">Eşleşen .json ve Tahlil.idb.json yedeklerinden geri yükleyin</div>
                                 </div>
                             </div>
                             <i class="ph-bold ph-caret-right text-slate-500 shrink-0"></i>
@@ -1523,6 +1523,60 @@
   </div>
   <div class="privacy-dialog-footer glk-orange-divider-actions">
     <button type="button" class="glk-orange-divider glk-orange-divider--corner-br" onclick="document.getElementById('privacyDialog').close()" data-test-tr="TAMAM" data-test-en="DONE">TAMAM</button>
+  </div>
+</dialog>
+<dialog id="backupRestoreDialog" class="backup-restore-dialog" aria-labelledby="backupRestoreTitle">
+  <div class="backup-restore-header glk-orange-divider glk-orange-divider--heading">
+    <h2 id="backupRestoreTitle" class="flex items-center gap-2"><i class="ph-bold ph-database text-orange-400" aria-hidden="true"></i><span data-test-tr="Yedek Geri Yükleme Doğrulaması" data-test-en="Backup Restore Verification">Yedek Geri Yükleme Doğrulaması</span></h2>
+    <button type="button" id="backupRestoreCloseBtn" class="backup-restore-close" aria-label="Kapat" data-test-aria-label-tr="Kapat" data-test-aria-label-en="Close"><i class="ph-bold ph-x" aria-hidden="true"></i></button>
+  </div>
+  <div class="backup-restore-body">
+    <div id="backupRestoreSummary" class="backup-restore-summary"></div>
+    <div id="backupRestoreExpectedWrap" class="backup-restore-expected">
+      <p id="backupRestoreExpectedLabel" class="backup-restore-expected-label"></p>
+      <div id="backupRestoreExpectedFile" class="backup-restore-filename" aria-live="polite"></div>
+    </div>
+    <p id="backupRestoreStatus" class="backup-restore-status" role="alert" hidden></p>
+    <input type="file" id="importPairFile" class="hidden" accept=".json">
+    <button type="button" id="backupRestorePickPairBtn" class="backup-restore-primary-btn"></button>
+    <button type="button" id="backupRestoreSkipTriggerBtn" class="backup-restore-secondary-btn"></button>
+    <div id="backupRestoreWarningBox" class="backup-restore-warning" hidden>
+      <div class="backup-restore-warning-head"><i class="ph-fill ph-warning-octagon" aria-hidden="true"></i><span data-test-tr="UYARI — ONAY GEREKLİ" data-test-en="WARNING — CONFIRMATION REQUIRED">UYARI — ONAY GEREKLİ</span></div>
+      <p id="backupRestoreWarningText" class="backup-restore-warning-text"></p>
+      <button type="button" id="backupRestoreConfirmSkipBtn" class="backup-restore-danger-btn"></button>
+    </div>
+  </div>
+  <div class="backup-restore-footer">
+    <button type="button" id="backupRestoreCancelBtn" class="backup-restore-cancel-btn" data-test-tr="VAZGEÇ" data-test-en="CANCEL">VAZGEÇ</button>
+  </div>
+</dialog>
+<dialog id="backupExportDialog" class="backup-restore-dialog backup-export-dialog" aria-labelledby="backupExportTitle">
+  <div class="backup-restore-header glk-orange-divider glk-orange-divider--heading">
+    <h2 id="backupExportTitle" class="flex items-center gap-2"><i class="ph-bold ph-download-simple text-orange-400" aria-hidden="true"></i><span data-test-tr="Yedek Dosyaları Hazır" data-test-en="Backup Files Ready">Yedek Dosyaları Hazır</span></h2>
+    <button type="button" id="backupExportCloseBtn" class="backup-restore-close" aria-label="Kapat" data-test-aria-label-tr="Kapat" data-test-aria-label-en="Close"><i class="ph-bold ph-x" aria-hidden="true"></i></button>
+  </div>
+  <div class="backup-restore-body">
+    <p id="backupExportHint" class="backup-export-hint"></p>
+    <div class="backup-export-card">
+      <div class="backup-export-card-top">
+        <span class="backup-export-step" data-test-tr="1. Ana Yedek" data-test-en="1. Main Backup">1. Ana Yedek</span>
+        <span id="backupExportMainBadge" class="backup-export-badge"></span>
+      </div>
+      <div id="backupExportMainName" class="backup-restore-filename"></div>
+      <button type="button" id="backupExportMainBtn" class="backup-restore-secondary-btn"></button>
+    </div>
+    <div class="backup-export-card backup-export-card--accent">
+      <div class="backup-export-card-top">
+        <span class="backup-export-step" data-test-tr="2. Tahlil / Belge Yedeği (IndexedDB)" data-test-en="2. Lab / Attachment Backup (IndexedDB)">2. Tahlil / Belge Yedeği (IndexedDB)</span>
+        <span id="backupExportIdbBadge" class="backup-export-badge"></span>
+      </div>
+      <div id="backupExportIdbName" class="backup-restore-filename"></div>
+      <p id="backupExportIdbMeta" class="backup-export-meta"></p>
+      <button type="button" id="backupExportIdbBtn" class="backup-restore-primary-btn"></button>
+    </div>
+  </div>
+  <div class="backup-restore-footer">
+    <button type="button" id="backupExportDoneBtn" class="backup-restore-cancel-btn" data-test-tr="TAMAM" data-test-en="DONE">TAMAM</button>
   </div>
 </dialog>
 <div id="glkPrintSurface" class="glk-print-surface" aria-hidden="true"></div>
