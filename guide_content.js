@@ -43,7 +43,7 @@ const APP_GUIDE_CHAPTERS = [
     id: "records",
     number: "6",
     tabLabel: "6. Kayıtlar & Rapor",
-    title: "6. Kayıtlar, Raporlar ve Hasta Öyküsü",
+    title: "6. Kayıtlar, Raporlar ve Sağlık Öyküsü",
     subtitle: "Geçmiş filtreleri, notlarım, takip grafikleri ve doktora hazır öykü",
     icon: "ph-chart-line-up"
   }
@@ -80,7 +80,7 @@ const APP_GUIDE_DATA = [
       "En soldaki ev simgesine dokunarak Ana Sayfa ekranına geçin ve o günün tüm özetini görün.",
       "İkinci simgeye dokunarak Yemek & Spor ekranını açın; beslenme, aktivite ve kilo/bel girişlerinizi burada yapın.",
       "Üçüncü simgeye dokunarak Ölçümler ekranına geçin; uyku, kan şekeri, tansiyon, belirti ve vitamin/ilaç kayıtlarını yönetin.",
-      "En sağdaki grafik simgesine dokunarak Kayıtlar ekranını açın; geçmiş günlerinize, notlarınıza, grafiklere ve hasta öyküsü oluşturucuya ulaşın.",
+      "En sağdaki grafik simgesine dokunarak Kayıtlar ekranını açın; geçmiş günlerinize, notlarınıza, grafiklere ve sağlık öyküsü oluşturucuya ulaşın.",
       "Menü içinden açtığınız herhangi bir pencereyi sağ üstteki × düğmesiyle kapattığınızda doğrudan bir önceki Menü ekranına dönersiniz; Menü penceresinin kendi × düğmesine bastığınızda ise Ana Sayfa görünümüne geçersiniz."
     ]
   },
@@ -186,7 +186,7 @@ const APP_GUIDE_DATA = [
     icon: "ph-shield-check",
     title: "Ayarlar & Veri (Yedekleme, Geri Yükleme ve Sıfırlama)",
     path: "Menü › Ayarlar (Ayarlar & Veri)",
-    benefit: "Tüm ölçümleriniz, profiliniz, hasta öykünüz ve IndexedDB üzerinde saklanan tahlil PDF/fotoğraf belgeleriniz buluta gönderilmeden yalnızca cihazınızda tutulur. Yeni çift dosyalı yedekleme sistemi sayesinde en güncel yedeğiniz A → Z sıralamada her zaman en üstte görünür ve geri yükleme sırasında dosyaların eksiksiz eşleşmesi doğrulanır.",
+    benefit: "Tüm ölçümleriniz, profiliniz, sağlık öykünüz ve IndexedDB üzerinde saklanan tahlil PDF/fotoğraf belgeleriniz buluta gönderilmeden yalnızca cihazınızda tutulur. Yeni çift dosyalı yedekleme sistemi sayesinde en güncel yedeğiniz A → Z sıralamada her zaman en üstte görünür ve geri yükleme sırasında dosyaların eksiksiz eşleşmesi doğrulanır.",
     steps: [
       "Menü penceresinde Ayarlar satırına dokunarak Ayarlar & Veri penceresini açın; Uygulama Hakkında bölümündeki Tanıtımı İzle düğmesiyle ilk karşılama ekranlarını istediğiniz zaman yeniden izleyebilirsiniz.",
       "Yedekleme bölümünde Yedek Kaydet düğmesine dokunduğunuzda iki eşleşen dosya kaydedilir: uygulama, profil, ölçüm ve öykü verileriniz için [Sayaç]GLK[YYAAGG].json (örneğin 999GLK261201.json) ve IndexedDB içindeki tahlil PDF/fotoğraf belgeleriniz için aynı sayaç ve tarihli [Sayaç]GLK[YYAAGG]Tahlil.idb.json (örneğin 999GLK261201Tahlil.idb.json). Açılan pencerede 2. Dosyayı Kaydet düğmesine dokunarak tahlil yedeğini de cihazınıza kaydedin.",
@@ -298,7 +298,7 @@ const APP_GUIDE_DATA = [
     icon: "ph-pill",
     title: "Vitamin/İlaçlarım (Merkezi Ürün Listesi)",
     path: "Menü › Profilim › Vitamin/İlaçlarım",
-    benefit: "Kullandığınız tüm ilaç, vitamin ve takviyeleri tek bir merkezden yönetirsiniz. Burada eklediğiniz veya güncellediğiniz her ürün; Ana Sayfa, Beslenme, Aktivite, Ölçümler ve Hasta Öyküsü ekranlarının tamamında anında aynı haliyle güncellenir.",
+    benefit: "Kullandığınız tüm ilaç, vitamin ve takviyeleri tek bir merkezden yönetirsiniz. Burada eklediğiniz veya güncellediğiniz her ürün; Ana Sayfa, Beslenme, Aktivite, Ölçümler ve Sağlık Öyküsü ekranlarının tamamında anında aynı haliyle güncellenir.",
     steps: [
       "Profilim ekranında Vitamin/İlaçlarım başlığını açın.",
       "Yeni ürün eklemek için İlaç ekle düğmesine basıp ürün adı, türü, gücü, kullanım sıklığı, kullanım zamanlaması ve görünmesini istediğiniz modülleri seçip KAYDET düğmesine dokunun.",
@@ -622,12 +622,12 @@ const APP_GUIDE_DATA = [
     chapterId: "records",
     number: "6.4",
     icon: "ph-file-text",
-    title: "Hasta Öyküsü Oluşturma",
-    path: "Kayıtlar › Özet ve Raporlar › Hasta Öyküsü Oluştur",
-    benefit: "Doktor muayenesine giderken dağınık notlar ve tahlil kâğıtları taşımak yerine tüm profilinizi, ilaçlarınızı, tahlil belgelerinizi ve ölçüm özetlerinizi tek bir düzenli hasta öyküsünde toplarsınız. Hangi bölümün raporda yer alacağını ve sırasını tamamen kendiniz belirlersiniz.",
+    title: "Sağlık Öyküsü Oluşturma",
+    path: "Kayıtlar › Özet ve Raporlar › Sağlık Öyküsü Oluştur",
+    benefit: "Doktor muayenesine giderken dağınık notlar ve tahlil kâğıtları taşımak yerine tüm profilinizi, ilaçlarınızı, tahlil belgelerinizi ve ölçüm özetlerinizi tek bir düzenli sağlık öyküsünde toplarsınız. Hangi bölümün raporda yer alacağını ve sırasını tamamen kendiniz belirlersiniz.",
     steps: [
-      "Kayıtlar ekranında Özet ve Raporlar başlığını açıp Hasta Öyküsü Oluştur düğmesine dokunun.",
-      "Hasta öyküsü - Yeni şikayetler kutusuna bu görüşmede doktorunuza aktarmak istediğiniz yeni durumları kendi cümlelerinizle yazın.",
+      "Kayıtlar ekranında Özet ve Raporlar başlığını açıp Sağlık Öyküsü Oluştur düğmesine dokunun.",
+      "Sağlık öyküsü - Yeni şikayetler kutusuna bu görüşmede doktorunuza aktarmak istediğiniz yeni durumları kendi cümlelerinizle yazın.",
       "Raporda görünmesini istediğiniz bölümlerin (Temel bilgiler, Sağlık bilgilerim, Tahliller ve kontroller, Vitamin ve ilaçlarım, kayıtlı ölçümler vb.) sağındaki kutuları işaretleyin veya kaldırın.",
       "Bölümlerin sırasını değiştirmek için sollarındaki noktalı tutamacı tutup sürükleyin.",
       "Herhangi bir başlığı açıp içeriği kontrol edin; eksiklik görürseniz satırın sağındaki portakal kalem simgesiyle doğrudan o pencereden düzenleyin (otomatik hesaplanan alanlar kırmızı çizgili pasif kalemle korunur).",
@@ -639,11 +639,11 @@ const APP_GUIDE_DATA = [
     chapterId: "records",
     number: "6.5",
     icon: "ph-printer",
-    title: "Hasta Öyküsü Ön İzleme, Son Düzenleme ve Paylaşım",
-    path: "Hasta Öyküsü Oluştur › ÖNİZLE › HASTA ÖYKÜSÜ",
+    title: "Sağlık Öyküsü Ön İzleme, Son Düzenleme ve Paylaşım",
+    path: "Sağlık Öyküsü Oluştur › ÖNİZLE › SAĞLIK ÖYKÜSÜ",
     benefit: "Raporunuzu doktorunuza sunmadan önce tam çıktısı gibi ekranda inceler, gözünüze çarpan en küçük ayrıntıyı bile ön izleme içinden tek dokunuşla düzeltirsiniz. Yazdırılan veya PDF indirilen son belgede düzenleme simgeleri gizlenir; elinizde tertemiz, profesyonel bir sağlık özeti olur.",
     steps: [
-      "HASTA ÖYKÜSÜ ön izleme penceresinde tüm başlıkları, sıralamayı, ilaçlarınızı, tahlillerinizi ve ölçüm tablolarınızı gözden geçirin.",
+      "SAĞLIK ÖYKÜSÜ ön izleme penceresinde tüm başlıkları, sıralamayı, ilaçlarınızı, tahlillerinizi ve ölçüm tablolarınızı gözden geçirin.",
       "Ön izleme sırasında bir değeri düzeltmek isterseniz o satırın sağındaki portakal kalem simgesine dokunun; açılan pencerede değişikliği yapıp KAYDET dediğinizde hem ön izleme hem de uygulamadaki ilgili ekran anında güncellenir.",
       "Belgeyi kâğıda yazdırmak veya cihazın yazdırma penceresinden kaydetmek için YAZDIR / PDF KAYDET düğmesine dokunun.",
       "Doğrudan PDF dosyası olarak indirmek için portakal renkli PDF İNDİR düğmesini kullanın; indirilen belgede hiçbir düzenleme kalemi görünmez.",

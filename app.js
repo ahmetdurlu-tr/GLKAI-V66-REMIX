@@ -11326,7 +11326,7 @@ window.closeOnboarding = () => OnboardingManager.finish();
 // ==========================================
 
 window.onload = function() {
-    const SW_VERSION = '20261127-66-485';
+    const SW_VERSION = '20261202-66-518';
     try {
         // [UX] GLOBAL TİTREŞİM (Sadece mobil + kullanıcı etkileşimi + izin verilebilirse)
         let vibrateAvailable = false;
@@ -12001,8 +12001,9 @@ document.getElementById('manualAiPasteSubmit')?.addEventListener('click', import
             showUpdateBanner();
         };
 
-        navigator.serviceWorker.register(`./sw.js?v=${SW_VERSION}`).then(reg => {
+        navigator.serviceWorker.register(`./sw.js?v=${SW_VERSION}`, { updateViaCache: 'none' }).then(reg => {
             swRegistration = reg;
+            reg.update().catch(() => {});
             if (reg.waiting && navigator.serviceWorker.controller) {
                 onWaitingWorkerAvailable(reg.waiting);
             }

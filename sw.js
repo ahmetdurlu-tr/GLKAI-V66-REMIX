@@ -1,6 +1,6 @@
 // Build sürümünü her yayın sonrası güncelleyin; SW değişmezse yeni sürüm alınmaz.
 // Format: YYYYMMDD-Vxx-sss (sss: 001-999)
-const CACHE_VERSION = '20261201-66-516';
+const CACHE_VERSION = '20261202-66-518';
 const CACHE_NAME = `GLKOAI-${CACHE_VERSION}`;
 // HTTP Range header pattern - video kısmi indirme (206 Partial Content) için
 const RANGE_PATTERN = /bytes=(\d+)-(\d+)?/;
@@ -8,9 +8,9 @@ const ASSETS = [
     './',
     './index.html',
     './privacy.html',
-    './app.js?v=66.515',
+    './app.js?v=66.518',
     './food-nutrients.js?v=66.498',
-    './health-report.js?v=66.513',
+    './health-report.js?v=66.517',
     './alternative-report.js?v=66.482',
     './activity-energy.js?v=66.482',
     './activity-catalog.js?v=66.482',
@@ -51,7 +51,7 @@ const ASSETS = [
     './language.js',
     './style.css?v=66.516',
     './yemekler.js',
-    './guide_content.js?v=66.515',
+    './guide_content.js?v=66.517',
     './guide-en.js?v=66.513',
     './docs/GLKAI-Kullanim-Kilavuzu.pdf',
     './manifest.json',
@@ -100,7 +100,9 @@ self.addEventListener('install', (event) => {
         self.skipWaiting();
     }
     event.waitUntil(
-        caches.open(CACHE_NAME).then((cache) => cache.addAll(ASSETS))
+        caches.open(CACHE_NAME).then((cache) =>
+            cache.addAll(ASSETS.map((url) => new Request(url, { cache: 'reload' })))
+        )
     );
 });
 
@@ -137,10 +139,18 @@ self.addEventListener('fetch', (event) => {
         return;
     }
 
-    // Sayfa geçişleri için
+    // Sayfa geçişleri için (her zaman taze HTML al, çevrimdışında önbelleğe düş)
     if (event.request.mode === 'navigate') {
         event.respondWith(
-            fetch(event.request).catch(() => caches.match('./index.html', { cacheName: CACHE_NAME }))
+            fetch(event.request.url, { cache: 'no-store', credentials: 'same-origin' })
+                .then((networkResponse) => {
+                    if (networkResponse && networkResponse.ok) {
+                        const copy = networkResponse.clone();
+                        caches.open(CACHE_NAME).then((cache) => cache.put('./index.html', copy)).catch(() => {});
+                    }
+                    return networkResponse;
+                })
+                .catch(() => caches.match('./index.html', { cacheName: CACHE_NAME }))
         );
         return;
     }
