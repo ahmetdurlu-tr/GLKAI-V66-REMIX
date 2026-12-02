@@ -10577,6 +10577,40 @@ html:root[lang][data-theme="light"] body #privacyDialog .privacy-card h3 {
 html:root[lang][data-theme="light"] body #privacyDialog .privacy-card p {
   color: #334155 !important;
 }
+html:root[lang] body #privacyDialog .privacy-card--guide {
+  border-left: 4px solid #f97316 !important;
+}
+html:root[lang] body #privacyDialog .privacy-guide-download-btn {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 8px !important;
+  width: 100% !important;
+  min-height: 40px !important;
+  margin-top: 4px !important;
+  padding: 9px 14px !important;
+  border-radius: 10px !important;
+  border: 1px solid #f97316 !important;
+  background: linear-gradient(135deg, #ea580c, #c2410c) !important;
+  color: #ffffff !important;
+  font-size: 12.5px !important;
+  font-weight: 800 !important;
+  text-decoration: none !important;
+  text-align: center !important;
+  line-height: 1.25 !important;
+  box-sizing: border-box !important;
+}
+html:root[lang] body #privacyDialog .privacy-guide-download-btn:hover,
+html:root[lang] body #privacyDialog .privacy-guide-download-btn:focus-visible {
+  background: linear-gradient(135deg, #f97316, #ea580c) !important;
+  color: #ffffff !important;
+  outline: 2px solid rgba(249, 115, 22, 0.45) !important;
+  outline-offset: 2px !important;
+}
+html:root[lang] body #privacyDialog .privacy-guide-download-btn i {
+  font-size: 16px !important;
+  flex-shrink: 0 !important;
+}
 
 /* 5. Meal-Slot Pending State & Activity Supplements Section */
 html:root[lang] body .med-quick-card.med-card--slot-pending {

@@ -1,6 +1,6 @@
 // Build sürümünü her yayın sonrası güncelleyin; SW değişmezse yeni sürüm alınmaz.
 // Format: YYYYMMDD-Vxx-sss (sss: 001-999)
-const CACHE_VERSION = '20261201-66-515';
+const CACHE_VERSION = '20261201-66-516';
 const CACHE_NAME = `GLKOAI-${CACHE_VERSION}`;
 // HTTP Range header pattern - video kısmi indirme (206 Partial Content) için
 const RANGE_PATTERN = /bytes=(\d+)-(\d+)?/;
@@ -49,10 +49,11 @@ const ASSETS = [
     './language-test.js?v=66.503',
     './app-utils.js?v=66.482',
     './language.js',
-    './style.css?v=66.514',
+    './style.css?v=66.516',
     './yemekler.js',
     './guide_content.js?v=66.515',
     './guide-en.js?v=66.513',
+    './docs/GLKAI-Kullanim-Kilavuzu.pdf',
     './manifest.json',
     './assets/img/kklogo.png',
     './icon-192.png',
