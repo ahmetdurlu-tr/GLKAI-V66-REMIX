@@ -200,9 +200,23 @@ const HealthReport = (()=>{
  function profileRowSpecs(profile,en){
   const basic=profile.clinicalWizard?.topics?.basic?.answers||{},rows=[];
   rows.push({cells:[sayReport(en,'Ad','Name'),profile.name||basic.name||'—'],editable:true,editLabel:sayReport(en,'Düzenle: Ad','Edit: Name'),payload:{fieldKey:'basic.name',title:sayReport(en,'Ad Soyad','Full name')}});
-  for(const [key,fk,tr,eng,unit] of [['birth','basic.birth','Doğum tarihi','Date of birth',''],['gender','basic.sex','Cinsiyet','Sex',''],['height','basic.height','Boy','Height','cm'],['weight','basic.weight','Son profil kilosu','Latest profile weight','kg']]){
+  const workFieldLabels={
+   office:['OFİS ÇALIŞANI','OFFICE WORKER'],
+   physical:['GÜÇ GEREKTİREN İŞLER','PHYSICAL LABOUR'],
+   hazardous:['TEHLİKELİ İŞLER','HAZARDOUS WORK'],
+   outdoor:['AÇIK ALAN İŞLERİ','OUTDOOR WORK'],
+   agriculture:['TARIM VE HAYVANCILIK','AGRICULTURE AND LIVESTOCK'],
+   healthcare:['SAĞLIK VE BAKIM HİZMETLERİ','HEALTHCARE AND CARE SERVICES'],
+   education_service:['EĞİTİM VE HİZMET SEKTÖRÜ','EDUCATION AND SERVICE SECTOR'],
+   other_unspecified:['DİĞER','OTHER']
+  };
+  for(const [key,fk,tr,eng,unit] of [['birth','basic.birth','Doğum tarihi','Date of birth',''],['gender','basic.sex','Cinsiyet','Sex',''],['workField','basic.workField','Çalışma alanınız','Work area',''],['height','basic.height','Boy','Height','cm'],['weight','basic.weight','Son profil kilosu','Latest profile weight','kg']]){
    let value=profile[key]??basic[key];
    if(key==='gender'){value=profile.gender||basic.sex;value=({erkek:en?'Male':'Erkek',male:en?'Male':'Erkek','kadın':en?'Female':'Kadın',female:en?'Female':'Kadın',other:en?'Other':'Başka'})[value]||value;}
+   if(key==='workField'&&value){
+    if(value==='other'&&(basic.workFieldCustom||profile.workFieldCustom)){value=basic.workFieldCustom||profile.workFieldCustom;}
+    else{const wfOpt=window.ClinicalProfileWizard?.topics?.find(t=>t.id==='basic')?.questions?.find(q=>q.id==='workField')?.options?.find(o=>o[0]===value);value=wfOpt?wfOpt[en?2:1]:(workFieldLabels[value]?workFieldLabels[value][en?1:0]:value);}
+   }
    if(value!==undefined&&value!==''){
     const lbl=sayReport(en,tr,eng);
     rows.push({cells:[lbl,String(value)+(unit?' '+unit:'')],editable:true,editLabel:sayReport(en,'Düzenle: ','Edit: ')+lbl,payload:{fieldKey:fk,title:lbl+(unit?` (${unit})`:'')}});

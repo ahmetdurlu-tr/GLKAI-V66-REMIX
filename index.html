@@ -74,25 +74,25 @@
     <script src="activity-catalog.js?v=66.482"></script>
     <script src="activity-catalog-details.js?v=66.482"></script>
     <script src="activity-energy.js?v=66.482"></script>
-    <script src="app.js?v=66.518"></script>
+    <script src="app.js?v=66.523"></script>
     <script src="food-nutrients.js?v=66.498"></script>
     <script src="language-test.js?v=66.503"></script>
     <script src="food-lists.js?v=66.506"></script>
     <script src="diet-plan.js?v=66.501"></script>
     <script src="custom-cuisine.js"></script>
-    <script src="health-report.js?v=66.517"></script>
+    <script src="health-report.js?v=66.521"></script>
     <script src="alternative-report.js?v=66.482"></script>
     <script defer src="duration-wheel.js?v=66.485"></script>
     <script defer src="medication-editor.js?v=66.505"></script>
     <script defer src="medication-module.js?v=66.505"></script>
     <script defer src="sleep-tracker.js?v=66.482"></script>
-    <script defer src="profile-wizard.js?v=66.507"></script>
+    <script defer src="profile-wizard.js?v=66.521"></script>
     <script defer src="universal-wheel.js?v=66.485"></script>
-    <script defer src="body-tracker.js?v=66.506"></script>
-    <script defer src="profile-page.js?v=66.513"></script>
+    <script defer src="body-tracker.js?v=66.520"></script>
+    <script defer src="profile-page.js?v=66.523"></script>
     <script defer src="profile-inputs.js?v=66.493"></script>
 
-    <link rel="stylesheet" href="style.css?v=66.516">
+    <link rel="stylesheet" href="style.css?v=66.523">
     
     <style>
         /* Profilim bölümündeki tüm label'lar için standart font ve hizalama */
@@ -358,8 +358,16 @@
                                 </div>
                             </button>
                         </div>
-                        <!-- DİYABET İLAÇLARI (OTOMATİK DOLACAK) -->
-                        <div id="glucoseMedsContainer" class="grid grid-cols-2 gap-3 mt-3 pt-3 border-t border-slate-700/50 hidden"></div>
+                    </div>
+                    <!-- KAN ŞEKERİ İLAÇLARI (STANDART İLAÇLAR SEKMESİ) -->
+                    <div id="glucoseMedsSection" class="hidden mt-4 p-3 rounded-xl bg-slate-800/60 border border-violet-500/25">
+                        <details id="glucoseMedsDetails" class="nutrition-meds-details" open>
+                            <summary class="nutrition-med-heading text-sm font-bold text-violet-300 glk-orange-divider glk-orange-divider--summary">
+                                <span data-test-tr="KAN ŞEKERİ İLAÇLARI" data-test-en="BLOOD GLUCOSE MEDICINES">KAN ŞEKERİ İLAÇLARI</span>
+                                <i class="ph-bold ph-caret-down" aria-hidden="true"></i>
+                            </summary>
+                            <div id="glucoseMedsContainer" class="hidden"></div>
+                        </details>
                     </div>
                 </details>
             </div>

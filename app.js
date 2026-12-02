@@ -3472,7 +3472,7 @@ window.AppStore = (() => {
                     profile.gender = ({ male: 'erkek', female: 'kadın', other: 'other' })[value] || value;
                 } else {
                     basicTopic.answers[key] = value;
-                    if (key === 'name' || key === 'birth') profile[key] = value;
+                    if (key === 'name' || key === 'birth' || key === 'workField' || key === 'workFieldCustom') profile[key] = value;
                 }
             } else if (fieldKey.startsWith('restrictions.')) {
                 const key = fieldKey.slice(13);
@@ -7011,7 +7011,9 @@ function initIndependentSaveButtons() {
         button.addEventListener('click', () => saveIndependentEntry(kind));
         const medsContainer = document.getElementById('nutritionMedsContainer');
         const medsSection = document.getElementById('nutritionMedsSection');
-        if (kind === 'symptom' && document.getElementById('symptomMedsSection')) {
+        if (kind === 'glucose' && document.getElementById('glucoseMedsSection')) {
+            document.getElementById('glucoseMedsSection').before(button);
+        } else if (kind === 'symptom' && document.getElementById('symptomMedsSection')) {
             document.getElementById('symptomMedsSection').before(button);
         } else if (kind === 'nutrition' && medsContainer && medsContainer.parentElement) {
             button.classList.add('independent-save-inline');
@@ -9239,6 +9241,7 @@ function syncMeasurementMedicationAction(container, scope, hasMeds) {
 
 function renderGlucoseEntryMeds() {
     const container = document.getElementById('glucoseMedsContainer');
+    const section = document.getElementById('glucoseMedsSection');
     if (!container) return;
     container.innerHTML = '';
     const profile = DataManager.getProfile();
@@ -9249,11 +9252,29 @@ function renderGlucoseEntryMeds() {
     syncMeasurementMedicationAction(container, 'glucose', false);
     if (diabetesMeds.length === 0) {
         container.classList.add('hidden');
+        if (section) section.classList.add('hidden');
         return;
     }
+    if (section) section.classList.remove('hidden');
     container.classList.remove('hidden');
-    container.className = 'med-unified-list mt-3 pt-3 border-t border-slate-700/50';
-    diabetesMeds.forEach(m => container.appendChild(CentralMedTracker.createUnifiedCard(m, 'glucose', 'glucose-med-card')));
+    container.className = 'med-unified-list mt-2 pt-2';
+    let takenTotal = 0, targetTotal = 0;
+    diabetesMeds.forEach(m => {
+        const st = CentralMedTracker.getBadgeState(m, 'glucose');
+        takenTotal += st.taken;
+        targetTotal += st.target;
+        container.appendChild(CentralMedTracker.createUnifiedCard(m, 'glucose', 'glucose-med-card'));
+    });
+    const summaryLabel = document.querySelector('#glucoseMedsDetails > summary > span');
+    if (summaryLabel) {
+        const en = window.GLKOAITestLanguage?.currentLang === 'en';
+        const baseTr = 'KAN ŞEKERİ İLAÇLARI';
+        const baseEn = 'BLOOD GLUCOSE MEDICINES';
+        const suffix = targetTotal > 0 ? ` (${takenTotal}/${targetTotal})` : (takenTotal > 0 ? ` (${takenTotal})` : '');
+        summaryLabel.dataset.testTr = baseTr + suffix;
+        summaryLabel.dataset.testEn = baseEn + suffix;
+        summaryLabel.textContent = (en ? baseEn : baseTr) + suffix;
+    }
 }
 
 function renderBpEntryMeds() {
@@ -11326,7 +11347,7 @@ window.closeOnboarding = () => OnboardingManager.finish();
 // ==========================================
 
 window.onload = function() {
-    const SW_VERSION = '20261202-66-518';
+    const SW_VERSION = '20261202-66-523';
     try {
         // [UX] GLOBAL TİTREŞİM (Sadece mobil + kullanıcı etkileşimi + izin verilebilirse)
         let vibrateAvailable = false;
@@ -11395,10 +11416,12 @@ window.onload = function() {
         return `${date} V${majorPart}.${pad(seq || 0, 3)}`;
     };
 
+    const CURRENT_BUILD_SEQ = computeBuildSeq(`GLKOAI-${SW_VERSION}`);
     const updateFooterVersion = (cacheName) => {
         const footerEl = document.getElementById('footerVersion');
         if (footerEl && cacheName) {
             const seq = computeBuildSeq(cacheName);
+            if (seq < CURRENT_BUILD_SEQ) return;
             const label = formatCacheLabel(cacheName, seq);
             footerEl.textContent = label;
             persistVersion(cacheName, seq);

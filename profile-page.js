@@ -33,7 +33,7 @@ function createDraft(profile) {
  const topics = result.clinicalWizard.topics ||= {};
  for(const topic of Object.values(topics))if(Array.isArray(topic?.entries))topic.entries=topic.entries.filter(rec=>!emptyRecord(rec));
  const b = (topics.basic ||= {}).answers ||= {};
- const fallback = {name:profile.name,birth:profile.birth,height:profile.height,weight:profile.weight,sex:({erkek:'male','kadın':'female',male:'male',female:'female',other:'other'})[profile.gender]};
+ const fallback = {name:profile.name,birth:profile.birth,height:profile.height,weight:profile.weight,sex:({erkek:'male','kadın':'female',male:'male',female:'female',other:'other'})[profile.gender],workField:profile.workField,workFieldCustom:profile.workFieldCustom};
  Object.entries(fallback).forEach(([key,value])=>{if(b[key] === undefined && value !== undefined)b[key]=value;});
  const r = (topics.restrictions ||= {}).answers ||= {};
  ['waterTarget','calorieTarget','exerciseTarget'].forEach(key=>{if(r[key]===undefined && profile[key]!==undefined)r[key]=profile[key];});
@@ -60,7 +60,7 @@ function buildProfile(latest, model, edited) {
  if(edited.has('basic')){
   const b=topics.basic.answers;
   const nowDate=new Date(),localToday=nowDate.getFullYear()+'-'+String(nowDate.getMonth()+1).padStart(2,'0')+'-'+String(nowDate.getDate()).padStart(2,'0');
-  for(const key of ['name','birth','height','weight']) {if(b[key]!==undefined)result[key]=['height','weight'].includes(key)&&b[key]!==''?Number(b[key]):b[key];}
+  for(const key of ['name','birth','height','weight','workField','workFieldCustom']) {if(b[key]!==undefined)result[key]=['height','weight'].includes(key)&&b[key]!==''?Number(b[key]):b[key];}
   if(b.sex!==undefined)result.gender=({male:'erkek',female:'kadın',other:'other'})[b.sex]||b.sex;
   const weightChanged=b.weight!==undefined && b.weight!=='' && Number(b.weight)!==Number(latest.clinicalWizard?.topics?.basic?.answers?.weight ?? latest.weight);
   if(weightChanged){
@@ -367,12 +367,22 @@ function renderActivitySettings(parent,topics){
   const sectionEl=body.parentElement;
   const continuation=node('div',null,body,'profile-condition-continuation');
   const a=()=>draft.clinicalWizard.topics.conditionsIntro?.answers||{};
-  const existing=new Set(group.children.filter(t=>{const data=draft.clinicalWizard.topics[t.id]||{},values=data.answers||{};return (data.entries||[]).length||['current','past'].includes(values.status)||Object.keys(values).some(k=>k!=='status'&&values[k]!==''&&values[k]!==undefined);}).map(t=>t.id));
+  const existing=new Set(group.children.filter(t=>{const data=draft.clinicalWizard.topics[t.id]||{},values=data.answers||{};return (data.entries||[]).some(rec=>!emptyRecord(rec))||['current','past'].includes(values.status)||Object.keys(values).some(k=>k!=='status'&&hasAnswer(values[k]));}).map(t=>t.id));
   const select=node('select',null,continuation);select.setAttribute('aria-label',say('Hastalık seç','Choose condition'));
   const blank=node('option',say('Hastalık ara','Search conditions'),select);blank.value='';group.children.filter(t=>t.id!=='otherCondition').forEach(t=>{const o=node('option',en()?t.label.en:t.label.tr,select);o.value=t.id;});organizeSelect(select);
   const search=activitySearch(select,'profileConditionSearch',say('Hastalık ara','Search conditions'),true),host=search.parentElement;host.className+=' profile-activity-search-with-add';
   const entries=node('div',null,continuation,'profile-condition-entries');
-  const sync=()=>{continuation.hidden=a().hasChronic!=='yes'&&existing.size===0;refreshSuggestions();};
+  const finishSearch=()=>{search.value='';const res=host.querySelector('.profile-activity-results');if(res)res.hidden=true;search.setAttribute('aria-expanded','false');search._syncAdd?.();};
+  const sync=()=>{
+   const val=a().hasChronic;
+   const isYes=val==='yes';
+   const isNo=val==='no';
+   host.hidden=!isYes;
+   continuation.hidden=isNo||(!isYes&&existing.size===0);
+   if(!isYes)finishSearch();
+   refreshSuggestions();
+   refreshCompletion();
+  };
   const focusParentHeading=()=>{
    const summaryEl=sectionEl?.querySelector(':scope > summary');
    if(summaryEl)summaryEl.scrollIntoView({block:'start',behavior:'smooth'});
@@ -436,7 +446,6 @@ function renderActivitySettings(parent,topics){
     }
    }
   };
-  const finishSearch=()=>{search.value='';host.querySelector('.profile-activity-results').hidden=true;search.setAttribute('aria-expanded','false');search._syncAdd?.();};
   select.onchange=()=>{
    const id=select.value;if(!id)return;
    existing.add(id);
@@ -717,7 +726,7 @@ function profileChoiceLabel(value){
 }
 function profileReportValue(value){return String(value).split(/( · |, )/).map(profileChoiceLabel).join('');}
 function organizeSelect(select){
- if(select.id==='pf-basic-main-sex')return;
+ if(select.id==='pf-basic-main-sex'||select.id==='pf-basic-main-workField')return;
  const selected=select.value,collator=new Intl.Collator(en()?'en':'tr',{sensitivity:'base',numeric:true});
  const children=[...select.children];
  const blanks=children.filter(x=>x.tagName==='OPTION'&&x.value==='');for(const blank of blanks){blank.hidden=true;blank.disabled=true;}
@@ -789,7 +798,7 @@ function fields(topic,parent,record){
   const wrap=node('div',null,container,'profile-field');
   decorateQuestion(wrap,()=>a[q.id],()=>record?recordName(topic,record)||topicName(topic):topicName(topic),!!q.when,!optionalProfileQuestion(q)&&(()=>!record||!emptyRecord(record)));
   const check=()=>{wrap.hidden=!!q.when&&!q.when(topic.id==='sleep'?{...a,track:'yes'}:a);};conditions.push(check);conditionChecks.push(check);
-  const basicLabels={name:['Ad Soyad','Full name'],birth:['Doğum tarihi','Date of birth'],sex:['Cinsiyet','Sex'],height:['Boy (cm)','Height (cm)'],weight:['Kilo (kg)','Weight (kg)'],sexNote:['Açıklama','Note']};
+  const basicLabels={name:['Ad Soyad','Full name'],birth:['Doğum tarihi','Date of birth'],sex:['Cinsiyet','Sex'],workField:['Çalışma alanınız','Work area'],height:['Boy (cm)','Height (cm)'],weight:['Kilo (kg)','Weight (kg)'],sexNote:['Açıklama','Note']};
   const shortLabel=topic.id==='basic'?basicLabels[q.id]:['medications','supplementProducts'].includes(topic.id)?({strength:['Güç / Gramaj','Strength'],dose:['Kullanım miktarı','Intake amount']})[q.id]:null;
   const label=node('label',shortLabel?say(...shortLabel):en()?q.en:q.tr,wrap);
   const id='pf-'+topic.id+'-'+(record?.id||'main')+'-'+q.id;
@@ -818,7 +827,7 @@ function fields(topic,parent,record){
      const option=[...input.options].find(x=>x.value==='other');if(option)option.textContent=say('Kendim ekleyeyim','Add my own');
      const selected=node('div',null,wrap,'profile-selected-choices');
      const paint=()=>{selected.replaceChildren();const value=a[q.id];if(!value)return;const title=value==='other'?a[q.id+'Custom']:[...input.options].find(o=>o.value===value)?.textContent||value;if(!title)return;const row=node('div',null,selected,'profile-choice-row');node('span',title,row);trashButton(row,say('Kaldır','Remove'),()=>{a[q.id+'Custom']='';input.value='';update('');paint();});};
-     input.addEventListener('change',()=>{a[q.id]=input.value;paint();});
+     input.addEventListener('change',()=>{if(input.value!=='other')a[q.id+'Custom']='';a[q.id]=input.value;paint();});
      searchableChoice(input,id,name=>{a[q.id+'Custom']=name;input.value='other';update('other');paint();});
      wrap.insertBefore(input.parentElement===wrap?wrap.querySelector('.profile-searchable-choice'):input.parentElement,selected);paint();
     }
@@ -1806,6 +1815,7 @@ const AppQuickEditModal=(()=>{
     : fk==='basic.weight'?(basic.weight??profile.weight??'')
     : fk==='basic.waist'?(basic.waist??profile.waist??'')
     : fk==='basic.sex'?(basic.sex||({kadın:'female',erkek:'male',female:'female',male:'male',other:'other'})[profile.gender]||'')
+    : fk==='basic.workField'?(basic.workField??profile.workField??'')
     : fk==='restrictions.waterTarget'?(res.waterTarget??profile.waterTarget??'')
     : fk==='restrictions.calorieTarget'?(res.calorieTarget??profile.calorieTarget??'')
     : fk==='restrictions.exerciseTarget'?(res.exerciseTarget??profile.exerciseTarget??'')
