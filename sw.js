@@ -1,6 +1,6 @@
 // Build sürümünü her yayın sonrası güncelleyin; SW değişmezse yeni sürüm alınmaz.
 // Format: YYYYMMDD-Vxx-sss (sss: 001-999)
-const CACHE_VERSION = '20261202-66-523';
+const CACHE_VERSION = '20261202-66-524';
 const CACHE_NAME = `GLKOAI-${CACHE_VERSION}`;
 // HTTP Range header pattern - video kısmi indirme (206 Partial Content) için
 const RANGE_PATTERN = /bytes=(\d+)-(\d+)?/;
@@ -8,7 +8,7 @@ const ASSETS = [
     './',
     './index.html',
     './privacy.html',
-    './app.js?v=66.523',
+    './app.js?v=66.524',
     './food-nutrients.js?v=66.498',
     './health-report.js?v=66.521',
     './alternative-report.js?v=66.482',
@@ -49,7 +49,7 @@ const ASSETS = [
     './language-test.js?v=66.503',
     './app-utils.js?v=66.482',
     './language.js',
-    './style.css?v=66.523',
+    './style.css?v=66.524',
     './yemekler.js',
     './guide_content.js?v=66.517',
     './guide-en.js?v=66.513',

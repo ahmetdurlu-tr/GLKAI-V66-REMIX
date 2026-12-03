@@ -6802,7 +6802,7 @@ html:root[lang] body :is(
   border-radius: var(--inst-radius-outer) !important;
   overflow: hidden !important;
 }
-html:root[lang] body :is(#nutritionMedsSection, #symptomMedsSection, #glucoseMedsSection) {
+html:root[lang] body :is(#nutritionMedsSection, #symptomMedsSection, #glucoseMedsSection, #bpMedsSection) {
   border-radius: var(--inst-radius-inner) !important;
   overflow: hidden !important;
 }
@@ -6970,7 +6970,7 @@ html:root[lang] body #addFoodContainer #addFoodButton > div {
 }
 
 /* 6C. Öğün ve Belirti alt ilaç çerçeveleri: İLACI KAYDET sağ-alt köşeye oturan diyagonal sekme */
-html:root[lang] body :is(#nutritionMedsSection, #symptomMedsSection, #glucoseMedsSection) .independent-save-button {
+html:root[lang] body :is(#nutritionMedsSection, #symptomMedsSection, #glucoseMedsSection, #bpMedsSection) .independent-save-button {
   display: flex !important;
   margin: 12px -12px -12px auto !important;
 }
@@ -10643,7 +10643,8 @@ html:root[lang] body .med-undo-toast {
 html:root[lang] body #nutritionMedsSection,
 html:root[lang] body #activityMedsSection,
 html:root[lang] body #symptomMedsSection,
-html:root[lang] body #glucoseMedsSection {
+html:root[lang] body #glucoseMedsSection,
+html:root[lang] body #bpMedsSection {
   height: auto !important;
   max-height: none !important;
   overflow: visible !important;
@@ -10658,6 +10659,7 @@ html:root[lang] body #activityMedsContainer,
 html:root[lang] body #symptomMedsContainer,
 html:root[lang] body #glucoseMedsDetails,
 html:root[lang] body #glucoseMedsContainer,
+html:root[lang] body #bpMedsDetails,
 html:root[lang] body #bpMedsContainer,
 html:root[lang] body #medicationModuleBody .medication-product-grid,
 html:root[lang] body #profilePageContent .profile-medicine-list {
@@ -11117,14 +11119,15 @@ html:root[lang] body #profilePageContent .profile-medicine-list.med-unified-list
 
 /* 9. Light Theme Overrides (WCAG AA contrast across all modules) */
 html:root[lang][data-theme="light"] body #nutritionMedsSection,
-html:root[lang][data-theme="light"] body #glucoseMedsSection {
+html:root[lang][data-theme="light"] body #glucoseMedsSection,
+html:root[lang][data-theme="light"] body #bpMedsSection {
   background: #f1f5f9 !important;
   border-color: rgba(124, 58, 237, 0.24) !important;
 }
-html:root[lang][data-theme="light"] body :is(#nutritionMedsSection, #glucoseMedsSection) .nutrition-meds-details > summary span {
+html:root[lang][data-theme="light"] body :is(#nutritionMedsSection, #glucoseMedsSection, #bpMedsSection) .nutrition-meds-details > summary span {
   color: #5b21b6 !important;
 }
-html:root[lang][data-theme="light"] body :is(#nutritionMedsSection, #glucoseMedsSection) .nutrition-meds-details > summary i {
+html:root[lang][data-theme="light"] body :is(#nutritionMedsSection, #glucoseMedsSection, #bpMedsSection) .nutrition-meds-details > summary i {
   color: #7c3aed !important;
 }
 html:root[lang][data-theme="light"] body .med-unified-card {

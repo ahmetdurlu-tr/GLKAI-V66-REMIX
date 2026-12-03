@@ -74,7 +74,7 @@
     <script src="activity-catalog.js?v=66.482"></script>
     <script src="activity-catalog-details.js?v=66.482"></script>
     <script src="activity-energy.js?v=66.482"></script>
-    <script src="app.js?v=66.523"></script>
+    <script src="app.js?v=66.524"></script>
     <script src="food-nutrients.js?v=66.498"></script>
     <script src="language-test.js?v=66.503"></script>
     <script src="food-lists.js?v=66.506"></script>
@@ -92,7 +92,7 @@
     <script defer src="profile-page.js?v=66.523"></script>
     <script defer src="profile-inputs.js?v=66.493"></script>
 
-    <link rel="stylesheet" href="style.css?v=66.523">
+    <link rel="stylesheet" href="style.css?v=66.524">
     
     <style>
         /* Profilim bölümündeki tüm label'lar için standart font ve hizalama */
@@ -359,11 +359,11 @@
                             </button>
                         </div>
                     </div>
-                    <!-- KAN ŞEKERİ İLAÇLARI (STANDART İLAÇLAR SEKMESİ) -->
+                    <!-- KAN ŞEKERİ İLAÇLARI (STANDART İLAÇLARIM SEKMESİ) -->
                     <div id="glucoseMedsSection" class="hidden mt-4 p-3 rounded-xl bg-slate-800/60 border border-violet-500/25">
                         <details id="glucoseMedsDetails" class="nutrition-meds-details" open>
                             <summary class="nutrition-med-heading text-sm font-bold text-violet-300 glk-orange-divider glk-orange-divider--summary">
-                                <span data-test-tr="KAN ŞEKERİ İLAÇLARI" data-test-en="BLOOD GLUCOSE MEDICINES">KAN ŞEKERİ İLAÇLARI</span>
+                                <span data-test-tr="İLAÇLARIM" data-test-en="MY MEDICINES">İLAÇLARIM</span>
                                 <i class="ph-bold ph-caret-down" aria-hidden="true"></i>
                             </summary>
                             <div id="glucoseMedsContainer" class="hidden"></div>
@@ -398,8 +398,16 @@
                                 <label for="bpPulse" class="bp-field-label" data-test-tr="NABIZ" data-test-en="PULSE">NABIZ</label>
                                 <input type="number" inputmode="numeric" pattern="\d*" id="bpPulse" placeholder="75" class="w-full text-center bg-slate-800 rounded-xl text-white tabular-nums transition-colors" oninput="handleBpTheme()">
                             </div>
-                            <!-- TANSİYON İLAÇLARI (OTOMATİK DOLACAK) -->
-                            <div id="bpMedsContainer" class="grid grid-cols-2 gap-3 w-full pt-3 border-t border-slate-700/50 hidden"></div>
+                        </div>
+                        <!-- TANSİYON İLAÇLARI (STANDART İLAÇLARIM SEKMESİ) -->
+                        <div id="bpMedsSection" class="hidden mt-4 p-3 rounded-xl bg-slate-800/60 border border-violet-500/25">
+                            <details id="bpMedsDetails" class="nutrition-meds-details" open>
+                                <summary class="nutrition-med-heading text-sm font-bold text-violet-300 glk-orange-divider glk-orange-divider--summary">
+                                    <span data-test-tr="İLAÇLARIM" data-test-en="MY MEDICINES">İLAÇLARIM</span>
+                                    <i class="ph-bold ph-caret-down" aria-hidden="true"></i>
+                                </summary>
+                                <div id="bpMedsContainer" class="hidden"></div>
+                            </details>
                         </div>
                     </details>
                 </div>

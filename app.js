@@ -7013,6 +7013,8 @@ function initIndependentSaveButtons() {
         const medsSection = document.getElementById('nutritionMedsSection');
         if (kind === 'glucose' && document.getElementById('glucoseMedsSection')) {
             document.getElementById('glucoseMedsSection').before(button);
+        } else if (kind === 'pressure' && document.getElementById('bpMedsSection')) {
+            document.getElementById('bpMedsSection').before(button);
         } else if (kind === 'symptom' && document.getElementById('symptomMedsSection')) {
             document.getElementById('symptomMedsSection').before(button);
         } else if (kind === 'nutrition' && medsContainer && medsContainer.parentElement) {
@@ -9268,8 +9270,8 @@ function renderGlucoseEntryMeds() {
     const summaryLabel = document.querySelector('#glucoseMedsDetails > summary > span');
     if (summaryLabel) {
         const en = window.GLKOAITestLanguage?.currentLang === 'en';
-        const baseTr = 'KAN ŞEKERİ İLAÇLARI';
-        const baseEn = 'BLOOD GLUCOSE MEDICINES';
+        const baseTr = 'İLAÇLARIM';
+        const baseEn = 'MY MEDICINES';
         const suffix = targetTotal > 0 ? ` (${takenTotal}/${targetTotal})` : (takenTotal > 0 ? ` (${takenTotal})` : '');
         summaryLabel.dataset.testTr = baseTr + suffix;
         summaryLabel.dataset.testEn = baseEn + suffix;
@@ -9279,6 +9281,7 @@ function renderGlucoseEntryMeds() {
 
 function renderBpEntryMeds() {
     const container = document.getElementById('bpMedsContainer');
+    const section = document.getElementById('bpMedsSection');
     if (!container) return;
     container.innerHTML = '';
     const profile = DataManager.getProfile();
@@ -9289,11 +9292,29 @@ function renderBpEntryMeds() {
     syncMeasurementMedicationAction(container, 'pressure', false);
     if (bpMeds.length === 0) {
         container.classList.add('hidden');
+        if (section) section.classList.add('hidden');
         return;
     }
+    if (section) section.classList.remove('hidden');
     container.classList.remove('hidden');
-    container.className = 'med-unified-list w-full pt-3 border-t border-slate-700/50';
-    bpMeds.forEach(m => container.appendChild(CentralMedTracker.createUnifiedCard(m, 'pressure', 'bp-med-card')));
+    container.className = 'med-unified-list mt-2 pt-2';
+    let takenTotal = 0, targetTotal = 0;
+    bpMeds.forEach(m => {
+        const st = CentralMedTracker.getBadgeState(m, 'pressure');
+        takenTotal += st.taken;
+        targetTotal += st.target;
+        container.appendChild(CentralMedTracker.createUnifiedCard(m, 'pressure', 'bp-med-card'));
+    });
+    const summaryLabel = document.querySelector('#bpMedsDetails > summary > span');
+    if (summaryLabel) {
+        const en = window.GLKOAITestLanguage?.currentLang === 'en';
+        const baseTr = 'İLAÇLARIM';
+        const baseEn = 'MY MEDICINES';
+        const suffix = targetTotal > 0 ? ` (${takenTotal}/${targetTotal})` : (takenTotal > 0 ? ` (${takenTotal})` : '');
+        summaryLabel.dataset.testTr = baseTr + suffix;
+        summaryLabel.dataset.testEn = baseEn + suffix;
+        summaryLabel.textContent = (en ? baseEn : baseTr) + suffix;
+    }
 }
 
 function showNutritionMedicationHint() {
@@ -11347,7 +11368,7 @@ window.closeOnboarding = () => OnboardingManager.finish();
 // ==========================================
 
 window.onload = function() {
-    const SW_VERSION = '20261202-66-523';
+    const SW_VERSION = '20261202-66-524';
     try {
         // [UX] GLOBAL TİTREŞİM (Sadece mobil + kullanıcı etkileşimi + izin verilebilirse)
         let vibrateAvailable = false;
