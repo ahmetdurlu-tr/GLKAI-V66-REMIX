@@ -94,6 +94,10 @@
             if (typeof updateHeaderStats === 'function') updateHeaderStats();
             window.ProfilePage?.refreshLanguage();
             window.BodyTracker?.refreshLanguage();
+            window.OnboardingManager?.refreshLanguage?.();
+            if (typeof renderGuide === 'function' && document.getElementById('guideOverlay')?.style.display === 'flex') {
+                renderGuide();
+            }
             if (typeof FoodLists !== 'undefined') FoodLists.renderManager();
             if (typeof FoodLibraryManager !== 'undefined') { FoodLibraryManager.renderGrid(document.getElementById('foodSearchInput')?.value || ''); if (FoodLibraryManager.editingItem) FoodLibraryManager.updateEditorPanel(); }
             if (typeof schedulePostMealReminder === 'function') schedulePostMealReminder();
@@ -103,9 +107,9 @@
             }
         }); });
         show();
-        // ProfilePage can open an incomplete profile before this DOMContentLoaded
-        // initializer runs. Re-render it once the persisted language is known.
+        // ProfilePage and OnboardingManager can initialize before persisted language is resolved.
         window.ProfilePage?.refreshLanguage();
+        window.OnboardingManager?.refreshLanguage?.();
     }
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initLanguageTest, { once: true });
     else initLanguageTest();

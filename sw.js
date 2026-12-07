@@ -1,23 +1,36 @@
 // Build sürümünü her yayın sonrası güncelleyin; SW değişmezse yeni sürüm alınmaz.
 // Format: YYYYMMDD-Vxx-sss (sss: 001-999)
-const CACHE_VERSION = '20261202-66-524';
+const CACHE_VERSION = '20261207-66-533';
 const CACHE_NAME = `GLKOAI-${CACHE_VERSION}`;
+const MEDIA_CACHE_NAME = `GLKOAI-MEDIA-${CACHE_VERSION}`;
 // HTTP Range header pattern - video kısmi indirme (206 Partial Content) için
 const RANGE_PATTERN = /bytes=(\d+)-(\d+)?/;
+// Açılış videoları (~21 MB/dosya) kurulumda toplu indirilmez; aktif dile göre isteğe bağlı ve tekil yönetilir.
+const INTRO_VIDEO_PATHS = new Set([
+    '/assets/video/intro-tr.mp4',
+    '/assets/video/intro-en.mp4'
+]);
+const CRITICAL_ASSETS = new Set([
+    './index.html',
+    './app.js?v=66.533',
+    './health-report.js?v=66.530',
+    './profile-page.js?v=66.533',
+    './style.css?v=66.532'
+]);
 const ASSETS = [
     './',
     './index.html',
     './privacy.html',
-    './app.js?v=66.524',
+    './app.js?v=66.533',
     './food-nutrients.js?v=66.498',
-    './health-report.js?v=66.521',
+    './health-report.js?v=66.530',
     './alternative-report.js?v=66.482',
     './activity-energy.js?v=66.482',
     './activity-catalog.js?v=66.482',
     './activity-catalog-details.js?v=66.482',
     './duration-wheel.js?v=66.485',
     './profile-wizard.js?v=66.521',
-    './profile-page.js?v=66.523',
+    './profile-page.js?v=66.533',
     './profile-inputs.js?v=66.493',
     './body-tracker.js?v=66.520',
     './universal-wheel.js?v=66.485',
@@ -46,15 +59,25 @@ const ASSETS = [
     './food-lists/low_fat.json?v=1',
     './food-lists/high_protein.json?v=1',
     './custom-cuisine.js',
-    './language-test.js?v=66.503',
+    './language-test.js?v=66.532',
     './app-utils.js?v=66.482',
     './language.js',
-    './style.css?v=66.524',
+    './style.css?v=66.532',
     './yemekler.js',
-    './guide_content.js?v=66.517',
+    './guide_content.js?v=66.532',
     './guide-en.js?v=66.513',
     './manifest.json',
     './assets/img/kklogo.png',
+    // 5 adımlı şeffaf (alpha kanallı) WebP bilgilendirme görselleri
+    './assets/img/001.webp',
+    './assets/img/002TR.webp',
+    './assets/img/002EN.webp',
+    './assets/img/003TR.webp',
+    './assets/img/003EN.webp',
+    './assets/img/004TR.webp',
+    './assets/img/004EN.webp',
+    './assets/img/005TR.webp',
+    './assets/img/005EN.webp',
     './icon-192.png',
     './icon-512.png',
     // Yerel kütüphaneler (CDN kaldırıldı)
@@ -92,6 +115,13 @@ const ASSETS = [
     './favicon.ico'
 ];
 
+function isIntroVideoPath(pathname) {
+    for (const suffix of INTRO_VIDEO_PATHS) {
+        if (pathname.endsWith(suffix)) return true;
+    }
+    return false;
+}
+
 // Kurulum: Dosyaları önbelleğe al; yalnızca ilk kurulumda bekletmeden aktif ol.
 // Mevcut bir sürüm varken yeni sürüm kullanıcı onayıyla (SKIP_WAITING) aktif olur.
 self.addEventListener('install', (event) => {
@@ -104,30 +134,37 @@ self.addEventListener('install', (event) => {
                 ASSETS.map((url) =>
                     fetch(new Request(url, { cache: 'reload' }))
                         .then((resp) => {
-                            if (resp && resp.ok && !resp.redirected) {
+                            if (resp && resp.status === 200 && !resp.redirected) {
                                 return cache.put(url, resp);
                             }
+                            if (CRITICAL_ASSETS.has(url)) {
+                                throw new Error(`Critical asset precache failed (${resp ? resp.status : 'no-response'}): ${url}`);
+                            }
                         })
-                        .catch(() => {})
+                        .catch((err) => {
+                            if (CRITICAL_ASSETS.has(url)) throw err;
+                        })
                 )
             )
         )
     );
 });
 
-// Aktifleştirme: Eski önbellekleri temizle ve kontrolü ele al
+// Aktifleştirme: Eski uygulama ve medya önbelleklerini temizle, kontrolü ele al
 self.addEventListener('activate', (event) => {
     event.waitUntil(
         caches.keys().then((keys) => Promise.all(
             keys.map((key) => {
-                if (key.startsWith('GLKOAI-') && key !== CACHE_NAME) return caches.delete(key);
+                if (key.startsWith('GLKOAI-') && key !== CACHE_NAME && key !== MEDIA_CACHE_NAME) {
+                    return caches.delete(key);
+                }
             })
         )).then(async () => {
             await self.clients.claim();
             // Aktif olunca cache adını tüm istemcilere bildir
             const allClients = await self.clients.matchAll({ includeUncontrolled: true });
             allClients.forEach(client => client.postMessage({ cacheName: CACHE_NAME }));
-        }) // Sayfa yenilenmeden kontrolü al
+        })
     );
 });
 
@@ -143,54 +180,74 @@ self.addEventListener('message', (event) => {
 
 // Fetch: İnternet yoksa önbellekten getir
 self.addEventListener('fetch', (event) => {
+    let reqUrl;
+    try {
+        reqUrl = new URL(event.request.url);
+    } catch (_) {
+        return;
+    }
+    const pathname = reqUrl.pathname.toLowerCase();
+
     // ZIP ve PDF indirmelerini önbelleğe alma; doğrudan sunucudan indir
-    if (event.request.url.includes('/downloads/') || event.request.url.endsWith('.zip') || event.request.url.endsWith('.pdf')) {
+    if (pathname.includes('/downloads/') || pathname.endsWith('.zip') || pathname.endsWith('.pdf')) {
         return;
     }
 
     // Sayfa geçişleri için (yönlendirmeleri bozmadan ağdan al, çevrimdışında önbelleğe düş)
     if (event.request.mode === 'navigate') {
+        const isMainIndex = pathname === '/' || pathname.endsWith('/index.html') || pathname.endsWith('/');
         event.respondWith(
             fetch(event.request)
                 .then((networkResponse) => {
-                    if (networkResponse && networkResponse.ok && !networkResponse.redirected && networkResponse.type === 'basic') {
+                    if (networkResponse && networkResponse.status === 200 && !networkResponse.redirected && networkResponse.type === 'basic') {
                         const copy = networkResponse.clone();
-                        caches.open(CACHE_NAME).then((cache) => cache.put('./index.html', copy)).catch(() => {});
+                        const cacheKey = isMainIndex ? './index.html' : event.request;
+                        caches.open(CACHE_NAME).then((cache) => cache.put(cacheKey, copy)).catch(() => {});
                     }
                     return networkResponse;
                 })
-                .catch(() => caches.match('./index.html', { cacheName: CACHE_NAME }))
+                .catch(async () => {
+                    const direct = await caches.match(event.request, { cacheName: CACHE_NAME });
+                    if (direct) return direct;
+                    const fallback = await caches.match('./index.html', { cacheName: CACHE_NAME });
+                    if (fallback) return fallback;
+                    return new Response('', { status: 503, statusText: 'Offline' });
+                })
         );
         return;
     }
-    
-    // 2. VİDEO İNDİRME OPTİMİZASYONU (.mp4)
-    // HTTP Range header desteği: Kullanıcı video'yu scrub ederken kısmi indirme yapabilir
-    // Offline durumda: Cache'den kısmi içerik sunulur (206 Partial Content)
-    if (event.request.url.endsWith('.mp4')) {
+
+    // 2. AÇILIŞ VİDEOSU VE MP4 AKIŞ OPTİMİZASYONU (intro-tr.mp4 / intro-en.mp4)
+    // - Kurulumda toplu indirme yapılmaz (~42 MB ağ yükü önlenir).
+    // - HTTP Range (206 Partial Content) doğrudan desteklenir.
+    // - Yalnızca tam 200 yanıtı gelirse tekil aktif dil videosu MEDIA_CACHE_NAME içinde saklanır.
+    if (pathname.endsWith('.mp4')) {
         event.respondWith((async () => {
             const rangeHeader = event.request.headers.get('range');
-            const cache = await caches.open(CACHE_NAME);
-
-            // Cache'den tam video dosyasını al (URL bazlı eşleşme)
-            const cached = await cache.match(event.request.url);
+            const mediaCache = await caches.open(MEDIA_CACHE_NAME);
+            const canonicalKey = reqUrl.origin + reqUrl.pathname;
+            const cached = await mediaCache.match(canonicalKey);
 
             if (rangeHeader && cached) {
-                const size = cached.headers.get('content-length');
+                const fullBuf = await cached.arrayBuffer();
+                const size = fullBuf.byteLength;
                 const bytes = RANGE_PATTERN.exec(rangeHeader);
-                if (bytes && size) {
+                if (bytes && size > 0) {
                     const start = Number(bytes[1]);
-                    const end = bytes[2] ? Number(bytes[2]) : Number(size) - 1;
-                    const chunk = await cached.arrayBuffer().then((buf) => buf.slice(start, end + 1));
-                    return new Response(chunk, {
-                        status: 206,
-                        statusText: 'Partial Content',
-                        headers: {
-                            'Content-Range': `bytes ${start}-${end}/${size}`,
-                            'Content-Length': String(chunk.byteLength),
-                            'Content-Type': 'video/mp4'
-                        }
-                    });
+                    const end = bytes[2] ? Math.min(Number(bytes[2]), size - 1) : size - 1;
+                    if (start <= end && start < size) {
+                        const chunk = fullBuf.slice(start, end + 1);
+                        return new Response(chunk, {
+                            status: 206,
+                            statusText: 'Partial Content',
+                            headers: {
+                                'Accept-Ranges': 'bytes',
+                                'Content-Range': `bytes ${start}-${end}/${size}`,
+                                'Content-Length': String(chunk.byteLength),
+                                'Content-Type': cached.headers.get('content-type') || 'video/mp4'
+                            }
+                        });
+                    }
                 }
             }
 
@@ -198,12 +255,21 @@ self.addEventListener('fetch', (event) => {
 
             try {
                 const networkResponse = await fetch(event.request);
-                if (networkResponse && networkResponse.ok) {
-                    cache.put(event.request.url, networkResponse.clone());
+                // Yalnızca tam 200 MP4 yanıtını önbelleğe al; diğer dilin videosunu temizleyerek depolamayı hafif tut
+                if (networkResponse && networkResponse.status === 200 && !networkResponse.redirected && event.request.method === 'GET') {
+                    const copy = networkResponse.clone();
+                    if (isIntroVideoPath(pathname)) {
+                        mediaCache.keys().then((existingKeys) => Promise.all(
+                            existingKeys.map((k) => {
+                                if (k.url !== canonicalKey) return mediaCache.delete(k);
+                            })
+                        )).then(() => mediaCache.put(canonicalKey, copy)).catch(() => {});
+                    } else {
+                        mediaCache.put(canonicalKey, copy).catch(() => {});
+                    }
                 }
                 return networkResponse;
-            } catch (err) {
-                // Ağ yoksa cache'e düş
+            } catch (_) {
                 if (cached) return cached;
                 return new Response('', { status: 503, statusText: 'Offline' });
             }
@@ -215,32 +281,26 @@ self.addEventListener('fetch', (event) => {
     // Önbellekte varsa kullan, yoksa ağdan çek ve cache'le (güvenlik filtreli)
     event.respondWith(
         caches.match(event.request, { cacheName: CACHE_NAME }).then((response) => {
-            // Adım 1: Önbellekte varsa hemen döndür (offline uyumlu)
             if (response) return response;
 
-            // Adım 2: Ağdan çek ve güvenlik kontrolünden geçir
-            return response || fetch(event.request).then((networkResponse) => {
-                // GÜVENLİK FİLTRESİ: İçerik doğrulama
-                // ✓ Geçerli HTTP 200 yanıtı
-                // ✓ GET metodu (POST/DELETE vb. cache'lenmesin)
-                // ✓ HTTPS/HTTP protokolü (blob: , data: vb. yoksay)
-                // ✗ Chrome eklentilerinden gelen istekler filtrelenir
-                if (
-                    !networkResponse ||
-                    networkResponse.status !== 200 ||
-                    event.request.method !== 'GET' ||
-                    !event.request.url.startsWith('http')
-                ) {
-                    return networkResponse;
-                }
+            return fetch(event.request)
+                .then((networkResponse) => {
+                    if (
+                        !networkResponse ||
+                        networkResponse.status !== 200 ||
+                        event.request.method !== 'GET' ||
+                        (reqUrl.protocol !== 'http:' && reqUrl.protocol !== 'https:')
+                    ) {
+                        return networkResponse;
+                    }
 
-                // Geçerliyse kopyasını alıp cache'e at
-                const responseToCache = networkResponse.clone();
-                return caches.open(CACHE_NAME).then((cache) => {
-                    cache.put(event.request, responseToCache);
-                    return networkResponse;
-                });
-            });
+                    const responseToCache = networkResponse.clone();
+                    return caches.open(CACHE_NAME).then((cache) => {
+                        cache.put(event.request, responseToCache).catch(() => {});
+                        return networkResponse;
+                    });
+                })
+                .catch(() => new Response('', { status: 503, statusText: 'Offline' }));
         })
     );
 });

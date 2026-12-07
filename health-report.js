@@ -274,11 +274,11 @@ const HealthReport = (()=>{
  function basicMeasurementRows(m,en){return basicMeasurementRowSpecs(m,en).map(r=>r.cells);}
  let excludedLabIds=new Set();
  function getExcludedLabIds(){return new Set(excludedLabIds);}
- function setLabExcluded(id,excluded){
+ function setLabExcluded(id,excluded,options={}){
   const key=String(id);
   if(excluded)excludedLabIds.add(key);else excludedLabIds.delete(key);
   const dlg=document.getElementById('healthReportDialog');
-  if(dlg?.open)selectionCards(false);
+  if(dlg?.open&&!options.skipDialogRebuild)selectionCards(false);
   regenerateActiveStoryPreview();
  }
  function resolveLabUserTitle(rec,en){
@@ -460,8 +460,7 @@ const HealthReport = (()=>{
    const cb=document.createElement('input');cb.type='checkbox';cb.checked=!excludedLabIds.has(String(rec.id));
    cb.setAttribute('aria-label',userTitle);
    cb.addEventListener('change',()=>{
-    if(cb.checked)excludedLabIds.delete(String(rec.id));
-    else excludedLabIds.add(String(rec.id));
+    setLabExcluded(rec.id,!cb.checked,{skipDialogRebuild:true});
    });
    const info=document.createElement('div');info.className='report-lab-info';
    const titleEl=document.createElement('strong');titleEl.textContent=userTitle;
@@ -888,6 +887,10 @@ const HealthReport = (()=>{
    window.setActiveReportsSubtab?.(repSec&&!repSec.classList.contains('hidden')?'menuBtnReport':null);
   });
   window.addEventListener('message',event=>{
+   const previewFrame=document.getElementById('comparisonGraphFrame');
+   const expectedSource=previewFrame?.contentWindow;
+   if(!expectedSource||event.source!==expectedSource)return;
+   if(event.origin!==window.location.origin&&event.origin!=='null')return;
    if(!event.data||typeof event.data!=='object')return;
    if(event.data.type==='GLK_REPORT_PRINT')printActiveReport();
    else if(event.data.type==='GLK_STORY_EDIT')openStoryEditPayload(event.data.payload,'storyPreview');
@@ -900,7 +903,10 @@ const HealthReport = (()=>{
    try{openStoryEditPayload(JSON.parse(btn.getAttribute('data-glk-edit')||'{}'),'storyBuilder');}catch(_){}
   });
   window.addEventListener('stateChanged',event=>{
-   if(event?.detail?.source==='backupRestore')reportSelection=[];
+   if(event?.detail?.source==='backupRestore'){
+    reportSelection=[];
+    excludedLabIds.clear();
+   }
    if(d.open)selectionCards(false);
    regenerateActiveStoryPreview();
    renderDashboard();

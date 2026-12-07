@@ -229,14 +229,14 @@ const UIEnhancer = {
     },
     injectModals() {
         if(document.getElementById('customConfirmModal')) return;
-        const div = document.createElement('div');
-        div.id = 'customConfirmModal';
-        div.className = 'fixed inset-0 bg-black/90 flex items-center justify-center z-[300] hidden p-4 backdrop-blur-sm animate-fade-in';
-        div.setAttribute('role', 'alertdialog');
-        div.setAttribute('aria-modal', 'true');
-        div.setAttribute('aria-labelledby', 'confirmTitle');
-        div.setAttribute('aria-describedby', 'confirmMessage');
-        div.innerHTML = `
+        const modal = document.createElement('dialog');
+        modal.id = 'customConfirmModal';
+        modal.className = 'fixed inset-0 bg-black/90 flex items-center justify-center z-[300] hidden p-4 backdrop-blur-sm animate-fade-in';
+        modal.setAttribute('role', 'alertdialog');
+        modal.setAttribute('aria-modal', 'true');
+        modal.setAttribute('aria-labelledby', 'confirmTitle');
+        modal.setAttribute('aria-describedby', 'confirmMessage');
+        modal.innerHTML = `
             <div class="bg-slate-800 border border-slate-700 p-6 rounded-2xl max-w-sm w-full shadow-2xl transform transition-all scale-100 glk-confirm-danger">
                 <div class="flex flex-col mb-6">
                     <div class="w-12 h-12 rounded-full bg-red-500/20 flex items-center justify-center text-red-500 mb-3 mx-auto">
@@ -246,17 +246,27 @@ const UIEnhancer = {
                     <p class="text-slate-400 text-sm whitespace-pre-line text-left" id="confirmMessage">Bu işlemi yapmak istediğinize emin misiniz?</p>
                 </div>
                 <div class="flex gap-3 glk-orange-divider-actions">
-                    <button id="btnConfirmCancel" class="flex-1 py-3 rounded-xl border border-slate-600 text-slate-300 font-bold hover:bg-slate-700 transition">İptal</button>
-                    <button id="btnConfirmOk" class="glk-orange-divider glk-orange-divider--corner-br">Sil</button>
+                    <button id="btnConfirmCancel" type="button" class="flex-1 py-3 rounded-xl border border-slate-600 text-slate-300 font-bold hover:bg-slate-700 transition">İptal</button>
+                    <button id="btnConfirmOk" type="button" class="glk-orange-divider glk-orange-divider--corner-br">Sil</button>
                 </div>
             </div>
         `;
-        document.body.appendChild(div);
+        modal.addEventListener('cancel', event => {
+            event.preventDefault();
+            this.closeConfirm();
+        });
+        modal.addEventListener('click', event => {
+            if (event.target === modal) document.getElementById('btnConfirmCancel')?.click();
+        });
+        document.body.appendChild(modal);
     },
     closeConfirm() {
         const modal = document.getElementById('customConfirmModal');
         if (!modal) return;
         modal.classList.add('hidden');
+        if (typeof modal.close === 'function' && modal.open) {
+            try { modal.close(); } catch (_) {}
+        }
         const returnFocus = modal.__returnFocus;
         modal.__returnFocus = null;
         if (returnFocus?.isConnected) requestAnimationFrame(() => {
@@ -264,9 +274,11 @@ const UIEnhancer = {
         });
     },
     showConfirm(message, onConfirm, title = 'Onay Gerekiyor', btnText = 'Sil', btnColor = 'bg-red-600') {
+        if (!document.getElementById('customConfirmModal')) this.injectModals();
         const modal = document.getElementById('customConfirmModal');
         if(!modal) return;
-        if (modal.classList.contains('hidden')) modal.__returnFocus = document.activeElement;
+        const wasHidden = modal.classList.contains('hidden') && !modal.open;
+        if (wasHidden) modal.__returnFocus = document.activeElement;
         
         const tr = value => window.GLKOAITestLanguage ? window.GLKOAITestLanguage.translate(value) : value;
         document.getElementById('confirmMessage').textContent = tr(message);
@@ -284,6 +296,8 @@ const UIEnhancer = {
         okBtn.parentNode.replaceChild(newOk, okBtn);
         cancelBtn.parentNode.replaceChild(newCancel, cancelBtn);
         
+        newOk.type = 'button';
+        newCancel.type = 'button';
         newOk.textContent = tr(btnText);
         newCancel.textContent = tr('İptal');
         newOk.className = 'glk-orange-divider glk-orange-divider--corner-br';
@@ -295,7 +309,7 @@ const UIEnhancer = {
         
         newCancel.onclick = () => this.closeConfirm();
         modal.onkeydown = event => {
-            if (event.key === 'Escape') { event.preventDefault(); newCancel.click(); return; }
+            if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); newCancel.click(); return; }
             if (event.key !== 'Tab') return;
             const controls = [newCancel, newOk];
             const index = controls.indexOf(document.activeElement);
@@ -305,6 +319,9 @@ const UIEnhancer = {
         };
         
         modal.classList.remove('hidden');
+        if (typeof modal.showModal === 'function' && !modal.open) {
+            try { modal.showModal(); } catch (_) {}
+        }
         requestAnimationFrame(() => { if (!modal.classList.contains('hidden')) newCancel.focus(); });
     },
     setupBackdropClicks() {
@@ -1954,7 +1971,18 @@ const DataManager = {
             'hasSeenOnboarding_v3',
             'profileInitialVisit_v1',
             'cardOrder',
+            'todaySummaryCardOrder',
+            'patientHistorySectionOrder',
             'appLanguage',
+            'glkoaiLanguageTest',
+            'glkoaiCuisine',
+            'aiFoodColorCursor',
+            'aiFoodGroupMeta',
+            'aiFoodHighlights',
+            'trackingControlsHintSeen',
+            'lastBackupAt',
+            'backupReminderLastPrompt',
+            'glkBackupCounterMeta_v1',
             'foodListSetupCompleted',
             'foodListSelection',
             'foodListActive',
@@ -1964,6 +1992,7 @@ const DataManager = {
         ];
         keys.forEach(key => localStorage.removeItem(key));
         try { await window.LabAttachmentStore?.clear(); } catch (_) {}
+        try { await window.LabAttachmentStore?.clearMeta?.(); } catch (_) {}
         location.reload();
     },
     async exportJSON() {
@@ -2010,7 +2039,13 @@ const DataManager = {
             cardOrder: stringList,
             todaySummaryCardOrder: stringList,
             patientHistorySectionOrder: stringList,
-            glkoaiLanguageTest: value => value === null || value === 'tr' || value === 'en'
+            glkoaiLanguageTest: value => value === null || value === 'tr' || value === 'en',
+            appLanguage: value => value === null || typeof value === 'string',
+            glkoaiCuisine: value => value === null || typeof value === 'string',
+            aiFoodHighlights: value => value === null || isObject(value),
+            aiFoodGroupMeta: value => value === null || isObject(value),
+            aiFoodColorCursor: value => value === null || (typeof value === 'number' && Number.isFinite(value)) || typeof value === 'string',
+            lastBackupAt: value => value === null || typeof value === 'string' || (typeof value === 'number' && Number.isFinite(value))
         };
         const supplied = Object.keys(fields).filter(key => Object.hasOwn(backup, key));
         if (!supplied.length || supplied.some(key => !fields[key](backup[key]))) {
@@ -2020,24 +2055,68 @@ const DataManager = {
     },
     restoreBackup(backup) {
         const supplied = this._validateBackupPayload(backup);
+        const isFullBackup = Number(backup.backupSchemaVersion) >= 2
+            || backup.backupKind === 'glk_main'
+            || (Object.hasOwn(backup, 'sugarData') && Object.hasOwn(backup, 'userProfile'));
+        const optionalResetKeys = [
+            'assistantData',
+            'customFoodLibrary',
+            'activityList',
+            'customCuisineLists',
+            'foodListGroupHidden',
+            'foodListSelection',
+            'foodListActive',
+            'foodListDownloaded',
+            'customSymptoms',
+            'cardOrder',
+            'todaySummaryCardOrder',
+            'patientHistorySectionOrder',
+            'glkoaiLanguageTest',
+            'appLanguage',
+            'glkoaiCuisine',
+            'aiFoodHighlights',
+            'aiFoodGroupMeta',
+            'aiFoodColorCursor',
+            'lastBackupAt'
+        ];
+        const rawStringKeys = new Set(['glkoaiLanguageTest', 'appLanguage', 'glkoaiCuisine', 'lastBackupAt', 'aiFoodColorCursor']);
+        const nullableJsonKeys = new Set(['foodListActive', 'aiFoodHighlights', 'aiFoodGroupMeta']);
         const changes = supplied.map(key => {
             let value = backup[key];
             if (key === 'sugarData') value = [...value].sort((a, b) => b.timestamp - a.timestamp);
             if (key === 'customFoodLibrary') value = value.filter(item => !item._pendingFood);
-            let encoded = JSON.stringify(value);
-            if (key === 'foodListActive' && value === null) encoded = null;
-            if (key === 'foodListSetupCompleted') encoded = value ? '1' : '0';
-            if (key === 'glkoaiLanguageTest') encoded = value;
+            let encoded;
+            if (key === 'foodListSetupCompleted') {
+                encoded = value ? '1' : '0';
+            } else if (rawStringKeys.has(key)) {
+                encoded = value === null || value === undefined ? null : String(value);
+            } else if (nullableJsonKeys.has(key) && value === null) {
+                encoded = null;
+            } else {
+                encoded = JSON.stringify(value);
+            }
             return { key, previous: localStorage.getItem(key), encoded };
-        }).filter(change => change.previous !== change.encoded);
+        });
 
+        if (isFullBackup) {
+            const suppliedSet = new Set(supplied);
+            for (const key of optionalResetKeys) {
+                if (suppliedSet.has(key)) continue;
+                const previous = localStorage.getItem(key);
+                if (previous !== null) {
+                    changes.push({ key, previous, encoded: null });
+                }
+            }
+        }
+
+        const effectiveChanges = changes.filter(change => change.previous !== change.encoded);
         const written = [];
         const write = (key, value) => {
             if (value === null) localStorage.removeItem(key);
             else localStorage.setItem(key, value);
         };
         try {
-            for (const change of changes) {
+            for (const change of effectiveChanges) {
                 write(change.key, change.encoded);
                 written.push(change);
             }
@@ -2052,7 +2131,7 @@ const DataManager = {
             }
             throw error;
         }
-        return changes;
+        return effectiveChanges;
     },
     async restoreBackupFull(backup, externalAttachments = null, options = {}) {
         // Validate both JSON payload and IndexedDB attachment entries BEFORE mutating anything.
@@ -2065,11 +2144,17 @@ const DataManager = {
             ? externalAttachments
             : (options.skipIdb ? null : (Object.hasOwn(backup, 'labAttachments') && Array.isArray(backup.labAttachments) ? backup.labAttachments : null));
         const shouldRestoreIdb = Array.isArray(attachmentsToRestore);
-        const previousIdb = shouldRestoreIdb && window.LabAttachmentStore ? await window.LabAttachmentStore.exportAll().catch(() => null) : null;
+        const shouldClearIdb = !shouldRestoreIdb && !!options.skipIdb;
+        const needsIdbMutation = shouldRestoreIdb || shouldClearIdb;
+        const previousIdb = needsIdbMutation && window.LabAttachmentStore ? await window.LabAttachmentStore.exportAll().catch(() => null) : null;
         const localChanges = this.restoreBackup(backup);
-        if (shouldRestoreIdb && window.LabAttachmentStore) {
+        if (needsIdbMutation && window.LabAttachmentStore) {
             try {
-                await window.LabAttachmentStore.restoreAll(attachmentsToRestore);
+                if (shouldRestoreIdb) {
+                    await window.LabAttachmentStore.restoreAll(attachmentsToRestore);
+                } else if (shouldClearIdb) {
+                    await window.LabAttachmentStore.clear();
+                }
             } catch (idbError) {
                 const rollbackErrors = [];
                 for (const change of localChanges.slice().reverse()) {
@@ -2344,29 +2429,35 @@ window.LabAttachmentStore = (() => {
         });
     }
 
+    async function clearMeta() {
+        const db = await openDB();
+        if (!db.objectStoreNames.contains(META_STORE_NAME)) return true;
+        return new Promise((resolve, reject) => {
+            const tx = db.transaction(META_STORE_NAME, 'readwrite');
+            tx.objectStore(META_STORE_NAME).clear();
+            tx.oncomplete = () => resolve(true);
+            tx.onerror = () => reject(tx.error || new Error('IndexedDB meta clear failed'));
+        });
+    }
+
     async function exportAll() {
-        try {
-            const all = await getAllRaw();
-            const out = [];
-            for (const rec of all) {
-                let buf = rec.buffer;
-                if (!buf && rec.blob instanceof Blob) buf = await rec.blob.arrayBuffer();
-                if (!buf) continue;
-                out.push({
-                    id: String(rec.id),
-                    labId: String(rec.labId || ''),
-                    name: String(rec.name || 'belge'),
-                    type: String(rec.type || 'application/octet-stream'),
-                    size: Number(rec.size || buf.byteLength || 0),
-                    createdAt: Number(rec.createdAt || Date.now()),
-                    dataBase64: arrayBufferToBase64(buf)
-                });
-            }
-            return out;
-        } catch (err) {
-            console.warn('LabAttachmentStore.exportAll skipped:', err);
-            return [];
+        const all = await getAllRaw();
+        const out = [];
+        for (const rec of all) {
+            let buf = rec.buffer;
+            if (!buf && rec.blob instanceof Blob) buf = await rec.blob.arrayBuffer();
+            if (!buf) continue;
+            out.push({
+                id: String(rec.id),
+                labId: String(rec.labId || ''),
+                name: String(rec.name || 'belge'),
+                type: String(rec.type || 'application/octet-stream'),
+                size: Number(rec.size || buf.byteLength || 0),
+                createdAt: Number(rec.createdAt || Date.now()),
+                dataBase64: arrayBufferToBase64(buf)
+            });
         }
+        return out;
     }
 
     function validateBackupEntries(list) {
@@ -2378,8 +2469,8 @@ window.LabAttachmentStore = (() => {
             if (typeof item.labId !== 'string') return false;
             if (typeof item.name !== 'string') return false;
             if (typeof item.type !== 'string') return false;
-            if (typeof item.dataBase64 !== 'string' || item.dataBase64.length % 4 !== 0 || !b64Regex.test(item.dataBase64)) return false;
-            try { atob(item.dataBase64.slice(0, 64)); } catch (_) { return false; }
+            if (typeof item.dataBase64 !== 'string' || !item.dataBase64.length || item.dataBase64.length % 4 !== 0 || !b64Regex.test(item.dataBase64)) return false;
+            try { atob(item.dataBase64); } catch (_) { return false; }
         }
         return true;
     }
@@ -2411,7 +2502,7 @@ window.LabAttachmentStore = (() => {
         });
     }
 
-    return { openDB, put, get, getByLabId, remove, deleteByLabId, clear, exportAll, validateBackupEntries, restoreAll, getMeta, setMeta, DB_NAME, STORE_NAME, META_STORE_NAME };
+    return { openDB, put, get, getByLabId, remove, deleteByLabId, clear, clearMeta, exportAll, validateBackupEntries, restoreAll, getMeta, setMeta, DB_NAME, STORE_NAME, META_STORE_NAME };
 })();
 
 window.BackupSystem = (() => {
@@ -2505,12 +2596,12 @@ window.BackupSystem = (() => {
     }
 
     async function buildDualBackupPayloads(now = new Date()) {
-        let labAttachments = [];
-        try {
-            labAttachments = await window.LabAttachmentStore?.exportAll() || [];
-        } catch (err) {
-            console.error('Could not read lab attachments for backup:', err);
-            labAttachments = [];
+        if (!window.LabAttachmentStore?.exportAll) {
+            throw new Error('LabAttachmentStore unavailable');
+        }
+        const labAttachments = await window.LabAttachmentStore.exportAll();
+        if (!Array.isArray(labAttachments)) {
+            throw new Error('Could not read lab attachments for backup');
         }
         const counter = await getNextCounter();
         const counterStr = formatCounter(counter);
@@ -2533,6 +2624,8 @@ window.BackupSystem = (() => {
             attachmentCount: labAttachments.length
         };
 
+        const aiFoodHighlightsRaw = localStorage.getItem('aiFoodHighlights');
+        const aiFoodGroupMetaRaw = localStorage.getItem('aiFoodGroupMeta');
         const mainPayload = {
             backupSchemaVersion: 3,
             backupKind: 'glk_main',
@@ -2553,7 +2646,13 @@ window.BackupSystem = (() => {
             cardOrder: safeParseStorage('cardOrder', []),
             todaySummaryCardOrder: safeParseStorage('todaySummaryCardOrder', []),
             patientHistorySectionOrder: safeParseStorage('patientHistorySectionOrder', []),
-            glkoaiLanguageTest: localStorage.getItem('glkoaiLanguageTest')
+            glkoaiLanguageTest: localStorage.getItem('glkoaiLanguageTest'),
+            appLanguage: localStorage.getItem('appLanguage'),
+            glkoaiCuisine: localStorage.getItem('glkoaiCuisine'),
+            aiFoodHighlights: aiFoodHighlightsRaw === null ? null : safeParseStorage('aiFoodHighlights', null),
+            aiFoodGroupMeta: aiFoodGroupMetaRaw === null ? null : safeParseStorage('aiFoodGroupMeta', null),
+            aiFoodColorCursor: localStorage.getItem('aiFoodColorCursor'),
+            lastBackupAt: localStorage.getItem('lastBackupAt')
         };
 
         const idbPayload = {
@@ -2628,6 +2727,13 @@ window.BackupSystem = (() => {
         els.doneBtn.textContent = idbDownloaded ? say('TAMAM', 'DONE') : say('Kapat', 'Close');
     }
 
+    async function finalizeBackupCounter(pending) {
+        if (!pending || pending.counterPersisted) return;
+        pending.counterPersisted = true;
+        await persistCounterMeta(pending.bundle.counter, pending.bundle.dateStamp, pending.bundle.exportedAt);
+        markBackupCompleted();
+    }
+
     function bindExportDialogOnce() {
         if (exportDialogBound) return;
         const els = getExportDialogEls();
@@ -2646,28 +2752,40 @@ window.BackupSystem = (() => {
             showToast(say(`${pendingExport.bundle.mainFileName} kaydedildi.`, `${pendingExport.bundle.mainFileName} saved.`), 'success');
         });
 
-        els.idbBtn?.addEventListener('click', () => {
+        els.idbBtn?.addEventListener('click', async () => {
             if (!pendingExport) return;
-            triggerJsonDownload(pendingExport.idbStr, pendingExport.bundle.idbFileName);
-            pendingExport.idbDownloaded = true;
-            renderExportDialog();
-            showToast(say(`${pendingExport.bundle.idbFileName} kaydedildi.`, `${pendingExport.bundle.idbFileName} saved.`), 'success');
+            const currentPending = pendingExport;
+            triggerJsonDownload(currentPending.idbStr, currentPending.bundle.idbFileName);
+            currentPending.idbDownloaded = true;
+            await finalizeBackupCounter(currentPending);
+            if (pendingExport === currentPending) renderExportDialog();
+            showToast(say(`${currentPending.bundle.idbFileName} kaydedildi.`, `${currentPending.bundle.idbFileName} saved.`), 'success');
         });
     }
 
     async function exportDualBackup() {
-        const bundle = await buildDualBackupPayloads(new Date());
+        let bundle;
+        try {
+            bundle = await buildDualBackupPayloads(new Date());
+        } catch (err) {
+            console.error('Dual backup preparation failed:', err);
+            showToast(
+                say(
+                    'Tahlil ve ek belgeler (IndexedDB) okunamadığı için yedekleme tamamlanamadı.',
+                    'Backup failed because lab attachments (IndexedDB) could not be read.'
+                ),
+                'error'
+            );
+            throw err;
+        }
         const mainStr = JSON.stringify(bundle.mainPayload, null, 2);
         const idbStr = JSON.stringify(bundle.idbPayload, null, 2);
-
-        await persistCounterMeta(bundle.counter, bundle.dateStamp, bundle.exportedAt);
-        markBackupCompleted();
 
         triggerJsonDownload(mainStr, bundle.mainFileName);
 
         const els = getExportDialogEls();
         if (els.dialog) {
-            pendingExport = { bundle, mainStr, idbStr, mainDownloaded: true, idbDownloaded: false };
+            pendingExport = { bundle, mainStr, idbStr, mainDownloaded: true, idbDownloaded: false, counterPersisted: false };
             bindExportDialogOnce();
             renderExportDialog();
             if (!els.dialog.open) els.dialog.showModal();
@@ -2682,6 +2800,8 @@ window.BackupSystem = (() => {
         } else {
             await new Promise(resolve => setTimeout(resolve, 350));
             triggerJsonDownload(idbStr, bundle.idbFileName);
+            await persistCounterMeta(bundle.counter, bundle.dateStamp, bundle.exportedAt);
+            markBackupCompleted();
             showToast(
                 say(
                     `2 yedek dosyası kaydedildi: ${bundle.mainFileName} ve ${bundle.idbFileName}`,
@@ -3353,6 +3473,26 @@ window.AppStore = (() => {
         return JSON.parse(JSON.stringify(val ?? {}));
     }
 
+    function foldLabName(value) {
+        return String(value || '').trim().toLocaleLowerCase('tr').normalize('NFD').replace(/\p{M}/gu, '').replace(/ı/g, 'i');
+    }
+
+    function getCustomLabNames(profile = DataManager.getProfile()) {
+        const list = profile?.clinicalWizard?.topics?.tests?.customNames;
+        if (!Array.isArray(list)) return [];
+        const seen = new Set();
+        const result = [];
+        for (const item of list) {
+            const clean = String(item || '').trim();
+            if (!clean) continue;
+            const key = foldLabName(clean);
+            if (seen.has(key)) continue;
+            seen.add(key);
+            result.push(clean);
+        }
+        return result;
+    }
+
     function getLabs(profile = DataManager.getProfile()) {
         const entries = profile?.clinicalWizard?.topics?.tests?.entries;
         if (!Array.isArray(entries)) return [];
@@ -3370,6 +3510,7 @@ window.AppStore = (() => {
             profile,
             records: DataManager.getAll(),
             labs: getLabs(profile),
+            customLabNames: getCustomLabNames(profile),
             preferences: {
                 modules: profile.modulePreferences || {},
                 reminderPause: profile.moduleReminderPause || {},
@@ -3424,6 +3565,7 @@ window.AppStore = (() => {
         latest.clinicalWizard ||= { version: 3, topics: {} };
         latest.clinicalWizard.topics ||= {};
         mutator(latest);
+        const resolvedMeta = typeof meta === 'function' ? (meta(latest) || {}) : (meta || {});
         suppressDepth++;
         let saved;
         try {
@@ -3431,12 +3573,12 @@ window.AppStore = (() => {
         } finally {
             suppressDepth--;
         }
-        syncDependents(meta.scope || 'profile');
+        syncDependents(resolvedMeta.scope || 'profile');
         emit({
-            source: meta.source || 'AppStore',
-            scope: meta.scope || 'profile',
-            fieldKey: meta.fieldKey || null,
-            recordId: meta.recordId ?? null
+            source: resolvedMeta.source || 'AppStore',
+            scope: resolvedMeta.scope || 'profile',
+            fieldKey: resolvedMeta.fieldKey || null,
+            recordId: resolvedMeta.recordId ?? null
         });
         return saved;
     }
@@ -3565,24 +3707,29 @@ window.AppStore = (() => {
         const recordId = String(entry.id || ('lab-' + Date.now() + '-' + Math.random().toString(36).slice(2, 7)));
         const removeSet = new Set((attachmentIdsToRemove || []).map(String));
         const existingLabs = getLabs();
-        const existingRec = existingLabs.find(r => r.id === recordId);
-        let keptAttachments = (existingRec?.attachments || []).filter(att => !removeSet.has(String(att.id)));
+        const existingRec = existingLabs.find(r => String(r.id) === recordId);
+        const keptAttachments = (existingRec?.attachments || []).filter(att => !removeSet.has(String(att.id)));
+        const addedAttachments = [];
 
-        for (const remId of removeSet) {
-            try { await window.LabAttachmentStore?.remove(remId); } catch (_) {}
-        }
-
-        for (const file of (filesToAdd || [])) {
-            if (!file) continue;
-            const stored = await window.LabAttachmentStore.put({
-                id: 'att-' + Date.now() + '-' + Math.random().toString(36).slice(2, 8),
-                labId: recordId,
-                name: file.name || (file.type === 'application/pdf' ? 'tahlil.pdf' : 'tahlil.jpg'),
-                type: file.type || 'application/octet-stream',
-                size: file.size || 0,
-                blob: file
-            });
-            keptAttachments.push(stored);
+        try {
+            for (const file of (filesToAdd || [])) {
+                if (!file) continue;
+                const stored = await window.LabAttachmentStore.put({
+                    id: 'att-' + Date.now() + '-' + Math.random().toString(36).slice(2, 8),
+                    labId: recordId,
+                    name: file.name || (file.type === 'application/pdf' ? 'tahlil.pdf' : 'tahlil.jpg'),
+                    type: file.type || 'application/octet-stream',
+                    size: file.size || 0,
+                    blob: file
+                });
+                addedAttachments.push(stored);
+                keptAttachments.push(stored);
+            }
+        } catch (putErr) {
+            for (const added of addedAttachments) {
+                try { await window.LabAttachmentStore?.remove(added.id); } catch (_) {}
+            }
+            throw putErr;
         }
 
         const nowIso = new Date().toISOString();
@@ -3607,22 +3754,56 @@ window.AppStore = (() => {
             updatedAt: nowIso
         };
 
-        updateProfile(profile => {
-            const testsTopic = (profile.clinicalWizard.topics.tests ||= { entries: [] });
-            testsTopic.entries = Array.isArray(testsTopic.entries) ? testsTopic.entries.slice() : [];
-            const idx = testsTopic.entries.findIndex(r => String(r.id) === recordId);
-            if (idx >= 0) testsTopic.entries[idx] = nextEntry;
-            else testsTopic.entries.unshift(nextEntry);
-            testsTopic.updatedAt = nowIso;
-            testsTopic.updatedLocalDate = localToday;
-        }, { source: meta.source || 'LabModal', scope: 'labs', fieldKey: 'tests', recordId });
+        try {
+            updateProfile(profile => {
+                const testsTopic = (profile.clinicalWizard.topics.tests ||= { entries: [] });
+                testsTopic.entries = Array.isArray(testsTopic.entries) ? testsTopic.entries.slice() : [];
+                const idx = testsTopic.entries.findIndex(r => String(r.id) === recordId);
+                if (idx >= 0) testsTopic.entries[idx] = nextEntry;
+                else testsTopic.entries.unshift(nextEntry);
+                testsTopic.updatedAt = nowIso;
+                testsTopic.updatedLocalDate = localToday;
+            }, { source: meta.source || 'LabModal', scope: 'labs', fieldKey: 'tests', recordId });
+        } catch (saveErr) {
+            for (const added of addedAttachments) {
+                try { await window.LabAttachmentStore?.remove(added.id); } catch (_) {}
+            }
+            throw saveErr;
+        }
+
+        for (const remId of removeSet) {
+            try { await window.LabAttachmentStore?.remove(remId); } catch (_) {}
+        }
 
         return nextEntry;
     }
 
+    function revokeAllLabPreviewScopes() {
+        for (const scope of ['lab-modal', 'profile-labs', 'report-labs', 'labs-manager-modal', 'lab-viewer']) {
+            try { window.LabPreviewRegistry?.revokeScope?.(scope); } catch (_) {}
+        }
+    }
+
+    async function purgeLabAttachmentsForRecord(rec) {
+        if (!rec) return;
+        const targetId = String(rec.id || '');
+        if (targetId) {
+            try { await window.LabAttachmentStore?.deleteByLabId(targetId); } catch (_) {}
+        }
+        const attList = Array.isArray(rec.attachments) ? rec.attachments : [];
+        for (const att of attList) {
+            const attId = att && att.id !== undefined ? String(att.id) : '';
+            if (!attId) continue;
+            try { await window.LabAttachmentStore?.remove(attId); } catch (_) {}
+        }
+        if (targetId) {
+            try { window.HealthReport?.setLabExcluded?.(targetId, false); } catch (_) {}
+        }
+    }
+
     async function deleteLab(recordId, meta = {}) {
         const targetId = String(recordId);
-        try { await window.LabAttachmentStore?.deleteByLabId(targetId); } catch (_) {}
+        const existingRec = getLabs().find(r => String(r.id) === targetId) || { id: targetId, attachments: [] };
         const nowIso = new Date().toISOString();
         const localToday = new Date().toLocaleDateString('en-CA');
         updateProfile(profile => {
@@ -3632,10 +3813,124 @@ window.AppStore = (() => {
             testsTopic.updatedAt = nowIso;
             testsTopic.updatedLocalDate = localToday;
         }, { source: meta.source || 'LabModal', scope: 'labs', fieldKey: 'tests', recordId: targetId });
+        await purgeLabAttachmentsForRecord(existingRec);
+        revokeAllLabPreviewScopes();
         return true;
     }
 
-    return { getState, getLabs, subscribe, emit, _emitFromDataManager, updateProfile, setField, saveTopicRecord, deleteTopicRecord, saveLab, deleteLab };
+    function addCustomLabName(rawName, meta = {}) {
+        const clean = String(rawName || '').trim();
+        if (!clean) return '';
+        const key = foldLabName(clean);
+        const existing = getCustomLabNames();
+        const match = existing.find(item => foldLabName(item) === key);
+        if (match) return match;
+        const nowIso = new Date().toISOString();
+        const localToday = new Date().toLocaleDateString('en-CA');
+        updateProfile(profile => {
+            const testsTopic = (profile.clinicalWizard.topics.tests ||= { entries: [] });
+            const current = Array.isArray(testsTopic.customNames) ? testsTopic.customNames.slice() : [];
+            if (!current.some(item => foldLabName(item) === key)) {
+                current.push(clean);
+            }
+            testsTopic.customNames = current;
+            testsTopic.updatedAt = nowIso;
+            testsTopic.updatedLocalDate = localToday;
+        }, { source: meta.source || 'LabNamePicker', scope: 'labCustomNames', fieldKey: 'tests.customNames' });
+        return clean;
+    }
+
+    function renameCustomLabName(oldName, newName, meta = {}) {
+        const oldClean = String(oldName || '').trim();
+        const newClean = String(newName || '').trim();
+        if (!oldClean || !newClean) return '';
+        const oldKey = foldLabName(oldClean);
+        const newKey = foldLabName(newClean);
+        const isPreset = !!meta.isPreset;
+        const nowIso = new Date().toISOString();
+        const localToday = new Date().toLocaleDateString('en-CA');
+        let entriesTouched = false;
+        updateProfile(profile => {
+            const testsTopic = (profile.clinicalWizard.topics.tests ||= { entries: [] });
+            const current = Array.isArray(testsTopic.customNames) ? testsTopic.customNames.slice() : [];
+            const nextCustom = [];
+            const seen = new Set();
+            let replaced = false;
+            for (const item of current) {
+                const c = String(item || '').trim();
+                if (!c) continue;
+                const k = foldLabName(c);
+                if (k === oldKey) {
+                    if (!isPreset && !seen.has(newKey)) {
+                        nextCustom.push(newClean);
+                        seen.add(newKey);
+                    }
+                    replaced = true;
+                    continue;
+                }
+                if (!seen.has(k)) {
+                    nextCustom.push(c);
+                    seen.add(k);
+                }
+            }
+            if (!replaced && !isPreset && !seen.has(newKey)) {
+                nextCustom.push(newClean);
+            }
+            testsTopic.customNames = nextCustom;
+            if (Array.isArray(testsTopic.entries)) {
+                for (const rec of testsTopic.entries) {
+                    if (!rec?.answers || rec.answers.entryType === 'bundle') continue;
+                    if (foldLabName(rec.answers.name) === oldKey) {
+                        rec.answers.name = newClean;
+                        rec.updatedAt = nowIso;
+                        rec.updatedLocalDate = localToday;
+                        entriesTouched = true;
+                    }
+                }
+            }
+            testsTopic.updatedAt = nowIso;
+            testsTopic.updatedLocalDate = localToday;
+        }, () => ({ source: meta.source || 'LabNamePicker', scope: entriesTouched ? 'labs' : 'labCustomNames', fieldKey: entriesTouched ? 'tests' : 'tests.customNames' }));
+        return newClean;
+    }
+
+    async function deleteCustomLabName(rawName, meta = {}) {
+        const clean = String(rawName || '').trim();
+        const targetKey = foldLabName(clean);
+        if (!targetKey) return false;
+        const deleteMatchingLabs = !!meta.deleteMatchingLabs;
+        const matching = deleteMatchingLabs
+            ? getLabs().filter(rec => rec?.answers?.entryType !== 'bundle' && foldLabName(rec?.answers?.name) === targetKey)
+            : [];
+        const nowIso = new Date().toISOString();
+        const localToday = new Date().toLocaleDateString('en-CA');
+        let removedEntriesCount = 0;
+        updateProfile(profile => {
+            const testsTopic = (profile.clinicalWizard.topics.tests ||= { entries: [] });
+            if (Array.isArray(testsTopic.customNames)) {
+                testsTopic.customNames = testsTopic.customNames.filter(item => foldLabName(item) !== targetKey);
+            }
+            if (deleteMatchingLabs && Array.isArray(testsTopic.entries)) {
+                const beforeLen = testsTopic.entries.length;
+                testsTopic.entries = testsTopic.entries.filter(rec => {
+                    if (rec?.answers?.entryType === 'bundle') return true;
+                    return foldLabName(rec?.answers?.name) !== targetKey;
+                });
+                removedEntriesCount = beforeLen - testsTopic.entries.length;
+            }
+            testsTopic.updatedAt = nowIso;
+            testsTopic.updatedLocalDate = localToday;
+        }, () => ({ source: meta.source || 'LabNamePicker', scope: removedEntriesCount > 0 ? 'labs' : 'labCustomNames', fieldKey: removedEntriesCount > 0 ? 'tests' : 'tests.customNames' }));
+        if (matching.length) {
+            for (const rec of matching) {
+                await purgeLabAttachmentsForRecord(rec);
+            }
+            revokeAllLabPreviewScopes();
+        }
+        return true;
+    }
+
+    return { getState, getLabs, getCustomLabNames, addCustomLabName, renameCustomLabName, deleteCustomLabName, subscribe, emit, _emitFromDataManager, updateProfile, setField, saveTopicRecord, deleteTopicRecord, saveLab, deleteLab };
 })();
 
 // Load persisted records before DOMContentLoaded consumers render their cards.
@@ -3826,7 +4121,7 @@ const LabHistoryManager = {
     },
 
     handleListInteraction(event) {
-        const button = event.target.closest('[data-action]');
+        const button = event?.target?.closest?.('[data-action]');
         if (!button) return;
 
         const card = button.closest('[data-id]');
@@ -3836,10 +4131,8 @@ const LabHistoryManager = {
         if (button.dataset.action === 'edit') {
             this.populateForm(id);
         } else if (button.dataset.action === 'delete') {
-            if (typeof UIEnhancer !== 'undefined') {
+            if (typeof UIEnhancer !== 'undefined' && typeof UIEnhancer.showConfirm === 'function') {
                 UIEnhancer.showConfirm('Seçili laboratuvar kaydını silmek istiyor musunuz?', () => this.deleteEntry(id), 'Lab Kaydı Silinsin mi?', 'Sil', 'bg-red-600');
-            } else if (typeof UIEnhancer !== 'undefined') {
-                UIEnhancer.showConfirm('Kaydı silmek istiyor musunuz?', () => this.deleteEntry(id), 'Kaydı Sil', 'Sil');
             }
         }
     },
@@ -3852,7 +4145,8 @@ const LabHistoryManager = {
     },
 
     collectFormData() {
-        const getVal = (el) => el ? el.value.trim() : '';
+        if (!this.elements.form) return null;
+        const getVal = (el) => (el && typeof el.value === 'string') ? el.value.trim() : '';
         const getNum = (el) => {
             if (!el) return null;
             const raw = el.value.trim();
@@ -11056,266 +11350,471 @@ function renderGuide(activeChapterId) {
 // ==========================================
 const OnboardingManager = {
     currentSlide: 0,
-    slides: (typeof ONBOARDING_SLIDES !== 'undefined') ? ONBOARDING_SLIDES : [],
-    
+    slides: (typeof ONBOARDING_SLIDES !== 'undefined' && Array.isArray(ONBOARDING_SLIDES)) ? ONBOARDING_SLIDES : [],
+    activeLanguage: null,
+    interactionsBound: false,
+    openedFromSettings: false,
+    _videoRequestToken: 0,
+
+    getSlides() {
+        if ((!this.slides || !this.slides.length) && typeof ONBOARDING_SLIDES !== 'undefined' && Array.isArray(ONBOARDING_SLIDES)) {
+            this.slides = ONBOARDING_SLIDES;
+        }
+        return this.slides || [];
+    },
+
+    getLanguage() {
+        if (window.GLKOAITestLanguage?.currentLang === 'tr' || window.GLKOAITestLanguage?.currentLang === 'en') {
+            return window.GLKOAITestLanguage.currentLang;
+        }
+        try {
+            const saved = localStorage.getItem('glkoaiLanguageTest');
+            if (saved === 'tr' || saved === 'en') return saved;
+        } catch (_) {}
+        const browserLanguage = String(navigator.language || '').toLowerCase().split(/[-_]/)[0];
+        return browserLanguage === 'tr' ? 'tr' : 'en';
+    },
+
+    resolveMedia(source, lang) {
+        if (!source) return '';
+        if (typeof source === 'string') return source;
+        return source[lang] || source.tr || source.en || '';
+    },
+
+    getFirstCardIndex() {
+        const slides = this.getSlides();
+        const idx = slides.findIndex(s => s && s.type !== 'video');
+        return idx >= 0 ? idx : 0;
+    },
+
+    isOpen() {
+        const modal = document.getElementById('onboardingModal');
+        return !!(modal && modal.style.display === 'flex' && !modal.classList.contains('hidden'));
+    },
+
     init() {
-        if (!localStorage.getItem('hasSeenOnboarding_v3')) {
-            const modal = document.getElementById('onboardingModal');
-            if (modal) {
-                modal.classList.remove('hidden');
-                modal.style.display = 'flex';
-                this.renderSlide(0);
-                
-                const nextBtn = document.getElementById('btnOnboardingNext');
-                if (nextBtn) nextBtn.onclick = () => this.nextSlide();
-                
-                setTimeout(() => this.preloadImages(), 500);
-            }
+        this.bindInteractions();
+        let hasSeen = false;
+        try {
+            hasSeen = localStorage.getItem('hasSeenOnboarding_v3') === 'true';
+        } catch (_) {}
+        if (!hasSeen) {
+            this.openAt(0);
         }
     },
 
-    // YENİ: Ses Aç/Kapa Fonksiyonu (Buton kaybolmaz, ikon değişir)
+    openAt(slideIndex = 0) {
+        const slides = this.getSlides();
+        const modal = document.getElementById('onboardingModal');
+        if (!modal || !slides.length) return;
+        this.bindInteractions();
+        const clamped = Math.max(0, Math.min(slideIndex, slides.length - 1));
+        this.currentSlide = clamped;
+        modal.classList.remove('hidden');
+        modal.style.display = 'flex';
+        this.renderSlide(clamped);
+        setTimeout(() => this.preloadImages(), 350);
+    },
+
+    bindInteractions() {
+        if (this.interactionsBound) return;
+        const modal = document.getElementById('onboardingModal');
+        const content = document.getElementById('onboardingContent');
+        const prevBtn = document.getElementById('btnOnboardingPrev');
+        const nextBtn = document.getElementById('btnOnboardingNext');
+        if (!modal || !content) return;
+
+        this.interactionsBound = true;
+
+        if (prevBtn) {
+            prevBtn.onclick = () => this.prevSlide();
+        }
+        if (nextBtn) {
+            nextBtn.onclick = () => this.nextSlide();
+        }
+
+        // Kart adımlarında yatay kaydırma (swipe) desteği
+        let touchStartX = 0;
+        let touchStartY = 0;
+        let touchTracking = false;
+
+        content.addEventListener('touchstart', (e) => {
+            if (!this.isOpen() || !e.touches || e.touches.length !== 1) return;
+            const slide = this.getSlides()[this.currentSlide];
+            if (!slide || slide.type === 'video') return;
+            touchStartX = e.touches[0].clientX;
+            touchStartY = e.touches[0].clientY;
+            touchTracking = true;
+        }, { passive: true });
+
+        content.addEventListener('touchend', (e) => {
+            if (!touchTracking || !e.changedTouches || !e.changedTouches.length) return;
+            touchTracking = false;
+            const slide = this.getSlides()[this.currentSlide];
+            if (!slide || slide.type === 'video') return;
+            const dx = e.changedTouches[0].clientX - touchStartX;
+            const dy = e.changedTouches[0].clientY - touchStartY;
+            if (Math.abs(dx) < 48 || Math.abs(dx) <= Math.abs(dy) * 1.2) return;
+            const firstCardIdx = this.getFirstCardIndex();
+            const lastIdx = this.getSlides().length - 1;
+            if (dx < 0 && this.currentSlide < lastIdx) {
+                this.nextSlide();
+            } else if (dx > 0 && this.currentSlide > firstCardIdx) {
+                this.prevSlide();
+            }
+        }, { passive: true });
+
+        document.addEventListener('keydown', (e) => {
+            if (!this.isOpen()) return;
+            const slide = this.getSlides()[this.currentSlide];
+            if (!slide || slide.type === 'video') return;
+            const firstCardIdx = this.getFirstCardIndex();
+            const lastIdx = this.getSlides().length - 1;
+            if (e.key === 'ArrowRight' && this.currentSlide < lastIdx) {
+                e.preventDefault();
+                this.nextSlide();
+            } else if (e.key === 'ArrowLeft' && this.currentSlide > firstCardIdx) {
+                e.preventDefault();
+                this.prevSlide();
+            }
+        });
+    },
+
+    cleanupVideo() {
+        this._videoRequestToken++;
+        const video = document.getElementById('introVideo');
+        if (video) {
+            try {
+                video.pause();
+                video.removeAttribute('src');
+                video.load();
+            } catch (_) {}
+        }
+    },
+
     toggleSound(btn) {
         const video = document.getElementById('introVideo');
-        const icon = btn.querySelector('i');
-        
-        if (video) {
-            video.muted = !video.muted; // Durumu tersine çevir
-            
-            if (video.muted) {
-                // Sesi Kapattı
-                icon.className = "ph-fill ph-speaker-slash text-xl group-hover:scale-110 transition-transform";
-                showToast('Sessiz Mod', 'info');
-            } else {
-                // Sesi Açtı
-                icon.className = "ph-fill ph-speaker-high text-xl group-hover:scale-110 transition-transform";
-                video.volume = 1.0;
-                showToast('Ses Açıldı', 'success');
-            }
+        const icon = btn ? btn.querySelector('i') : document.getElementById('audioIcon');
+        const isEn = this.getLanguage() === 'en';
+        if (!video) return;
+        video.muted = !video.muted;
+        if (video.muted) {
+            if (icon) icon.className = 'ph-fill ph-speaker-slash text-xl group-hover:scale-110 transition-transform';
+            if (btn) btn.setAttribute('aria-label', isEn ? 'Unmute video' : 'Sesi aç');
+            showToast(isEn ? 'Muted' : 'Sessiz Mod', 'info');
+        } else {
+            if (icon) icon.className = 'ph-fill ph-speaker-high text-xl group-hover:scale-110 transition-transform';
+            if (btn) btn.setAttribute('aria-label', isEn ? 'Mute video' : 'Sesi kapat');
+            video.volume = 1.0;
+            showToast(isEn ? 'Sound on' : 'Ses Açıldı', 'success');
         }
+    },
+
+    goToSlide(index) {
+        const slides = this.getSlides();
+        if (!slides.length) return;
+        const clamped = Math.max(0, Math.min(index, slides.length - 1));
+        if (clamped !== 0) {
+            this.cleanupVideo();
+        }
+        this.currentSlide = clamped;
+        this.renderSlide(clamped);
+    },
+
+    goToFirstCard() {
+        this.cleanupVideo();
+        const firstCardIdx = this.getFirstCardIndex();
+        this.currentSlide = firstCardIdx;
+        this.renderSlide(firstCardIdx);
     },
 
     renderSlide(index) {
-        const currentSlide = this.slides[index];
-        const browserLanguage = String(navigator.language || '').toLowerCase().split(/[-_]/)[0];
-        let onboardingLanguage = browserLanguage === 'tr' ? 'tr' : 'en';
-        try { const saved = localStorage.getItem('glkoaiLanguageTest'); if (saved === 'tr' || saved === 'en') onboardingLanguage = saved; } catch (_) {}
-        if (window.GLKOAITestLanguage?.currentLang === 'tr' || window.GLKOAITestLanguage?.currentLang === 'en') onboardingLanguage = window.GLKOAITestLanguage.currentLang;
-        const introEnglish = onboardingLanguage === 'en';
-        const englishSlides = [
- {title:'PERSONAL DIARY',desc:'Record readings and daily habits yourself. This app is not a medical device and does not diagnose, treat, cure or prevent any medical condition.'},
- {title:'YOUR ENTRIES STAY ON YOUR DEVICE',desc:'Health entries are not automatically transmitted by the app. You review and choose any text you share.'},
- {title:'GUIDE AND PRIVACY',desc:'Open the guide and privacy notice from the menu. Consult a healthcare professional for medical advice, diagnosis or treatment.'},
- {title:'ENTER YOUR BASIC DETAILS',desc:'Personal tracking goals are optional. Set reminders at times you choose.'}
- ];
-        const slide = introEnglish ? { ...currentSlide, ...englishSlides[index] } : currentSlide;
+        const slides = this.getSlides();
+        const slide = slides[index];
         const modal = document.getElementById('onboardingModal');
-        const modalInner = modal.firstElementChild; 
+        const modalInner = modal ? modal.firstElementChild : null;
         const container = document.getElementById('onboardingContent');
-        const footer = modalInner.querySelector('div:last-child');
-        
-        const isVideo = slide.image && (slide.image.toLowerCase().endsWith('.mp4') || slide.image.toLowerCase().endsWith('.webm'));
+        const footer = document.getElementById('onboardingFooter');
+        if (!slide || !modal || !modalInner || !container) return;
+
+        const lang = this.getLanguage();
+        const introEnglish = lang === 'en';
+        this.activeLanguage = lang;
+
+        const videoSrc = this.resolveMedia(slide.video, lang);
+        const imageSrc = this.resolveMedia(slide.image, lang);
+        const isVideo = slide.type === 'video' || (!!videoSrc && /\.(mp4|webm)(\?.*)?$/i.test(videoSrc));
+
+        modal.dataset.mode = isVideo ? 'video' : 'card';
+        modal.dataset.step = String(slide.stepNumber || 0);
+        modal.setAttribute('aria-label', introEnglish ? 'Introduction' : 'Tanıtım');
 
         if (isVideo) {
-            // --- VİDEO MODU ---
-            modalInner.className = "bg-black w-full h-full max-w-none rounded-none shadow-none overflow-hidden relative flex flex-col";
-            if(footer) footer.style.display = 'none'; 
-            container.className = "p-0 w-full h-full flex items-center justify-center bg-black relative";
+            this.cleanupVideo();
+            const token = this._videoRequestToken;
 
-            const isLast = index === this.slides.length - 1;
-            const nextAction = isLast ? 'OnboardingManager.finish()' : 'OnboardingManager.nextSlide()';
-            const nextLabel = introEnglish ? (isLast ? 'START' : 'NEXT') : (isLast ? 'BAŞLA' : 'İLERİ');
-            const nextIcon = isLast ? 'ph-check' : 'ph-arrow-right';
+            modalInner.className = 'onboarding-shell onboarding-shell--video bg-black w-full h-full max-w-none rounded-none shadow-none overflow-hidden relative flex flex-col';
+            if (footer) footer.style.display = 'none';
+            container.className = 'onboarding-content onboarding-content--video p-0 w-full h-full flex items-center justify-center bg-black relative';
 
-            // HTML Şablonu
+            const skipLabel = introEnglish ? 'SKIP' : 'ATLA';
+            const continueLabel = introEnglish ? 'CONTINUE' : 'DEVAM ET';
+            const soundLabel = introEnglish ? 'Toggle sound' : 'Sesi aç veya kapat';
+            const videoFallbackText = introEnglish
+                ? 'The intro video could not be loaded. Tap Continue to proceed.'
+                : 'Açılış videosu yüklenemedi. Devam etmek için Devam Et düğmesine dokunun.';
+
             container.innerHTML = `
-                <div id="videoLoader" class="absolute inset-0 flex items-center justify-center z-0 pointer-events-none">
-                    <i class="ph-bold ph-spinner animate-spin text-4xl text-indigo-500"></i>
+                <div id="videoLoader" class="onboarding-video-loader absolute inset-0 flex flex-col items-center justify-center gap-3 z-0 pointer-events-none">
+                    <i class="ph-bold ph-spinner animate-spin text-4xl text-orange-400" aria-hidden="true"></i>
                 </div>
-                
-                <video id="introVideo" 
-                       src="${slide.image}" 
-                       class="w-full h-full object-cover md:object-contain relative z-10" 
-                       style="background-color: black;"
-                       playsinline autoplay muted preload="auto">
+                <video id="introVideo"
+                       src="${videoSrc}"
+                       class="onboarding-intro-video w-full h-full object-contain relative z-10"
+                       playsinline
+                       webkit-playsinline
+                       autoplay
+                       muted
+                       preload="metadata">
                 </video>
-                
-                <div id="videoEndOverlay" class="absolute inset-0 bg-black/80 flex flex-col items-center justify-center gap-6 opacity-0 pointer-events-none transition-opacity duration-500 z-20 backdrop-blur-sm">
-                    <div class="text-center mb-4 px-6">
-                        <h3 class="text-3xl font-black text-white uppercase tracking-widest mb-2">${slide.title}</h3>
-                        <p class="text-slate-400 text-sm leading-relaxed">${slide.desc}</p>
-                    </div>
-                    
-                    <button onclick="OnboardingManager.replayVideo()" class="w-64 bg-white/10 hover:bg-white/20 border border-white/30 text-white font-bold py-4 rounded-2xl backdrop-blur-md transition flex items-center justify-center gap-3 group active:scale-95">
-                        <i class="ph-bold ph-arrow-counter-clockwise text-2xl group-hover:-rotate-90 transition-transform"></i>
-                        <span>${introEnglish ? 'REPLAY' : 'TEKRAR OYNAT'}</span>
-                    </button>
-                    
-                    <button onclick="${nextAction}" class="w-64 bg-indigo-600 hover:bg-indigo-500 text-white font-black py-4 rounded-2xl shadow-lg shadow-indigo-900/40 transition flex items-center justify-center gap-3 animate-pulse hover:animate-none hover:scale-105 active:scale-95">
-                        <span>${nextLabel}</span>
-                        <i class="ph-bold ${nextIcon} text-2xl"></i>
+                <div id="videoErrorOverlay" class="onboarding-video-error hidden absolute inset-0 bg-slate-950/90 flex-col items-center justify-center gap-5 px-6 text-center z-30">
+                    <i class="ph-fill ph-play-circle text-5xl text-orange-400" aria-hidden="true"></i>
+                    <p class="text-slate-200 text-sm leading-relaxed max-w-xs">${videoFallbackText}</p>
+                    <button type="button" onclick="OnboardingManager.goToFirstCard()" class="onboarding-btn-primary px-6 py-3 rounded-2xl font-bold flex items-center justify-center gap-2">
+                        <span>${continueLabel}</span>
+                        <i class="ph-bold ph-arrow-right" aria-hidden="true"></i>
                     </button>
                 </div>
-
-                <button id="skipVideoBtn" onclick="${nextAction}" class="absolute top-8 right-6 text-white/80 hover:text-white text-xs font-bold z-40 bg-black/40 px-5 py-2.5 rounded-full backdrop-blur-md border border-white/20 transition-all shadow-lg active:scale-95">${introEnglish ? 'SKIP' : 'ATLA'}</button>
-                
-                <button id="audioToggleBtn" onclick="OnboardingManager.toggleSound(this)" class="absolute top-8 left-6 text-white/90 hover:text-white z-40 bg-black/40 hover:bg-black/60 p-3 rounded-full backdrop-blur-md border border-white/20 transition-all flex items-center justify-center shadow-lg active:scale-95 group">
-                    <i id="audioIcon" class="ph-fill ph-speaker-slash text-xl group-hover:scale-110 transition-transform"></i>
+                <button type="button" id="audioToggleBtn" onclick="OnboardingManager.toggleSound(this)" aria-label="${soundLabel}" class="onboarding-video-ctrl onboarding-video-ctrl--audio absolute top-6 left-5 text-white/90 hover:text-white z-40 bg-black/50 hover:bg-black/70 p-3 rounded-full backdrop-blur-md border border-white/20 transition-all flex items-center justify-center shadow-lg active:scale-95 group">
+                    <i id="audioIcon" class="ph-fill ph-speaker-slash text-xl group-hover:scale-110 transition-transform" aria-hidden="true"></i>
+                </button>
+                <button type="button" id="skipVideoBtn" onclick="OnboardingManager.goToFirstCard()" class="onboarding-video-ctrl onboarding-video-ctrl--skip absolute top-6 right-5 text-white hover:text-white text-xs font-extrabold tracking-wider z-40 bg-black/55 hover:bg-black/75 px-5 py-2.5 rounded-full backdrop-blur-md border border-white/25 transition-all shadow-lg active:scale-95 flex items-center gap-1.5">
+                    <span>${skipLabel}</span>
+                    <i class="ph-bold ph-skip-forward text-sm" aria-hidden="true"></i>
                 </button>
             `;
 
             const video = document.getElementById('introVideo');
             const loader = document.getElementById('videoLoader');
-            const overlay = document.getElementById('videoEndOverlay');
-            const skipBtn = document.getElementById('skipVideoBtn');
+            const errorOverlay = document.getElementById('videoErrorOverlay');
             const btnIcon = document.getElementById('audioIcon');
 
-            // Video Oynatma Mantığı (Loader Yönetimi)
-            video.addEventListener('canplay', () => {
-                if(loader) loader.style.display = 'none';
-            });
+            if (video) {
+                const hideLoader = () => {
+                    if (loader) loader.style.display = 'none';
+                };
+                video.addEventListener('loadeddata', hideLoader, { once: true });
+                video.addEventListener('canplay', hideLoader, { once: true });
 
-            // Video Olayları
-            video.addEventListener('ended', () => {
-                overlay.classList.remove('opacity-0', 'pointer-events-none');
-                skipBtn.style.display = 'none';
-                // Ses butonunu bitiş ekranında gizlemek isterseniz:
-                const audioBtn = document.getElementById('audioToggleBtn');
-                if(audioBtn) audioBtn.style.display = 'none';
-            });
+                // Açılış videosu bittiğinde doğrudan 1. bilgilendirme adımına (001.webp) geç
+                video.addEventListener('ended', () => {
+                    if (this._videoRequestToken !== token || !this.isOpen()) return;
+                    this.goToFirstCard();
+                }, { once: true });
 
-            // DÜZELTME 3: Otomatik Ses Açma Denemesi (Hack)
-            // HTML yerleştikten hemen sonra çalışır
-            setTimeout(() => {
-                if (video) {
-                    // Önce sesi aç
-                    video.muted = false;
-                    video.volume = 1.0;
-                    
-                    // Sonra oynatmayı dene
-                    const playPromise = video.play();
-                    if (playPromise !== undefined) {
+                video.addEventListener('error', () => {
+                    if (this._videoRequestToken !== token || !this.isOpen()) return;
+                    hideLoader();
+                    if (errorOverlay) {
+                        errorOverlay.classList.remove('hidden');
+                        errorOverlay.style.display = 'flex';
+                    }
+                }, { once: true });
+
+                setTimeout(() => {
+                    if (this._videoRequestToken !== token || !this.isOpen()) return;
+                    const activeVideo = document.getElementById('introVideo');
+                    if (!activeVideo) return;
+                    activeVideo.muted = false;
+                    activeVideo.volume = 1.0;
+                    const playPromise = activeVideo.play();
+                    if (playPromise && typeof playPromise.then === 'function') {
                         playPromise.then(() => {
-                            // Başarılı! İkonu 'Sesli' yap
-                            if(btnIcon) btnIcon.className = "ph-fill ph-speaker-high text-xl group-hover:scale-110 transition-transform";
-                        }).catch(error => {
-                            // Tarayıcı izin vermedi, sessize dön
-                            video.muted = true;
-                            video.play();
-                            // İkon zaten 'Sessiz' durumunda, dokunma
+                            if (this._videoRequestToken !== token) return;
+                            if (btnIcon) btnIcon.className = 'ph-fill ph-speaker-high text-xl group-hover:scale-110 transition-transform';
+                        }).catch(() => {
+                            if (this._videoRequestToken !== token) return;
+                            activeVideo.muted = true;
+                            activeVideo.play().catch(() => {});
+                            if (btnIcon) btnIcon.className = 'ph-fill ph-speaker-slash text-xl group-hover:scale-110 transition-transform';
                         });
                     }
-                }
-            }, 100);
-
-        } else {
-            // --- STANDART KART MODU ---
-            modalInner.className = "h-full w-full flex flex-col justify-between bg-slate-900 p-6";
-            
-            if(footer) {
-                footer.style.display = 'flex';
-                footer.className = "flex items-center justify-between w-full mt-auto";
+                }, 80);
             }
-            container.className = "flex-1 w-full flex flex-col min-h-0";
+            return;
+        }
 
-            let visualContent = slide.image ? 
-                `<div class="flex-1 w-full flex items-center justify-center min-h-0 py-4"><img src="${slide.image}" class="h-full w-full object-contain rounded-2xl" alt="${slide.title}"></div>` : 
-                `<div class="flex-1 w-full flex items-center justify-center min-h-0 py-4"><div class="w-48 h-48 rounded-full ${slide.bg} flex items-center justify-center shadow-lg"><i class="ph-fill ${slide.icon} text-8xl ${slide.color}"></i></div></div>`;
+        // --- 5 ADIMLI BİLGİLENDİRME KARTI MODU (001 -> 005) ---
+        this.cleanupVideo();
+        const cardSlides = slides.filter(s => s && s.type !== 'video');
+        const firstCardIdx = this.getFirstCardIndex();
+        const cardPosition = Math.max(0, index - firstCardIdx);
+        const totalCards = cardSlides.length || 5;
+        const stepNumber = slide.stepNumber || (cardPosition + 1);
+        const isFinalStep = !!slide.isFinalCta || index === slides.length - 1;
 
-            container.innerHTML = `
-                ${visualContent}
-                <div class="text-center mb-8">
-                    <h1 class="text-2xl font-bold text-white mb-2 uppercase tracking-wide">${slide.title}</h1>
-                    <p class="text-slate-400 text-sm font-medium px-2">${slide.desc}</p>
-                </div>
-            `;
-            
-            // Noktaları Güncelle
-            const dotsContainer = document.getElementById('onboardingDots');
-            if(dotsContainer) {
-                dotsContainer.innerHTML = this.slides.map((_, i) => 
-                    `<div class="h-1.5 rounded-full transition-all duration-300 ${i === index ? 'bg-indigo-600 w-6' : 'bg-slate-600 w-1.5'}"></div>`
-                ).join('');
-            }
+        modalInner.className = 'onboarding-shell onboarding-shell--card bg-slate-900 border border-slate-700 w-full max-w-md rounded-3xl shadow-2xl overflow-hidden relative flex flex-col';
+        if (footer) {
+            footer.style.display = 'flex';
+            footer.className = 'onboarding-footer border-t border-slate-700/70 flex flex-col gap-2.5 shrink-0';
+        }
+        container.className = `onboarding-content onboarding-content--card flex-1 min-h-0 flex flex-col items-center justify-between transition-all duration-300${isFinalStep ? ' onboarding-content--final' : ''}`;
 
-            // Buton Güncelle
-            const btn = document.getElementById('btnOnboardingNext');
-            if(btn) {
-                const baseClass = "px-6 py-2 bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl text-sm font-semibold transition shadow-lg flex items-center gap-2 active:scale-95";
-                if (index === this.slides.length - 1) {
-                    btn.innerHTML = `<span>${introEnglish ? 'START' : 'BAŞLA'}</span> <i class="ph-bold ph-check"></i>`;
-                    btn.className = baseClass.replace('bg-indigo-600', 'bg-emerald-600');
-                } else {
-                    btn.innerHTML = `<span>${introEnglish ? 'NEXT' : 'İLERİ'}</span> <i class="ph-bold ph-arrow-right"></i>`;
-                    btn.className = baseClass;
-                }
+        const titleText = (introEnglish && slide.enTitle) ? slide.enTitle : (slide.title || '');
+        const descText = isFinalStep ? '' : ((introEnglish && slide.enDesc !== undefined) ? slide.enDesc : (slide.desc || ''));
+        const privacyText = (introEnglish && slide.enPrivacyNote) ? slide.enPrivacyNote : (slide.privacyNote || '');
+        const privacyHtml = privacyText
+            ? privacyText.split(/\r?\n/).map(line => line.trim()).filter(Boolean).map((line) => {
+                const isParen = /^\(.*\)$/.test(line);
+                return `<span class="${isParen ? 'onboarding-privacy-paren' : 'onboarding-privacy-line'}">${line}</span>`;
+            }).join('')
+            : '';
+        const stepBadgeText = `${stepNumber} / ${totalCards}`;
+        const replayVideoLabel = introEnglish ? 'Intro' : 'Video';
+
+        container.innerHTML = `
+            <div class="onboarding-card-topbar">
+                <span class="onboarding-step-counter" aria-label="${introEnglish ? `Step ${stepNumber} of ${totalCards}` : `Adım ${stepNumber} / ${totalCards}`}">${stepBadgeText}</span>
+                <button type="button" class="onboarding-video-replay-chip" onclick="OnboardingManager.goToSlide(0)" aria-label="${introEnglish ? 'Watch intro video again' : 'Açılış videosunu izle'}">
+                    <i class="ph-fill ph-play-circle" aria-hidden="true"></i>
+                    <span>${replayVideoLabel}</span>
+                </button>
+            </div>
+            <div class="onboarding-visual-stage${isFinalStep ? ' onboarding-visual-stage--final' : ''}">
+                <div class="onboarding-visual-glow" aria-hidden="true"></div>
+                <img src="${imageSrc}" class="onboarding-step-image" alt="${titleText}" decoding="async">
+            </div>
+            <div class="onboarding-text-block${isFinalStep ? ' onboarding-text-block--final' : ''}">
+                <h2 class="onboarding-card-title">${titleText}</h2>
+                ${descText ? `<p class="onboarding-card-desc">${descText}</p>` : ''}
+                ${privacyHtml ? `
+                    <div class="onboarding-privacy-note" role="note">
+                        <i class="ph-fill ph-shield-check" aria-hidden="true"></i>
+                        <div class="onboarding-privacy-body">${privacyHtml}</div>
+                    </div>
+                ` : ''}
+            </div>
+        `;
+
+        // Adım noktaları (sadece 1..5 bilgilendirme kartları)
+        const dotsContainer = document.getElementById('onboardingDots');
+        if (dotsContainer) {
+            dotsContainer.innerHTML = cardSlides.map((card, i) => {
+                const targetSlideIdx = firstCardIdx + i;
+                const active = targetSlideIdx === index;
+                const label = introEnglish ? `Step ${i + 1}` : `Adım ${i + 1}`;
+                return `<button type="button" role="tab" aria-selected="${active}" aria-label="${label}" class="onboarding-dot${active ? ' is-active' : ''}" onclick="OnboardingManager.goToSlide(${targetSlideIdx})"></button>`;
+            }).join('');
+        }
+
+        // Geri / İleri / BAŞLAYALIM butonları
+        const prevBtn = document.getElementById('btnOnboardingPrev');
+        if (prevBtn) {
+            prevBtn.style.display = 'inline-flex';
+            prevBtn.disabled = false;
+            prevBtn.onclick = () => this.prevSlide();
+            const prevLabel = index <= firstCardIdx
+                ? (introEnglish ? 'VIDEO' : 'VİDEO')
+                : (introEnglish ? 'BACK' : 'GERİ');
+            const prevIcon = index <= firstCardIdx ? 'ph-play' : 'ph-arrow-left';
+            prevBtn.innerHTML = `<i class="ph-bold ${prevIcon}" aria-hidden="true"></i><span>${prevLabel}</span>`;
+        }
+
+        const nextBtn = document.getElementById('btnOnboardingNext');
+        if (nextBtn) {
+            nextBtn.onclick = () => this.nextSlide();
+            if (isFinalStep) {
+                nextBtn.className = 'onboarding-btn-primary onboarding-btn-start glk-orange-divider glk-orange-divider--corner-br';
+                nextBtn.innerHTML = `<span>${introEnglish ? "LET'S START" : 'BAŞLAYALIM'}</span><i class="ph-bold ph-arrow-right" aria-hidden="true"></i>`;
+            } else {
+                nextBtn.className = 'onboarding-btn-primary glk-orange-divider glk-orange-divider--corner-br';
+                nextBtn.innerHTML = `<span>${introEnglish ? 'NEXT' : 'İLERİ'}</span><i class="ph-bold ph-arrow-right" aria-hidden="true"></i>`;
             }
         }
     },
 
     replayVideo() {
-        const video = document.getElementById('introVideo');
-        const overlay = document.getElementById('videoEndOverlay');
-        const skipBtn = document.getElementById('skipVideoBtn');
-        const audioBtn = document.getElementById('audioToggleBtn');
-        
-        if(video) {
-            overlay.classList.add('opacity-0', 'pointer-events-none');
-            skipBtn.style.display = 'block';
-            if(audioBtn) audioBtn.style.display = 'flex'; // Tekrar oynatınca ses butonunu geri getir
-            video.currentTime = 0;
-            video.play();
+        this.goToSlide(0);
+    },
+
+    prevSlide() {
+        if (this.currentSlide > 0) {
+            this.goToSlide(this.currentSlide - 1);
         }
     },
-    
+
     nextSlide() {
-        if (this.currentSlide < this.slides.length - 1) {
-            this.currentSlide++;
-            this.renderSlide(this.currentSlide);
+        const slides = this.getSlides();
+        if (this.currentSlide < slides.length - 1) {
+            this.goToSlide(this.currentSlide + 1);
         } else {
             this.finish();
         }
     },
-    
-    finish() {
-        document.getElementById('onboardingModal').style.display = 'none';
-        if (this.openedFromSettings) {
-            this.openedFromSettings = false;
-            const settingsOverlay = document.getElementById('settingsOverlay');
-            if (settingsOverlay) settingsOverlay.style.display = 'flex';
-            return;
-        }
-        localStorage.setItem('hasSeenOnboarding_v3',
-            'profileInitialVisit_v1', 'true');
-        window.ProfilePage?.openInitialProfile();
-        showToast('Hoş Geldiniz! 👋', 'success');
+
+    openProfileCompletion() {
+        const tryOpen = (attempt = 0) => {
+            if (window.ProfilePage && typeof window.ProfilePage.open === 'function') {
+                window.ProfilePage.open('topic-basic');
+                return;
+            }
+            if (attempt < 20) {
+                setTimeout(() => tryOpen(attempt + 1), 80);
+            }
+        };
+        tryOpen(0);
     },
-    
+
+    finish() {
+        this.cleanupVideo();
+        const modal = document.getElementById('onboardingModal');
+        if (modal) {
+            modal.style.display = 'none';
+            modal.classList.add('hidden');
+        }
+        try {
+            localStorage.setItem('hasSeenOnboarding_v3', 'true');
+            localStorage.setItem('profileInitialVisit_v1', 'true');
+        } catch (_) {}
+
+        this.openedFromSettings = false;
+        const settingsOverlay = document.getElementById('settingsOverlay');
+        if (settingsOverlay) settingsOverlay.style.display = 'none';
+
+        this.openProfileCompletion();
+        const isEn = this.getLanguage() === 'en';
+        showToast(isEn ? 'Welcome! 👋' : 'Hoş Geldiniz! 👋', 'success');
+    },
+
     restart() {
-        // Ayarlar menüsünü kapat
         const settingsOverlay = document.getElementById('settingsOverlay');
         this.openedFromSettings = !!(settingsOverlay && settingsOverlay.style.display === 'flex');
         if (settingsOverlay) settingsOverlay.style.display = 'none';
-        // Onboarding'i sıfırla ve aç
-        this.currentSlide = 0;
-        const modal = document.getElementById('onboardingModal');
-        if (modal) {
-            modal.classList.remove('hidden');
-            modal.style.display = 'flex';
-            this.renderSlide(0);
-            const nextBtn = document.getElementById('btnOnboardingNext');
-            if (nextBtn) nextBtn.onclick = () => this.nextSlide();
+        this.openAt(0);
+    },
+
+    refreshLanguage() {
+        const nextLang = this.getLanguage();
+        this.preloadImages(nextLang);
+        if (this.isOpen() && this.activeLanguage !== nextLang) {
+            this.renderSlide(this.currentSlide);
         }
     },
 
-    preloadImages() {
-        this.slides.forEach(s => {
-            if(s.image && !s.image.endsWith('.mp4')) {
-                const img = new Image(); img.src = s.image;
+    preloadImages(langOverride) {
+        const lang = langOverride || this.getLanguage();
+        this.getSlides().forEach(slide => {
+            if (!slide || slide.type === 'video' || !slide.image) return;
+            const src = this.resolveMedia(slide.image, lang);
+            if (src && !/\.(mp4|webm)(\?.*)?$/i.test(src)) {
+                const img = new Image();
+                img.decoding = 'async';
+                img.src = src;
             }
         });
     }
 };
+window.OnboardingManager = OnboardingManager;
 
 // ==========================================
 // 15. KART SIRALAMA (SÜRÜKLE BIRAK)
@@ -11368,7 +11867,7 @@ window.closeOnboarding = () => OnboardingManager.finish();
 // ==========================================
 
 window.onload = function() {
-    const SW_VERSION = '20261202-66-524';
+    const SW_VERSION = '20261207-66-533';
     try {
         // [UX] GLOBAL TİTREŞİM (Sadece mobil + kullanıcı etkileşimi + izin verilebilirse)
         let vibrateAvailable = false;
@@ -11517,7 +12016,8 @@ window.onload = function() {
 
     // UI Dinleyicilerini Başlat (Sadece bir kez)
     document.getElementById('stressLevel')?.addEventListener('input', function() {
-        document.getElementById('stressLevelValue').textContent = this.value;
+        const slv = document.getElementById('stressLevelValue');
+        if (slv) slv.textContent = this.value;
     });
     const sleepEl = document.getElementById('sleepHours');
     if (sleepEl) {
@@ -11768,11 +12268,13 @@ document.getElementById('manualAiPasteSubmit')?.addEventListener('click', import
     // Doktor notları karakter sayacı
     // Profil içi dinamik olaylar (Tek seferlik tanımlama)
     document.getElementById('profGender')?.addEventListener('change', function() {
+        const gynSection = document.getElementById('gynecologicalSection');
+        const gynHistory = document.getElementById('gynecologicalHistory');
         if (this.value === 'kadın') {
-            document.getElementById('gynecologicalSection').classList.remove('hidden');
+            gynSection?.classList.remove('hidden');
         } else {
-            document.getElementById('gynecologicalSection').classList.add('hidden');
-            document.getElementById('gynecologicalHistory').value = '';
+            gynSection?.classList.add('hidden');
+            if (gynHistory) gynHistory.value = '';
         }
     });
     

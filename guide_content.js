@@ -569,7 +569,7 @@ const APP_GUIDE_DATA = [
   },
 
   // =========================================================================
-  // 6. KAYITLAR, RAPORLAR VE HASTA ÖYKÜSÜ
+  // 6. KAYITLAR, RAPORLAR VE SAĞLIK ÖYKÜSÜ
   // =========================================================================
   {
     id: "records-history",
@@ -654,35 +654,83 @@ const APP_GUIDE_DATA = [
 
 const ONBOARDING_SLIDES = [
   {
-    "image": "",
-    "icon": "ph-notebook",
-    "color": "text-blue-400",
-    "bg": "bg-blue-500/10",
-    "title": "KİŞİSEL KAYIT GÜNLÜĞÜ",
-    "desc": "Ölçümlerini ve günlük alışkanlıklarını kendin kaydet. Uygulama tıbbi cihaz değildir; tanı koymaz, tedavi etmez veya hastalık önlemez."
+    "id": "intro-video",
+    "type": "video",
+    "video": {
+      "tr": "./assets/video/intro-tr.mp4",
+      "en": "./assets/video/intro-en.mp4"
+    },
+    "title": "GLK AI",
+    "desc": "Kişisel sağlık takibinizi kolayca yönetin.",
+    "enTitle": "GLK AI",
+    "enDesc": "Manage your personal health tracking with ease."
   },
   {
-    "image": "",
-    "icon": "ph-lock-key",
-    "color": "text-violet-400",
-    "bg": "bg-violet-500/10",
-    "title": "VERİLERİN CİHAZINDA",
-    "desc": "Sağlık kayıtları uygulamadan otomatik gönderilmez. Paylaşacağın metni görüp kendin seçersin."
+    "id": "step-001",
+    "type": "card",
+    "stepNumber": 1,
+    "image": {
+      "tr": "./assets/img/001.webp",
+      "en": "./assets/img/001.webp"
+    },
+    "title": "Profil Sayfalarını Doldurun",
+    "desc": "Doktora sunacağınız sağlık öyküsünün doğru oluşması için profil alanlarını eksiksiz ve doğru bilgilerle doldurun.",
+    "privacyNote": "Siz dışa aktarmayı veya silmeyi seçmediğiniz sürece tüm verileriniz yalnızca bu cihazda saklanır.\n(yerel depolama / IndexedDB)",
+    "enTitle": "Complete Your Profile Pages",
+    "enDesc": "Fill in your profile sections completely and accurately so the health history you share with your doctor is generated properly.",
+    "enPrivacyNote": "Unless you choose to export or delete them, all your data is stored exclusively on this device.\n(local storage / IndexedDB)"
   },
   {
-    "image": "",
-    "icon": "ph-book-open",
-    "color": "text-emerald-400",
-    "bg": "bg-emerald-500/10",
-    "title": "KULLANIM VE GİZLİLİK",
-    "desc": "Kılavuza ve gizlilik açıklamasına menüden ulaşabilirsin. Tıbbi tavsiye, tanı ve tedavi için sağlık uzmanına danış."
+    "id": "step-002",
+    "type": "card",
+    "stepNumber": 2,
+    "image": {
+      "tr": "./assets/img/002TR.webp",
+      "en": "./assets/img/002EN.webp"
+    },
+    "title": "Kişiye Özel Hesaplama ve Raporlar",
+    "desc": "Bilgilerinizi bir kez girdiğinizde tüm hesaplamalar ve raporlar size göre uyarlanır.",
+    "enTitle": "Personalized Calculations & Reports",
+    "enDesc": "Once you enter your details, all calculations and reports are tailored specifically to you."
   },
   {
-    "image": "",
-    "icon": "ph-user",
-    "color": "text-emerald-400",
-    "bg": "bg-emerald-500/10",
-    "title": "TEMEL BİLGİLERİNİ GİR",
-    "desc": "Kişisel takip hedefleri isteğe bağlıdır. Hatırlatmaları kendi seçtiğin saatlere kurabilirsin."
+    "id": "step-003",
+    "type": "card",
+    "stepNumber": 3,
+    "image": {
+      "tr": "./assets/img/003TR.webp",
+      "en": "./assets/img/003EN.webp"
+    },
+    "title": "Kişiye Özel Takipler",
+    "desc": "Ölçümlerinizi ve günlük alışkanlıklarınızı kaydedin.",
+    "enTitle": "Personalized Tracking",
+    "enDesc": "Record your measurements and daily habits."
+  },
+  {
+    "id": "step-004",
+    "type": "card",
+    "stepNumber": 4,
+    "image": {
+      "tr": "./assets/img/004TR.webp",
+      "en": "./assets/img/004EN.webp"
+    },
+    "title": "Kullanım Detayları",
+    "desc": "Uygulamada takıldığınız herhangi bir işlevin kullanımını sol üstteki logonun yanındaki kılavuz linkini açarak detaylı olarak öğrenebilirsiniz.",
+    "enTitle": "Usage Details",
+    "enDesc": "You can learn how to use any feature in detail by opening the guide link next to the logo in the top-left corner."
+  },
+  {
+    "id": "step-005",
+    "type": "card",
+    "stepNumber": 5,
+    "isFinalCta": true,
+    "image": {
+      "tr": "./assets/img/005TR.webp",
+      "en": "./assets/img/005EN.webp"
+    },
+    "title": "BAŞLAYALIM",
+    "desc": "",
+    "enTitle": "LET'S START",
+    "enDesc": ""
   }
 ];

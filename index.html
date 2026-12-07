@@ -68,19 +68,19 @@
     <script src="./assets/libs/marked.min.js"></script>
     <script src="./assets/libs/sortable.min.js"></script>
     <script src="yemekler.js"></script> 
-    <script src="guide_content.js?v=66.517"></script>
+    <script src="guide_content.js?v=66.532"></script>
     <script src="guide-en.js?v=66.513"></script>
     <script src="app-utils.js?v=66.482"></script>
     <script src="activity-catalog.js?v=66.482"></script>
     <script src="activity-catalog-details.js?v=66.482"></script>
     <script src="activity-energy.js?v=66.482"></script>
-    <script src="app.js?v=66.524"></script>
+    <script src="app.js?v=66.533"></script>
     <script src="food-nutrients.js?v=66.498"></script>
-    <script src="language-test.js?v=66.503"></script>
+    <script src="language-test.js?v=66.532"></script>
     <script src="food-lists.js?v=66.506"></script>
     <script src="diet-plan.js?v=66.501"></script>
     <script src="custom-cuisine.js"></script>
-    <script src="health-report.js?v=66.521"></script>
+    <script src="health-report.js?v=66.530"></script>
     <script src="alternative-report.js?v=66.482"></script>
     <script defer src="duration-wheel.js?v=66.485"></script>
     <script defer src="medication-editor.js?v=66.505"></script>
@@ -89,10 +89,10 @@
     <script defer src="profile-wizard.js?v=66.521"></script>
     <script defer src="universal-wheel.js?v=66.485"></script>
     <script defer src="body-tracker.js?v=66.520"></script>
-    <script defer src="profile-page.js?v=66.523"></script>
+    <script defer src="profile-page.js?v=66.533"></script>
     <script defer src="profile-inputs.js?v=66.493"></script>
 
-    <link rel="stylesheet" href="style.css?v=66.524">
+    <link rel="stylesheet" href="style.css?v=66.532">
     
     <style>
         /* Profilim bölümündeki tüm label'lar için standart font ve hizalama */
@@ -201,7 +201,7 @@
     </div>
 
     <header id="appHeader" class="p-3 pb-2 flex justify-between items-center no-print">
-        <div class="overflow-hidden mr-2 cursor-pointer active:scale-95 transition-transform" onclick="openGuideModal()" title="Kullanım Rehberi">
+        <div id="headerGuideTrigger" class="overflow-hidden mr-2 cursor-pointer active:scale-95 transition-transform" role="button" tabindex="0" onclick="openGuideModal()" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openGuideModal();}" title="Kullanım Rehberi" data-test-title-tr="Kullanım Rehberi" data-test-title-en="User Guide" aria-label="Kullanım Rehberi" data-test-aria-label-tr="Kullanım Rehberi" data-test-aria-label-en="User Guide">
             <h1 class="text-lg md:text-xl font-black text-white flex items-center gap-1 md:gap-1.5 whitespace-nowrap glk-flash-heading">
                 <span class="glk-flash-bar">|</span><span class="glk-flash-text">GLK</span><i class="ph-fill ph-heartbeat animate-pulse glk-flash-heart" aria-hidden="true"></i><span class="glk-flash-text notranslate" translate="no">AI</span><span class="glk-flash-bar">|</span><span class="text-xs text-indigo-300 ml-1" data-test-tr="ⓘ Kılavuz" data-test-en="ⓘ Guide">ⓘ Kılavuz</span>
             </h1>
@@ -1236,22 +1236,28 @@
     </div>
 
     <!-- YENİ: ONBOARDING (KARŞILAMA) MODALI -->
-    <div id="onboardingModal" class="fixed inset-0 bg-black/95 hidden items-center justify-center z-[200] no-print animate-fade-in">
-        <div class="bg-slate-900 border border-indigo-500/30 w-full max-w-sm rounded-3xl shadow-2xl overflow-hidden relative">
+    <div id="onboardingModal" class="fixed inset-0 bg-black/95 hidden items-center justify-center z-[200] no-print animate-fade-in" role="dialog" aria-modal="true" aria-label="Tanıtım" data-test-aria-label-tr="Tanıtım" data-test-aria-label-en="Introduction">
+        <div class="onboarding-shell bg-slate-900 border border-slate-700 w-full max-w-md rounded-3xl shadow-2xl overflow-hidden relative flex flex-col">
             <!-- Slide İçeriği -->
-            <div id="onboardingContent" class="p-8 text-center flex flex-col items-center min-h-[320px] justify-center transition-all duration-300">
+            <div id="onboardingContent" class="onboarding-content flex-1 min-h-0 flex flex-col items-center justify-center transition-all duration-300">
                 <!-- JS ile doldurulacak -->
             </div>
             
             <!-- Alt Navigasyon -->
-            <div class="p-4 bg-slate-800/50 border-t border-slate-700/50 flex justify-between items-center">
-                <button onclick="closeOnboarding()" data-test-tr="ATLA" data-test-en="SKIP" class="text-slate-500 text-xs font-bold hover:text-white px-3 py-2 transition-colors">ATLA</button>
-                <div class="flex gap-1.5" id="onboardingDots">
-                    <!-- JS ile doldurulacak -->
+            <div id="onboardingFooter" class="onboarding-footer border-t border-slate-700/70 flex flex-col gap-2.5 shrink-0">
+                <div class="onboarding-progress-row flex items-center justify-center gap-2">
+                    <div class="flex items-center gap-1.5" id="onboardingDots" role="tablist" aria-label="Bilgilendirme adımları" data-test-aria-label-tr="Bilgilendirme adımları" data-test-aria-label-en="Onboarding steps">
+                        <!-- JS ile doldurulacak -->
+                    </div>
                 </div>
-                <button id="btnOnboardingNext" class="bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold px-5 py-2.5 rounded-xl transition shadow-lg shadow-indigo-900/20 flex items-center gap-2 active:scale-95">
-                    <span>İLERİ</span> <i class="ph-bold ph-arrow-right"></i>
-                </button>
+                <div class="onboarding-actions glk-orange-divider-actions">
+                    <button type="button" id="btnOnboardingPrev" onclick="OnboardingManager.prevSlide()" class="onboarding-btn-secondary">
+                        <i class="ph-bold ph-arrow-left" aria-hidden="true"></i> <span>GERİ</span>
+                    </button>
+                    <button type="button" id="btnOnboardingNext" class="onboarding-btn-primary glk-orange-divider glk-orange-divider--corner-br">
+                        <span>İLERİ</span> <i class="ph-bold ph-arrow-right" aria-hidden="true"></i>
+                    </button>
+                </div>
             </div>
         </div>
     </div>
@@ -1522,7 +1528,7 @@
   <div class="privacy-dialog-body">
     <div class="privacy-lang-tr" lang="tr">
       <section class="privacy-card"><h3>Kullanım amacı</h3><p>GLKAI, kullanıcının kendi girdiği ölçümleri, alışkanlıkları ve notları kaydetmesi, görüntülemesi, dışa aktarması ve kendi belirlediği zamanlara hatırlatma kurması için kişisel bir günlük olarak tasarlanmıştır. Tıbbi cihaz değildir; herhangi bir hastalığı teşhis etmez, tedavi etmez, iyileştirmez veya önlemez. Tıbbi tavsiye, tanı ve tedavi için sağlık uzmanına danışın.</p><p>Uygulama telefonla kan şekeri veya tansiyon ölçmez. Başka bir cihazda gördüğünüz sonuçları girersiniz. Grafikler ve matematiksel özetler klinik yorum, risk puanı veya hastalık izleme alarmı değildir. Kalori, besin ve MET enerji değerleri yaklaşık tahminlerdir; kişisel tedavi ve güvenli egzersiz reçetesi değildir.</p></section>
-      <section class="privacy-card"><h3>Cihazda saklanan bilgiler</h3><p>Girdiğiniz profil, sağlık geçmişi, ilaçlar, günlük kayıtlar, tercihler ve hatırlatmalar bu tarayıcının yerel depolamasında saklanır. Uygulama kodunda bunları geliştiriciye, reklama veya analiz hizmetine otomatik gönderen bir işlem yoktur. Kayıtlar kendiliğinden geliştiriciye ulaşmaz. Web sürümünün açılması sırasında barındırma hizmeti teknik bağlantı kayıtları tutabilir; bu, kayıtlarınızdaki sağlık bilgilerinin otomatik gönderilmesi anlamına gelmez.</p></section>
+      <section class="privacy-card"><h3>Cihazda saklanan bilgiler</h3><p>Siz dışa aktarmayı veya silmeyi seçmediğiniz sürece girdiğiniz profil, sağlık öyküsü, ilaçlar, günlük kayıtlar, tahlil belgeleri, tercihler ve hatırlatmalar yalnızca bu cihazda (tarayıcının yerel depolaması ve IndexedDB) saklanır. Uygulama kodunda bunları geliştiriciye, reklama veya analiz hizmetine otomatik gönderen bir işlem yoktur. Kayıtlar kendiliğinden geliştiriciye ulaşmaz. Web sürümünün açılması sırasında barındırma hizmeti teknik bağlantı kayıtları tutabilir; bu, kayıtlarınızdaki sağlık bilgilerinin otomatik gönderilmesi anlamına gelmez.</p></section>
       <section class="privacy-card"><h3>Paylaşım sizin seçiminizdir</h3><p>Rapor, yedek dosyası, pano ve yazdırma işlemleri kişisel bilgilerinizi içerebilir. Dış yapay zekâ paylaşımında önce bilgileri seçip metni kontrol edebilirsiniz; profil bilgileri başlangıçta seçili değildir. Kopyalama metni panoya koyar. Bir dış hizmete yapıştırıp gönderdiğinizde veya dosyayı paylaştığınızda alıcının koşulları ve veriyi işleme biçimi geçerlidir. Otomatik yükleme yapılmaz. Yiyecek listesi sihirbazı da sizin seçtiğiniz istemi kopyalar; sağlık geçmişiniz otomatik eklenmez.</p></section>
       <section class="privacy-card"><h3>Silme, yedekleme ve cihaz güvenliği</h3><p>Kaydı ilgili çöp düğmesiyle, bütün uygulama verilerini Ayarlar ve Veri bölümündeki silme işlemiyle kaldırabilirsiniz. Tarayıcı verilerini temizlemek veya uygulamayı kaldırmak kayıtları kaybettirebilir. Yedekler otomatik değildir; dışa aktardığınız dosyaları ve paylaştığınız kopyaları ayrıca silmelisiniz. Yerel kayıtlar için bu web sürümü uygulamaya özel şifreleme veya erişim kilidi sağlamaz; cihaz kilidinizi ve güvenli yedek saklamayı kullanın.</p></section>
       <section class="privacy-card"><h3>Hatırlatmalar ve doğruluk</h3><p>Hatırlatmalar seçtiğiniz saatlere dayanır; doz veya tedavi zamanını uygulama belirlemez. Tarayıcı, işletim sistemi ve izinler bildirimleri engelleyebilir. Bu sürüm kritik ilaçların tek hatırlatma yöntemi veya acil izleme sistemi olarak kullanılmamalıdır. Kaçınma rozeti bilinen yemek adı/tarif eşleşmesini gösterir; rozetin olmaması yiyeceğin alerjen içermediği veya güvenli olduğu anlamına gelmez.</p></section>
@@ -1531,7 +1537,7 @@
     </div>
     <div class="privacy-lang-en" lang="en" hidden>
       <section class="privacy-card"><h3>Intended use</h3><p>GLKAI is a personal diary for manually recording, displaying and exporting entries and setting reminders at times chosen by the user. It is not a medical device and does not diagnose, treat, cure or prevent any medical condition. Consult a healthcare professional for medical advice, diagnosis or treatment.</p><p>The app does not measure glucose or blood pressure with your phone. You enter readings from another device. Charts and arithmetic summaries are not clinical interpretations, risk scores or disease-monitoring alerts. Calories, nutrients and MET energy figures are approximate estimates, not personalised treatment or safe exercise prescriptions.</p></section>
-      <section class="privacy-card"><h3>On-device storage</h3><p>Your profile, health history, medicines, diary, preferences and reminders are stored in this browser's local storage. The app code does not automatically transmit these entries to the developer, advertisers or analytics providers. Opening the website may generate technical access logs with the hosting provider; it does not automatically upload your health entries.</p></section>
+      <section class="privacy-card"><h3>On-device storage</h3><p>Unless you choose to export or delete them, your profile, health history, medicines, lab documents, diary, preferences and reminders are stored exclusively on this device (browser local storage and IndexedDB). The app code does not automatically transmit these entries to the developer, advertisers or analytics providers. Opening the website may generate technical access logs with the hosting provider; it does not automatically upload your health entries.</p></section>
       <section class="privacy-card"><h3>User-initiated sharing</h3><p>Reports, backup files, clipboard text and printouts may contain personal information. For external AI sharing, select the information and review the text first; profile information is initially unchecked. Copying puts text on the clipboard. If you paste and send it to another service or share a file, the recipient's terms and data practices apply. There is no automatic upload. Food-list prompts do not automatically include health history.</p></section>
       <section class="privacy-card"><h3>Deletion and security</h3><p>Delete individual entries using their trash controls, or all app data in Settings and Data. Clearing browser storage or uninstalling may lose entries. Backups are user initiated; exported files and shared copies must be deleted separately. This web version does not provide app-specific encryption or an access lock for stored entries. Use device security and protect backup files.</p></section>
       <section class="privacy-card"><h3>Reminders and limitations</h3><p>The app does not determine medicine doses or treatment times. Notifications depend on browser, operating system and permissions and may fail. Do not use this version as the only reminder for critical medicines or as an emergency monitor. Avoidance badges indicate known food-name/recipe matches; absence of a badge does not guarantee allergen safety.</p></section>

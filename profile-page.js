@@ -2,6 +2,7 @@
 (() => {
 'use strict';
 const clone = value => JSON.parse(JSON.stringify(value));
+const esc = x => String(x ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const en = () => window.GLKOAITestLanguage?.currentLang === 'en';
 const say = (tr, english) => en() ? english : tr;
 const modules = [
@@ -749,6 +750,10 @@ function textChoice(q,topic,wrap,a,id,update){
   if(Array.isArray(a[q.id]))a[q.id]=a[q.id].map(v=>legacyCuisineMap[v]||v);
  }
  if(topic.id+'.'+q.id!=='tests.name'){const choices={...a,[q.id]:Array.isArray(a[q.id])?[...a[q.id]]:a[q.id]?[a[q.id]]:[]};multiDropdown({...q,options:values.map(v=>[v,v,profileChoiceLabel(v)]),exclusiveValues:['Devam eden etki yok','İmplant yok','Belirli bir hedefim yok','Özel beslenme tercihim yok','Kaçındığım yiyecek yok']},wrap,choices,id,value=>{choices[q.id]=value;update(value);});return true;}
+ if(topic.id+'.'+q.id==='tests.name'){
+  const customNames=window.AppStore?.getCustomLabNames?.()||[];
+  values=[...new Set([...values,...customNames])];
+ }
  const select=node('select',null,wrap);select.id=id;
  const blank=node('option',say('Seç','Select'),select);blank.value='';
  for(const value of values){const option=node('option',profileChoiceLabel(value),select);option.value=value;}
@@ -759,7 +764,10 @@ function textChoice(q,topic,wrap,a,id,update){
  const selected=node('div',null,wrap,'profile-selected-choices');
  const paint=()=>{selected.replaceChildren();if(!a[q.id])return;const row=node('div',null,selected,'profile-choice-row');node('span',profileChoiceLabel(a[q.id]),row);trashButton(row,say('Kaldır','Remove'),()=>{update('');input.value='';select.value='';paint();});};
  select.addEventListener('change',()=>{if(select.value!=='__custom__')paint();});
- searchableChoice(select,id,name=>{input.hidden=true;select.value='';update(name);paint();});input.hidden=true;paint();return true;
+ searchableChoice(select,id,name=>{
+  const savedName=topic.id+'.'+q.id==='tests.name'?persistCustomLabNameIfNeeded(name,'profilePage'):name;
+  input.hidden=true;select.value='';update(savedName);paint();
+ });input.hidden=true;paint();return true;
 }
 function multiDropdown(q,wrap,a,id,update){
  const select=node('select',null,wrap);select.id=id;const blank=node('option',say('Seçenek ekle','Add a choice'),select);blank.value='';
@@ -1058,16 +1066,351 @@ function openAttachmentLightbox(attachment){
  window.GLKTransition?.enter(dialog);
 }
 
+function foldLabTestName(value){
+ return String(value||'').trim().toLocaleLowerCase('tr').normalize('NFD').replace(/\p{M}/gu,'').replace(/ı/g,'i');
+}
+
+function isPresetLabTestName(rawName){
+ const key=foldLabTestName(rawName);
+ if(!key)return false;
+ return (fieldLists['tests.name']||[]).some(v=>foldLabTestName(v)===key||foldLabTestName(profileChoiceLabel(v))===key);
+}
+
+function persistCustomLabNameIfNeeded(rawName,source='labNamePicker'){
+ const clean=String(rawName||'').trim();
+ if(!clean)return '';
+ const key=foldLabTestName(clean);
+ for(const v of (fieldLists['tests.name']||[])){
+  const lbl=profileChoiceLabel(v);
+  if(foldLabTestName(lbl)===key||foldLabTestName(v)===key)return lbl;
+ }
+ const saved=window.AppStore?.addCustomLabName?.(clean,{source});
+ return saved||clean;
+}
+
+function attachLabNamePicker(input,pickerOpts={}){
+ if(!input||input.dataset.labNamePickerReady==='1')return;
+ input.dataset.labNamePickerReady='1';
+ input.removeAttribute('list');
+ input.type='search';
+ input.autocomplete='off';
+ input.readOnly=false;
+ input.removeAttribute('inputmode');
+ input.placeholder=say('Ara veya ekle','Search or add');
+ input.setAttribute('role','combobox');
+ input.setAttribute('aria-autocomplete','list');
+ input.setAttribute('aria-expanded','false');
+ const baseId=input.id||('labNameSearch-'+(++accordionSequence));
+ if(!input.id)input.id=baseId;
+ const parent=input.parentElement;
+ const host=node('div',null,null,'profile-activity-search profile-activity-search-with-add profile-searchable-choice lab-name-search-host');
+ if(parent){
+  parent.insertBefore(host,input);
+  host.append(input);
+ }
+ const list=node('div',null,host,'profile-activity-results');
+ list.id=baseId+'-results';
+ list.hidden=true;
+ list.setAttribute('role','listbox');
+ input.setAttribute('aria-controls',list.id);
+
+ const fold=foldLabTestName;
+ const focusListRow=el=>{
+  if(!el)return false;
+  const target=el.classList?.contains('lab-name-option-row')
+   ? el.querySelector('.profile-activity-result')
+   : (el.classList?.contains('lab-name-inline-editor') ? el.querySelector('.lab-name-rename-input') : el);
+  if(target&&typeof target.focus==='function'){target.focus();return true;}
+  return false;
+ };
+ const buildBaseItems=()=>{
+  const seen=new Set();
+  const labels=[];
+  const pushLabel=raw=>{
+   const clean=String(raw||'').trim();
+   if(!clean)return;
+   const key=fold(clean);
+   if(seen.has(key))return;
+   seen.add(key);
+   labels.push(clean);
+  };
+  for(const v of (fieldLists['tests.name']||[]))pushLabel(profileChoiceLabel(v));
+  for(const customName of (window.AppStore?.getCustomLabNames?.()||[]))pushLabel(customName);
+  for(const rec of (window.AppStore?.getLabs?.()||[])){
+   if(rec?.answers?.entryType!=='bundle'&&rec?.answers?.name)pushLabel(rec.answers.name);
+  }
+  const collator=new Intl.Collator(en()?'en':'tr',{sensitivity:'base',numeric:true});
+  labels.sort((a,b)=>collator.compare(a,b));
+  return labels;
+ };
+
+ const findExactMatch=(raw,base=buildBaseItems())=>{
+  const key=fold(raw);
+  if(!key)return '';
+  return base.find(lbl=>fold(lbl)===key)||'';
+ };
+
+ const commitSelection=(raw,persistIfCustom=false)=>{
+  const trimmed=String(raw||'').trim();
+  if(!trimmed){input.focus?.();return;}
+  const base=buildBaseItems();
+  const exact=findExactMatch(trimmed,base);
+  const resolved=exact||(persistIfCustom?persistCustomLabNameIfNeeded(trimmed,'labNamePicker'):trimmed);
+  input.value=resolved;
+  input.dispatchEvent(new Event('input',{bubbles:true}));
+  input.dispatchEvent(new Event('change',{bubbles:true}));
+  close();
+ };
+
+ const addBtn=button('+ '+say('Ekle','Add'),host,()=>{
+  commitSelection(input.value,true);
+ },'profile-activity-add');
+ addBtn.id=baseId+'-add';
+ addBtn.hidden=true;
+ addBtn.addEventListener('pointerdown',e=>e.preventDefault());
+
+ const getMatches=(forceAll=false,base=buildBaseItems())=>{
+  if(forceAll)return base;
+  const words=fold(input.value).split(/\s+/).filter(Boolean);
+  if(!words.length)return base;
+  return base.filter(label=>words.every(word=>fold(label).includes(word)));
+ };
+ const syncAdd=(base=buildBaseItems())=>{
+  const trimmed=String(input.value||'').trim();
+  const show=trimmed.length>0&&!findExactMatch(trimmed,base);
+  addBtn.hidden=!show;
+  host.classList.toggle('has-conditional-add',show);
+  return show;
+ };
+ let editingCustomKey=null;
+ const close=()=>{
+  editingCustomKey=null;
+  list.hidden=true;
+  input.setAttribute('aria-expanded','false');
+  syncAdd();
+ };
+ const paint=(forceAll=false)=>{
+  list.replaceChildren();
+  const base=buildBaseItems();
+  const matches=getMatches(forceAll,base);
+  const trimmed=String(input.value||'').trim();
+  const selectedKey=fold(trimmed);
+  const canAdd=syncAdd(base);
+  if(canAdd){
+   const addOption=button('',list,event=>{
+    event.preventDefault?.();
+    event.stopPropagation?.();
+    commitSelection(trimmed,true);
+   },'profile-activity-result is-custom-add-option');
+   addOption.setAttribute('role','option');
+   addOption.setAttribute('aria-selected','false');
+   addOption.setAttribute('aria-label',say('Yeni tahlil ekle: ','Add custom test: ')+trimmed);
+   const addIcon=node('i',null,addOption);
+   addIcon.className='ph-fill ph-plus';
+   addIcon.setAttribute('aria-hidden','true');
+   node('span',say(`"${trimmed}" — Yeni Tahlil Ekle`,`Add "${trimmed}" as New Test`),addOption);
+   addOption.addEventListener('pointerdown',e=>e.preventDefault());
+   addOption.addEventListener('keydown',e=>{
+    if(e.key==='Escape'){e.preventDefault();e.stopPropagation();close();input.focus?.();}
+    else if(e.key==='ArrowDown'){e.preventDefault();focusListRow(addOption.nextElementSibling);}
+    else if(e.key==='ArrowUp'){e.preventDefault();input.focus?.();}
+   });
+  }
+  for(const label of matches){
+   const labelKey=fold(label);
+   const isSelected=!!selectedKey&&labelKey===selectedKey;
+   const isCustom=!isPresetLabTestName(label);
+   if(isCustom&&editingCustomKey===labelKey){
+    const editRow=node('div',null,list,'lab-name-inline-editor');
+    const renameInp=node('input',null,editRow,'lab-name-rename-input');
+    renameInp.type='text';
+    renameInp.value=label;
+    renameInp.setAttribute('aria-label',say('Tahlil adını düzenle','Rename lab test'));
+    const commitRename=()=>{
+     const nextClean=String(renameInp.value||'').trim();
+     if(!nextClean){renameInp.focus?.();return;}
+     const nextIsPreset=isPresetLabTestName(nextClean);
+     const presetCanon=nextIsPreset?persistCustomLabNameIfNeeded(nextClean,'labNamePicker'):nextClean;
+     const prevCustomNames=(window.AppStore?.getCustomLabNames?.()||[]).slice();
+     const hadOldCustom=prevCustomNames.some(c=>fold(c)===labelKey);
+     const hadNewCustom=prevCustomNames.some(c=>fold(c)===fold(presetCanon));
+     const affectedIds=(window.AppStore?.getLabs?.()||[])
+      .filter(r=>r?.answers?.entryType!=='bundle'&&fold(r?.answers?.name)===labelKey)
+      .map(r=>String(r.id));
+     const renamed=window.AppStore?.renameCustomLabName?.(label,presetCanon,{isPreset:nextIsPreset,source:'labNamePicker'})||presetCanon;
+     if(typeof pickerOpts.onCustomRenamed==='function'){
+      pickerOpts.onCustomRenamed({oldName:label,newName:renamed,isPreset:nextIsPreset,hadOldCustom,hadNewCustom,affectedIds});
+     }
+     if(fold(input.value)===labelKey){
+      input.value=renamed;
+      input.dispatchEvent(new Event('input',{bubbles:true}));
+      input.dispatchEvent(new Event('change',{bubbles:true}));
+     }
+     editingCustomKey=null;
+     paint(true);
+     input.focus?.();
+    };
+    const saveRenameBtn=button('',editRow,e=>{e.preventDefault?.();e.stopPropagation?.();commitRename();},'lab-name-rename-save');
+    saveRenameBtn.setAttribute('aria-label',say('Adı kaydet','Save name'));
+    saveRenameBtn.innerHTML='<i class="ph-bold ph-check" aria-hidden="true"></i>';
+    saveRenameBtn.addEventListener('pointerdown',e=>e.preventDefault());
+    const cancelRenameBtn=button('',editRow,e=>{e.preventDefault?.();e.stopPropagation?.();editingCustomKey=null;paint(true);input.focus?.();},'lab-name-rename-cancel');
+    cancelRenameBtn.setAttribute('aria-label',say('İptal','Cancel'));
+    cancelRenameBtn.innerHTML='<i class="ph-bold ph-x" aria-hidden="true"></i>';
+    cancelRenameBtn.addEventListener('pointerdown',e=>e.preventDefault());
+    renameInp.addEventListener('keydown',e=>{
+     if(e.key==='Enter'){e.preventDefault();e.stopPropagation();commitRename();}
+     else if(e.key==='Escape'){e.preventDefault();e.stopPropagation();editingCustomKey=null;paint(true);input.focus?.();}
+    });
+    setTimeout(()=>{renameInp.focus?.();renameInp.select?.();},10);
+    continue;
+   }
+   const rowHost=isCustom?node('div',null,list,'lab-name-option-row'+(isSelected?' is-selected':'')):list;
+   const item=button('',rowHost,event=>{
+    event.preventDefault?.();
+    event.stopPropagation?.();
+    commitSelection(label,false);
+   },'profile-activity-result'+(isSelected?' is-selected':''));
+   item.setAttribute('role','option');
+   item.setAttribute('aria-selected',String(isSelected));
+   item.setAttribute('aria-label',label);
+   const icon=node('i',null,item);
+   icon.className=isSelected?'ph-fill ph-check-circle':'ph-fill ph-plus';
+   icon.setAttribute('aria-hidden','true');
+   node('span',label,item);
+   item.addEventListener('pointerdown',e=>e.preventDefault());
+   item.addEventListener('keydown',e=>{
+    if(e.key==='Escape'){e.preventDefault();e.stopPropagation();close();input.focus?.();}
+    else if(e.key==='ArrowDown'){e.preventDefault();focusListRow(rowHost===list?item.nextElementSibling:rowHost.nextElementSibling);}
+    else if(e.key==='ArrowUp'){e.preventDefault();const prevEl=rowHost===list?item.previousElementSibling:rowHost.previousElementSibling;if(!focusListRow(prevEl))input.focus?.();}
+   });
+   if(isCustom){
+    const actWrap=node('div',null,rowHost,'lab-name-option-actions');
+    const editBtn=button('',actWrap,e=>{
+     e.preventDefault?.();
+     e.stopPropagation?.();
+     editingCustomKey=labelKey;
+     paint(true);
+    },'lab-name-edit-btn');
+    editBtn.setAttribute('aria-label',say('Tahlil adını düzenle: ','Rename test: ')+label);
+    editBtn.title=say('Yeniden adlandır','Rename');
+    editBtn.innerHTML='<i class="ph-bold ph-pencil-simple" aria-hidden="true"></i>';
+    editBtn.addEventListener('pointerdown',e=>e.preventDefault());
+    const delBtn=button('',actWrap,e=>{
+     e.preventDefault?.();
+     e.stopPropagation?.();
+     const matchingLabs=(window.AppStore?.getLabs?.()||[]).filter(r=>r?.answers?.entryType!=='bundle'&&fold(r?.answers?.name)===labelKey);
+     const deletedLabIds=matchingLabs.map(r=>String(r.id));
+     const confirmMsg=matchingLabs.length>0
+      ? say(`“${label}” özel tahlil adı listeden ve bu ada bağlı ${matchingLabs.length} tahlil kaydı tüm ekleriyle birlikte kalıcı olarak silinsin mi?`,`Permanently delete custom test “${label}” and its ${matchingLabs.length} linked lab record(s) with all attachments?`)
+      : say(`“${label}” özel tahlil adı listeden kalıcı olarak silinsin mi?`,`Permanently remove custom test “${label}” from the list?`);
+     const runDelete=async()=>{
+      await window.AppStore?.deleteCustomLabName?.(label,{deleteMatchingLabs:matchingLabs.length>0,source:'labNamePicker'});
+      if(typeof pickerOpts.onCustomDeleted==='function'){
+       pickerOpts.onCustomDeleted({label,labelKey,deletedLabIds});
+      }
+      if(fold(input.value)===labelKey){
+       input.value='';
+       input.dispatchEvent(new Event('input',{bubbles:true}));
+       input.dispatchEvent(new Event('change',{bubbles:true}));
+      }
+      editingCustomKey=null;
+      paint(true);
+      input.focus?.();
+     };
+     if(typeof UIEnhancer!=='undefined'&&typeof UIEnhancer.showConfirm==='function'){
+      UIEnhancer.showConfirm(confirmMsg,runDelete,say('Özel tahlil adını sil','Delete custom test name'),say('Sil','Delete'));
+     }else{
+      runDelete();
+     }
+    },'lab-name-delete-btn');
+    delBtn.setAttribute('aria-label',say('Özel tahlil adını sil: ','Delete custom test: ')+label);
+    delBtn.title=say('Sil','Delete');
+    delBtn.innerHTML='<i class="ph-bold ph-trash" aria-hidden="true"></i>';
+    delBtn.addEventListener('pointerdown',e=>e.preventDefault());
+   }
+  }
+  const hasVisibleRows=matches.length>0||canAdd;
+  list.hidden=!hasVisibleRows;
+  input.setAttribute('aria-expanded',String(hasVisibleRows));
+ };
+
+ input.addEventListener('click',()=>{
+  const base=buildBaseItems();
+  const isExactPreset=!!findExactMatch(input.value,base);
+  paint(isExactPreset);
+ });
+ input.addEventListener('input',()=>{editingCustomKey=null;paint(false);});
+ input.addEventListener('keydown',e=>{
+  if(e.key==='Escape'&&!list.hidden){
+   e.preventDefault();e.stopPropagation();close();
+  }else if(e.key==='ArrowDown'){
+   e.preventDefault();
+   if(list.hidden)paint(false);
+   focusListRow(list.children[0]);
+  }else if(e.key==='Enter'&&!list.hidden){
+   e.preventDefault();
+   const trimmed=String(input.value||'').trim();
+   if(!trimmed){close();return;}
+   commitSelection(trimmed,true);
+  }
+ });
+ host.addEventListener('focusout',e=>{
+  const confirmDlg=document.getElementById('customConfirmModal');
+  if(confirmDlg&&(confirmDlg.open||!confirmDlg.classList.contains('hidden')))return;
+  if(!host.contains(e.relatedTarget))close();
+ });
+ syncAdd();
+}
+
 const LabRepositoryModal=(()=>{
- let pendingFiles=[],removedIds=[],editingId=null,modalSource='profile',onSavedCallback=null;
+ let pendingFiles=[],removedIds=[],editingId=null,modalSource='profile',onSavedCallback=null,inlineRenameUndoStack=[],didSave=false;
+ function revertInlineRenames(){
+  if(!inlineRenameUndoStack.length||!window.AppStore?.updateProfile)return;
+  const steps=inlineRenameUndoStack.slice().reverse();
+  inlineRenameUndoStack=[];
+  const nowIso=new Date().toISOString();
+  const localToday=new Date().toLocaleDateString('en-CA');
+  window.AppStore.updateProfile(profile=>{
+   const testsTopic=(profile.clinicalWizard.topics.tests||={entries:[]});
+   let customList=Array.isArray(testsTopic.customNames)?testsTopic.customNames.slice():[];
+   for(const step of steps){
+    const oldKey=foldLabTestName(step.oldName);
+    const newKey=foldLabTestName(step.newName);
+    if(!step.hadNewCustom&&!step.isPreset){
+     customList=customList.filter(item=>foldLabTestName(item)!==newKey);
+    }
+    if(step.hadOldCustom&&!customList.some(item=>foldLabTestName(item)===oldKey)){
+     customList.push(step.oldName);
+    }
+    if(Array.isArray(testsTopic.entries)&&Array.isArray(step.affectedIds)&&step.affectedIds.length){
+     const idSet=new Set(step.affectedIds.map(String));
+     for(const rec of testsTopic.entries){
+      if(!rec?.answers||rec.answers.entryType==='bundle')continue;
+      if(idSet.has(String(rec.id))&&foldLabTestName(rec.answers.name)===newKey){
+       rec.answers.name=step.oldName;
+       rec.updatedAt=nowIso;
+       rec.updatedLocalDate=localToday;
+      }
+     }
+    }
+   }
+   testsTopic.customNames=customList;
+   testsTopic.updatedAt=nowIso;
+   testsTopic.updatedLocalDate=localToday;
+  },{source:modalSource,scope:'labs',fieldKey:'tests'});
+ }
  function ensureDialog(){
   let dialog=document.getElementById('labRepositoryDialog');
   if(!dialog){
    dialog=node('dialog',null,document.body,'app-quick-modal lab-repo-dialog');
    dialog.id='labRepositoryDialog';
    dialog.addEventListener('close',()=>{
+    if(!didSave&&inlineRenameUndoStack.length){
+     try{revertInlineRenames();}catch(_){}
+    }
     window.LabPreviewRegistry?.revokeScope('lab-modal');
-    pendingFiles=[];removedIds=[];editingId=null;onSavedCallback=null;
+    pendingFiles=[];removedIds=[];editingId=null;onSavedCallback=null;inlineRenameUndoStack=[];didSave=false;
    });
   }
   return dialog;
@@ -1075,25 +1418,23 @@ const LabRepositoryModal=(()=>{
  async function open(recordId=null,opts={}){
   const dialog=ensureDialog();
   window.LabPreviewRegistry?.revokeScope('lab-modal');
-  pendingFiles=[];removedIds=[];
+  pendingFiles=[];removedIds=[];inlineRenameUndoStack=[];didSave=false;
   editingId=recordId?String(recordId):null;
   modalSource=opts.source||'profile';
   onSavedCallback=typeof opts.onSaved==='function'?opts.onSaved:null;
-  const existing=editingId?(window.AppStore?.getLabs()||[]).find(r=>r.id===editingId):null;
-  const existingAttachments=existing&&editingId?await window.LabAttachmentStore?.getByLabId(editingId).catch(()=>[])||[]:[];
+  let existing=editingId?(window.AppStore?.getLabs()||[]).find(r=>String(r.id)===String(editingId)):null;
+  let existingAttachments=existing&&editingId?await window.LabAttachmentStore?.getByLabId(editingId).catch(()=>[])||[]:[];
+  let deleteRow=null;
   const localToday=new Date().toLocaleDateString('en-CA');
 
   dialog.replaceChildren();
   const header=node('header',null,dialog,'app-quick-modal-header glk-orange-divider glk-orange-divider--heading');
-  node('h3',editingId?say('Tahlil / Kontrol Düzenle','Edit Lab / Checkup'):say('Yeni Tahlil / Kontrol Ekle','Add Lab / Checkup'),header);
+  const headerTitleEl=node('h3',editingId?say('Tahlil / Kontrol Düzenle','Edit Lab / Checkup'):say('Yeni Tahlil / Kontrol Ekle','Add Lab / Checkup'),header);
   const closeX=button('×',header,()=>dialog.close(),'app-quick-modal-close');
   closeX.setAttribute('aria-label',say('Kapat','Close'));
 
   const form=node('form',null,dialog,'lab-modal-form');
   form.noValidate=true;
-  const dlId='labNameSuggestionsList';
-  let dl=document.getElementById(dlId);
-  if(!dl){dl=node('datalist',null,document.body);dl.id=dlId;(fieldLists['tests.name']||[]).forEach(v=>{const o=node('option',null,dl);o.value=profileChoiceLabel(v);});}
 
   let currentMode=(opts.mode==='bundle'||existing?.answers?.entryType==='bundle')?'bundle':'single';
 
@@ -1109,10 +1450,30 @@ const LabRepositoryModal=(()=>{
   bundleTabBtn.dataset.labMode='bundle';
   bundleTabBtn.innerHTML='<i class="ph-bold ph-files" aria-hidden="true"></i><span>'+say('Çoklu Belge / PDF Paketi','Multi-Document / PDF Bundle')+'</span>';
 
-  const nameRow=node('label',say('Tahlil / Kontrol Adı','Test / Checkup Name'),form,'lab-modal-field');
-  const nameInp=node('input',null,nameRow);nameInp.type='text';nameInp.id='labSingleNameInput';nameInp.setAttribute('list',dlId);
-  nameInp.placeholder=say('Örn: HbA1c, Açlık Kan Şekeri, Hemogram','e.g. HbA1c, Fasting Glucose, CBC');
+  const nameRow=node('div',null,form,'lab-modal-field');
+  const nameLbl=node('label',say('Tahlil / Kontrol Adı','Test / Checkup Name'),nameRow);nameLbl.htmlFor='labSingleNameInput';
+  const nameInp=node('input',null,nameRow);nameInp.type='search';nameInp.id='labSingleNameInput';
+  nameInp.setAttribute('aria-label',say('Tahlil / Kontrol Adı','Test / Checkup Name'));
   nameInp.value=existing?.answers?.entryType==='bundle'?'':(existing?.answers?.name||'');
+  attachLabNamePicker(nameInp,{
+   onCustomRenamed:undoRec=>{
+    inlineRenameUndoStack.push(undoRec);
+    if(editingId&&undoRec.affectedIds?.includes(String(editingId))&&existing?.answers){
+     existing={...existing,answers:{...existing.answers,name:undoRec.newName}};
+    }
+   },
+   onCustomDeleted:info=>{
+    if(editingId&&info?.deletedLabIds?.includes(String(editingId))){
+     editingId=null;
+     existing=null;
+     existingAttachments=[];
+     removedIds=[];
+     if(deleteRow){deleteRow.remove();deleteRow=null;}
+     headerTitleEl.textContent=say('Yeni Tahlil / Kontrol Ekle','Add Lab / Checkup');
+     paintPreviews();
+    }
+   }
+  });
 
   const bundleTitleRow=node('label',say('Toplu Belge / Tahlil Paketi Başlığı','Document / Lab Bundle Title'),form,'lab-modal-field');
   const bundleTitleInp=node('input',null,bundleTitleRow);bundleTitleInp.type='text';bundleTitleInp.id='labBundleTitleInput';
@@ -1166,7 +1527,7 @@ const LabRepositoryModal=(()=>{
      img.addEventListener('click',()=>openAttachmentLightbox(item));
     }else{
      const pdfBox=node('button',null,tile,'lab-preview-pdf-chip');pdfBox.type='button';
-     pdfBox.innerHTML='<i class="ph-fill ph-file-pdf" aria-hidden="true"></i><span>'+item.name+'</span>';
+     pdfBox.innerHTML='<i class="ph-fill ph-file-pdf" aria-hidden="true"></i><span>'+esc(item.name)+'</span>';
      pdfBox.addEventListener('click',()=>openAttachmentLightbox(item));
     }
     const rm=button('×',tile,e=>{
@@ -1217,9 +1578,10 @@ const LabRepositoryModal=(()=>{
   applyMode(currentMode,false);
 
   if(editingId){
-   const deleteRow=node('div',null,form,'lab-modal-danger-row');
-   const totalFilesCount=existingAttachments.length;
+   deleteRow=node('div',null,form,'lab-modal-danger-row');
    const deleteAllBtn=button('',deleteRow,()=>{
+    const activeExistingCount=existingAttachments.filter(att=>!removedIds.includes(String(att.id))).length;
+    const totalFilesCount=activeExistingCount+pendingFiles.length;
     const labelName=(currentMode==='bundle'?bundleTitleInp.value.trim():nameInp.value.trim())||existing?.answers?.bundleTitle||existing?.answers?.name||say('Tahlil','Lab');
     const fileInfo=totalFilesCount>0
      ? say(` ve içindeki ${totalFilesCount} dosya/ek`,` and all ${totalFilesCount} attached file(s)`)
@@ -1232,6 +1594,8 @@ const LabRepositoryModal=(()=>{
        const targetId=editingId;
        const cb=onSavedCallback;
        await window.AppStore.deleteLab(targetId,{source:modalSource});
+       didSave=true;
+       inlineRenameUndoStack=[];
        dialog.close();
        if(cb)cb(null);
       }catch(_){
@@ -1263,12 +1627,13 @@ const LabRepositoryModal=(()=>{
    }
    saveBtn.disabled=true;
    try{
+    const resolvedTitle=isBundle?finalTitle:persistCustomLabNameIfNeeded(finalTitle,modalSource);
     const saved=await window.AppStore.saveLab(
      {
       id:editingId||undefined,
       entryType:currentMode,
-      name:finalTitle,
-      bundleTitle:isBundle?finalTitle:undefined,
+      name:resolvedTitle,
+      bundleTitle:isBundle?resolvedTitle:undefined,
       date:dateInp.value||localToday,
       value:isBundle?'':valInp.value.trim(),
       note:noteInp.value.trim()
@@ -1277,6 +1642,8 @@ const LabRepositoryModal=(()=>{
      removedIds,
      {source:modalSource}
     );
+    didSave=true;
+    inlineRenameUndoStack=[];
     const cb=onSavedCallback;
     dialog.close();
     if(cb)cb(saved);
@@ -1621,7 +1988,7 @@ const AppQuickEditModal=(()=>{
          const img=node('img',null,b,'lab-mini-thumb');img.src=url;img.alt=att.name;
         }else{
          const b=button('',strip,()=>openAttachmentLightbox(att),'lab-mini-pdf-btn');
-         b.innerHTML='<i class="ph-fill ph-file-pdf" aria-hidden="true"></i><span>'+att.name+'</span>';
+         b.innerHTML='<i class="ph-fill ph-file-pdf" aria-hidden="true"></i><span>'+esc(att.name)+'</span>';
         }
        }
       }).catch(()=>{});
@@ -1693,23 +2060,37 @@ const AppQuickEditModal=(()=>{
      const readFn=renderChecklistField(sec,opts,existingAnswers[q.id],true);
      readers.push(()=>[q.id,readFn()]);
     }else{
-     const row=node('label',lblText,form,'lab-modal-field');
-     const inp=node('input',null,row);
-     inp.type=['date','number','time'].includes(q.type)?q.type:'text';
-     if(q.type==='number'){inp.min='0';inp.step='any';inp.inputMode='decimal';}
-     if(presetList){
-      const dlId='qe-dl-'+config.topicId+'-'+q.id;
-      let dl=document.getElementById(dlId);
-      if(!dl){dl=node('datalist',null,document.body);dl.id=dlId;presetList.forEach(v=>{const o=node('option',null,dl);o.value=v;});}
-      inp.setAttribute('list',dlId);
+     if(fKey==='tests.name'){
+      const row=node('div',null,form,'lab-modal-field');
+      const fid='qe-lab-name-'+(++accordionSequence);
+      const fl=node('label',lblText,row);fl.htmlFor=fid;
+      const inp=node('input',null,row);inp.id=fid;inp.type='search';
+      inp.setAttribute('aria-label',lblText);
+      inp.value=Array.isArray(existingAnswers[q.id])?existingAnswers[q.id].join(', '):(existingAnswers[q.id]??'');
+      attachLabNamePicker(inp);
+      readers.push(()=>[q.id,inp.value.trim()]);
+     }else{
+      const row=node('label',lblText,form,'lab-modal-field');
+      const inp=node('input',null,row);
+      inp.type=['date','number','time'].includes(q.type)?q.type:'text';
+      if(q.type==='number'){inp.min='0';inp.step='any';inp.inputMode='decimal';}
+      inp.value=Array.isArray(existingAnswers[q.id])?existingAnswers[q.id].join(', '):(existingAnswers[q.id]??'');
+      if(presetList){
+       const dlId='qe-dl-'+config.topicId+'-'+q.id;
+       let dl=document.getElementById(dlId);
+       if(!dl){dl=node('datalist',null,document.body);dl.id=dlId;presetList.forEach(v=>{const o=node('option',null,dl);o.value=v;});}
+       inp.setAttribute('list',dlId);
+      }
+      readers.push(()=>[q.id,inp.value.trim()]);
      }
-     inp.value=Array.isArray(existingAnswers[q.id])?existingAnswers[q.id].join(', '):(existingAnswers[q.id]??'');
-     readers.push(()=>[q.id,inp.value.trim()]);
     }
    }
    commitAction=()=>{
     const next={...existingAnswers};
     for(const read of readers){const [k,v]=read();next[k]=v;}
+    if(config.topicId==='tests'&&next.name){
+     next.name=persistCustomLabNameIfNeeded(next.name,source);
+    }
     window.AppStore.saveTopicRecord(config.topicId,config.recordId||null,next,{source});
    };
    if(config.recordId){
@@ -1924,16 +2305,25 @@ const AppQuickEditModal=(()=>{
      : qDef?.type==='time'?'time'
      : (['basic.height','basic.weight','basic.waist','restrictions.calorieTarget','restrictions.otherDrinksMl'].includes(fk)||qDef?.type==='number')?'number'
      : 'text';
-    const row=node('label',fieldLabel,form,'lab-modal-field');
-    const inp=node('input',null,row);inp.type=inputType;
+    const isLabNameField=fk==='tests.name';
+    const row=node(isLabNameField?'div':'label',isLabNameField?null:fieldLabel,form,'lab-modal-field');
+    const inp=node('input',null,row);inp.type=isLabNameField?'search':inputType;
+    if(isLabNameField){
+     const fid='qe-lab-name-'+(++accordionSequence);
+     inp.id=fid;inp.setAttribute('aria-label',fieldLabel);
+     const fl=node('label',fieldLabel,null);fl.htmlFor=fid;
+     row.insertBefore(fl,inp);
+    }
     if(inputType==='number'){inp.min='0';inp.step='any';inp.inputMode='decimal';}
     inp.value=Array.isArray(curVal)?curVal.join(', '):(curVal??'');
+    if(isLabNameField)attachLabNamePicker(inp);
     commitAction=()=>{
      const v=inp.value.trim();
      if(inputType==='number'&&v!==''&&!(Number(v.replace(',','.'))>0))throw new Error(say('Geçerli bir pozitif değer girin.','Enter a valid positive number.'));
      if(fk==='basic.height'&&v!==''&&(Number(v.replace(',','.'))<30||Number(v.replace(',','.'))>300))throw new Error(say('Geçersiz boy değeri (30–300 cm).','Invalid height (30–300 cm).'));
      if(fk==='basic.birth'&&v&&v>new Date().toLocaleDateString('en-CA'))throw new Error(say('Doğum tarihi gelecekte olamaz.','Date of birth cannot be in the future.'));
-     window.AppStore.setField(fk,v,{source,recordId});
+     const finalVal=isLabNameField&&v?persistCustomLabNameIfNeeded(v,source):v;
+     window.AppStore.setField(fk,finalVal,{source,recordId});
     };
    }
    if(fk&&!['basic.name','basic.birth','basic.sex','basic.height','basic.weight'].includes(fk)&&hasAnswer(curVal)){
@@ -2067,6 +2457,18 @@ function render(){
  refreshSuggestions=()=>{};refreshSummary=()=>{};conditionChecks=[];productPainters=[];completionFields=[];completionSections=[];
  const root=document.getElementById('profilePageContent');root.replaceChildren();
  node('p',say('ÖLÇÜMLERİNİZİ TAKİP İÇİN BİLGİLERİNİZİ EKSİKSİZ DOLDURUNUZ','PLEASE COMPLETE YOUR INFORMATION TO TRACK YOUR MEASUREMENTS'),root,'profile-completion-message');
+ const guidanceBox=node('div',null,root,'profile-guidance-card');
+ const legendRow=node('div',null,guidanceBox,'profile-completion-legend');
+ const doneLeg=node('span',null,legendRow,'profile-legend-item');
+ node('span','✓',doneLeg,'profile-legend-badge profile-legend-badge--done');
+ node('span',say('Tamamlanan alan / bölüm','Completed field / section'),doneLeg);
+ const missLeg=node('span',null,legendRow,'profile-legend-item');
+ node('span','1',missLeg,'profile-legend-badge profile-legend-badge--missing');
+ node('span',say('Eksik alan sayısı','Missing field count'),missLeg);
+ const privacyRow=node('div',null,guidanceBox,'profile-privacy-note');
+ const shield=node('i',null,privacyRow,'ph-fill ph-shield-check');shield.setAttribute('aria-hidden','true');
+ const privacyBody=node('div',null,privacyRow,'profile-privacy-body');
+ node('span',say('Verileriniz yalnızca bu cihazda saklanır.','Your data is stored only on this device.'),privacyBody,'profile-privacy-line');
  const statusBar=node('div',null,root,'profile-status-bar');
  const status=node('p','',statusBar,'profile-status');status.id='profilePageStatus';status.setAttribute('role','status');
  const topics=window.ClinicalProfileWizard.topics;
@@ -2384,6 +2786,14 @@ function syncFromExternalState(detail){
  const overlay=document.getElementById('profileOverlay');
  if(!overlay||overlay.style.display!=='flex'||!draft)return;
  if(internalProfileSaveDepth>0||detail?.source==='profilePageSave')return;
+ if(detail?.scope==='labCustomNames'){
+  profileDraftBaseline=DataManager.getProfileSnapshot?.()||null;
+  const latestTests=DataManager.getProfile()?.clinicalWizard?.topics?.tests;
+  if(draft?.clinicalWizard?.topics&&latestTests){
+   draft.clinicalWizard.topics.tests=clone(latestTests);
+  }
+  return;
+ }
  const root=document.getElementById('profilePageContent');
  const scroller=root?.parentElement;
  const scrollTop=scroller?.scrollTop||0;
