@@ -72,27 +72,27 @@
     <script src="guide-en.js?v=66.513"></script>
     <script src="app-utils.js?v=66.482"></script>
     <script src="activity-catalog.js?v=66.482"></script>
-    <script src="activity-catalog-details.js?v=66.482"></script>
+    <script src="activity-catalog-details.js?v=66.534"></script>
     <script src="activity-energy.js?v=66.482"></script>
-    <script src="app.js?v=66.533"></script>
+    <script src="app.js?v=66.534"></script>
     <script src="food-nutrients.js?v=66.498"></script>
-    <script src="language-test.js?v=66.532"></script>
+    <script src="language-test.js?v=66.534"></script>
     <script src="food-lists.js?v=66.506"></script>
     <script src="diet-plan.js?v=66.501"></script>
     <script src="custom-cuisine.js"></script>
-    <script src="health-report.js?v=66.530"></script>
+    <script src="health-report.js?v=66.534"></script>
     <script src="alternative-report.js?v=66.482"></script>
-    <script defer src="duration-wheel.js?v=66.485"></script>
+    <script defer src="duration-wheel.js?v=66.534"></script>
     <script defer src="medication-editor.js?v=66.505"></script>
     <script defer src="medication-module.js?v=66.505"></script>
-    <script defer src="sleep-tracker.js?v=66.482"></script>
+    <script defer src="sleep-tracker.js?v=66.534"></script>
     <script defer src="profile-wizard.js?v=66.521"></script>
-    <script defer src="universal-wheel.js?v=66.485"></script>
+    <script defer src="universal-wheel.js?v=66.534"></script>
     <script defer src="body-tracker.js?v=66.520"></script>
-    <script defer src="profile-page.js?v=66.533"></script>
-    <script defer src="profile-inputs.js?v=66.493"></script>
+    <script defer src="profile-page.js?v=66.534"></script>
+    <script defer src="profile-inputs.js?v=66.534"></script>
 
-    <link rel="stylesheet" href="style.css?v=66.532">
+    <link rel="stylesheet" href="style.css?v=66.534">
     
     <style>
         /* Profilim bölümündeki tüm label'lar için standart font ve hizalama */
@@ -196,7 +196,7 @@
                     }
                     </script>
     <div class="print-header">
-        <h1 class="inline-block mr-4">| GLK●AI | Akıllı Sağlık Asistanı <br> - KAN ŞEKERİ & TANSİYON RAPORU -</h1>
+        <h1 class="inline-block mr-4"><span data-test-tr="| GLK●AI | Akıllı Sağlık Asistanı" data-test-en="| GLK●AI | Smart Health Assistant">| GLK●AI | Akıllı Sağlık Asistanı</span> <br> <span data-test-tr="- KAN ŞEKERİ &amp; TANSİYON RAPORU -" data-test-en="- BLOOD GLUCOSE &amp; PRESSURE REPORT -">- KAN ŞEKERİ &amp; TANSİYON RAPORU -</span></h1>
         <div><span id="printProfile"></span> | <span id="printDate"></span></div>
     </div>
 
@@ -259,7 +259,7 @@
 
                     <div class="flex-1 flex flex-col gap-1.5">
                         <div class="flex items-end px-0.5">
-                            <span class="text-[9px] text-slate-400 font-bold tracking-wider flex items-center gap-1"><i class="ph-fill ph-drop text-cyan-500"></i> SU</span>
+                            <span class="text-[9px] text-slate-400 font-bold tracking-wider flex items-center gap-1"><i class="ph-fill ph-drop text-cyan-500"></i> <span data-test-tr="SU" data-test-en="WATER">SU</span></span>
                         </div>
                         <div class="relative h-[14px] bg-slate-900/80 rounded-full overflow-hidden border border-slate-700 shadow-inner">
                             <div id="liveWaterBar" class="h-full bg-cyan-500 w-0 transition-all duration-700 ease-out"></div>
@@ -269,7 +269,7 @@
 
                     <div class="flex-1 flex flex-col gap-1.5">
                         <div class="flex items-end px-0.5">
-                            <span class="text-[9px] text-slate-400 font-bold tracking-wider flex items-center gap-1"><i class="ph-fill ph-fire text-orange-500"></i> KALORİ</span>
+                            <span class="text-[9px] text-slate-400 font-bold tracking-wider flex items-center gap-1"><i class="ph-fill ph-fire text-orange-500"></i> <span data-test-tr="KALORİ" data-test-en="CALORIES">KALORİ</span></span>
                         </div>
                         <div class="relative h-[14px] bg-slate-900/80 rounded-full overflow-hidden border border-slate-700 shadow-inner">
                             <div id="liveCalBar" class="h-full bg-orange-500 w-0 transition-all duration-700 ease-out"></div>
@@ -841,7 +841,7 @@
                     </span>
                     <i class="ph-fill ph-sparkle text-indigo-500 group-hover:animate-pulse"></i>
                 </div>
-                <span id="footerVersion" class="font-medium tracking-wide text-[10px] text-[#8ff0a2]">Versiyon yükleniyor...</span>
+                <span id="footerVersion" class="font-medium tracking-wide text-[10px] text-[#8ff0a2]" data-test-tr="Versiyon yükleniyor..." data-test-en="Loading version...">Versiyon yükleniyor...</span>
                 <span class="lowercase text-white bg-black text-[10px] leading-tight px-2 py-0.5 rounded">-ard-</span>
             </div>
         </div>
@@ -859,9 +859,9 @@
     <div id="bottomActionPanel" class="fixed bottom-0 left-0 w-full z-40 no-print hidden">
         <div class="bg-slate-900/95 backdrop-blur-md border-t border-slate-800 pb-6 pt-4 px-8">
             <div class="max-w-xs mx-auto flex items-center justify-center gap-4">
-                 <button id="cancelEditBtn" class="hidden w-16 bg-slate-800 text-red-400 rounded-2xl hover:bg-slate-700 transition font-bold text-[10px] uppercase border border-slate-700 h-12">İPTAL</button>
+                 <button id="cancelEditBtn" class="hidden w-16 bg-slate-800 text-red-400 rounded-2xl hover:bg-slate-700 transition font-bold text-[10px] uppercase border border-slate-700 h-12" data-test-tr="İPTAL" data-test-en="CANCEL">İPTAL</button>
                  <button id="resetBtnMain" class="bg-slate-800 text-slate-400 w-12 h-12 rounded-full flex items-center justify-center hover:text-white transition border border-slate-700 shrink-0"><i class="ph-bold ph-arrow-counter-clockwise text-lg"></i></button>
-                 <button id="saveButton" class="flex-1 bg-blue-600 hover:bg-blue-500 text-white font-black text-sm h-12 rounded-2xl shadow-lg shadow-blue-900/20 flex items-center justify-center gap-2 transition active:scale-95"><i class="ph-bold ph-floppy-disk text-lg"></i><span id="saveBtnText">KAYDET</span></button>
+                 <button id="saveButton" class="flex-1 bg-blue-600 hover:bg-blue-500 text-white font-black text-sm h-12 rounded-2xl shadow-lg shadow-blue-900/20 flex items-center justify-center gap-2 transition active:scale-95"><i class="ph-bold ph-floppy-disk text-lg"></i><span id="saveBtnText" data-test-tr="KAYDET" data-test-en="SAVE">KAYDET</span></button>
             </div>
         </div>
     </div>
@@ -1069,8 +1069,8 @@
             <label for="newActivityInput" class="text-[10px] font-bold text-slate-400 uppercase" data-test-tr="Aktivite adı" data-test-en="Activity name">Aktivite adı</label>
             <input type="text" id="newActivityInput" class="w-full p-3 rounded-xl bg-slate-900 border-slate-700 focus:border-[#edb015] text-white mt-1" placeholder="Örn: Koşu, Yüzme" data-test-placeholder-tr="Örn: Koşu, Yüzme" data-test-placeholder-en="e.g. Running, swimming">
         </div>
-        <div id="activityNameSuggestions" class="activity-name-suggestions" aria-label="Aktivite önerileri" hidden></div>
-        <div id="activityTypePicker" class="activity-type-picker" hidden><select id="newActivityType" aria-label="Hangi aktivite türüne benziyor?" data-test-aria-label-tr="Hangi aktivite türüne benziyor?" data-test-aria-label-en="Which activity type is it similar to?" aria-describedby="newActivityTypeHint"></select><button id="activityNameHelp" type="button" class="energy-info-button energy-info-warning" aria-label="Özel aktivite adı açıklaması" hidden><i class="ph-fill ph-warning" aria-hidden="true"></i></button><p id="newActivityTypeHint" role="status"></p></div>
+        <div id="activityNameSuggestions" class="activity-name-suggestions" aria-label="Aktivite önerileri" data-test-aria-label-tr="Aktivite önerileri" data-test-aria-label-en="Activity suggestions" hidden></div>
+        <div id="activityTypePicker" class="activity-type-picker" hidden><select id="newActivityType" aria-label="Hangi aktivite türüne benziyor?" data-test-aria-label-tr="Hangi aktivite türüne benziyor?" data-test-aria-label-en="Which activity type is it similar to?" aria-describedby="newActivityTypeHint"></select><button id="activityNameHelp" type="button" class="energy-info-button energy-info-warning" aria-label="Özel aktivite adı açıklaması" data-test-aria-label-tr="Özel aktivite adı açıklaması" data-test-aria-label-en="Custom activity name explanation" hidden><i class="ph-fill ph-warning" aria-hidden="true"></i></button><p id="newActivityTypeHint" role="status"></p></div>
         <div class="activity-modal-actions glk-orange-divider-actions">
             <button onclick="closeModal('activityModal')" class="py-3 rounded-xl border border-slate-600 text-slate-300 font-bold hover:bg-slate-700" data-test-tr="İptal" data-test-en="Cancel">İptal</button>
             <button onclick="saveNewActivity()" class="py-3 rounded-xl bg-[#edb015] text-slate-900 font-bold hover:bg-[#f3c23c] glk-orange-divider glk-orange-divider--corner-br" data-test-tr="Kaydet" data-test-en="Save">Kaydet</button>
@@ -1078,7 +1078,7 @@
     </div>
 </div>
 
-    <div id="validationModal" class="fixed inset-0 bg-black/80 hidden items-center justify-center z-[100] px-4 no-print"><div class="bg-slate-800 border border-red-500/50 p-6 rounded-3xl max-w-sm w-full text-center shadow-2xl glk-confirm-danger"><div class="w-16 h-16 bg-red-500/10 rounded-full flex items-center justify-center mx-auto mb-4"><i class="ph-fill ph-warning text-3xl text-red-500"></i></div><h3 class="text-xl font-black text-white mb-2 glk-orange-divider glk-orange-divider--heading" data-test-tr="DİKKAT!" data-test-en="WARNING!">DİKKAT!</h3><p class="text-slate-300 text-sm mb-6">Girdiğiniz değer (<span id="modalValDisplay" class="font-bold text-white tabular-nums">---</span>) normal sınırların çok dışında. Emin misiniz?</p><div class="grid grid-cols-2 gap-3 glk-orange-divider-actions"><button id="btnModalCancel" class="py-3 rounded-xl border border-slate-600 text-slate-300 font-bold hover:bg-slate-700" data-test-tr="Düzelt" data-test-en="Correct">Düzelt</button><button id="btnModalConfirm" class="py-3 rounded-xl bg-red-600 text-white font-bold hover:bg-red-500 glk-orange-divider glk-orange-divider--corner-br" data-test-tr="Kaydet" data-test-en="Save">Kaydet</button></div></div></div>
+    <div id="validationModal" class="fixed inset-0 bg-black/80 hidden items-center justify-center z-[100] px-4 no-print"><div class="bg-slate-800 border border-red-500/50 p-6 rounded-3xl max-w-sm w-full text-center shadow-2xl glk-confirm-danger"><div class="w-16 h-16 bg-red-500/10 rounded-full flex items-center justify-center mx-auto mb-4"><i class="ph-fill ph-warning text-3xl text-red-500"></i></div><h3 class="text-xl font-black text-white mb-2 glk-orange-divider glk-orange-divider--heading" data-test-tr="DİKKAT!" data-test-en="WARNING!">DİKKAT!</h3><p class="text-slate-300 text-sm mb-6"><span data-test-tr="Girdiğiniz değer (" data-test-en="The value you entered (">Girdiğiniz değer (</span><span id="modalValDisplay" class="font-bold text-white tabular-nums">---</span><span data-test-tr=") normal sınırların çok dışında. Emin misiniz?" data-test-en=") is far outside the usual range. Are you sure?">) normal sınırların çok dışında. Emin misiniz?</span></p><div class="grid grid-cols-2 gap-3 glk-orange-divider-actions"><button id="btnModalCancel" class="py-3 rounded-xl border border-slate-600 text-slate-300 font-bold hover:bg-slate-700" data-test-tr="Düzelt" data-test-en="Correct">Düzelt</button><button id="btnModalConfirm" class="py-3 rounded-xl bg-red-600 text-white font-bold hover:bg-red-500 glk-orange-divider glk-orange-divider--corner-br" data-test-tr="Kaydet" data-test-en="Save">Kaydet</button></div></div></div>
     <dialog id="aiPasteInstructions" class="ai-paste-dialog no-print" aria-labelledby="aiPasteTitle" aria-describedby="aiPasteDescription">
         <div class="ai-paste-icon" aria-hidden="true"><i class="ph-bold ph-copy"></i></div>
         <h2 id="aiPasteTitle" class="glk-orange-divider glk-orange-divider--heading"></h2>
@@ -1110,12 +1110,12 @@
                         <div class="flex items-center gap-2 justify-center text-[10px] font-black uppercase tracking-widest">
                             <span id="stepBadge1" class="px-3 py-1 rounded-full bg-indigo-600/20 border border-indigo-500/40 text-indigo-200 flex items-center gap-1">
                                 <i class="ph-bold ph-copy"></i>
-                                1 · Kopyala
+                                <span data-test-tr="1 · Kopyala" data-test-en="1 · Copy">1 · Kopyala</span>
                             </span>
                             <span id="stepRail" class="w-12 h-0.5 rounded-full bg-indigo-500/40 transition-all duration-500"></span>
                             <span id="stepBadge2" class="px-3 py-1 rounded-full bg-slate-800 border border-slate-700/60 text-slate-500 flex items-center gap-1">
                                 <i class="ph-bold ph-arrow-square-out"></i>
-                                2 · Yapıştır & Gönder
+                                <span data-test-tr="2 · Yapıştır &amp; Gönder" data-test-en="2 · Paste &amp; Send">2 · Yapıştır &amp; Gönder</span>
                             </span>
                         </div>
                         <p id="step-indicator" class="text-[13px] font-semibold text-indigo-200" data-test-tr="ADIM 1 / 2 · Promptu panonuza alın" data-test-en="STEP 1 / 2 · Copy the prompt">ADIM 1 / 2 · Promptu panonuza alın</p>
@@ -1158,8 +1158,8 @@
                         <div class="flex items-center gap-3 sm:flex-1 min-w-[0]">
                             <span class="w-9 h-9 rounded-full bg-white/20 flex items-center justify-center text-sm font-black">1</span>
                             <div class="text-left space-y-1">
-                                <p class="text-sm tracking-wide font-black uppercase leading-tight">Metni Kopyala</p>
-                                <p class="text-[10px] text-white/70 font-semibold leading-snug">Prompt panonuza eklenir.</p>
+                                <p class="text-sm tracking-wide font-black uppercase leading-tight" data-test-tr="Metni Kopyala" data-test-en="Copy text">Metni Kopyala</p>
+                                <p class="text-[10px] text-white/70 font-semibold leading-snug" data-test-tr="Prompt panonuza eklenir." data-test-en="Copies the prompt to your clipboard.">Prompt panonuza eklenir.</p>
                             </div>
                         </div>
                         <i class="ph-bold ph-copy text-lg sm:ml-auto sm:self-center self-start"></i>
@@ -1169,8 +1169,8 @@
                         <div class="flex items-center gap-3 sm:flex-1 min-w-[0]">
                             <span class="w-9 h-9 rounded-full bg-slate-700/80 flex items-center justify-center text-sm font-black">2</span>
                             <div class="text-left space-y-1">
-                                <p class="text-sm tracking-wide font-black uppercase leading-tight">Y.Z. Sekmesini Aç</p>
-                                <p class="text-[10px] text-slate-500/80 font-semibold leading-snug">Promptu yapıştırmaya hazırlanın.</p>
+                                <p class="text-sm tracking-wide font-black uppercase leading-tight" data-test-tr="Y.Z. Sekmesini Aç" data-test-en="Open AI tab">Y.Z. Sekmesini Aç</p>
+                                <p class="text-[10px] text-slate-500/80 font-semibold leading-snug" data-test-tr="Promptu yapıştırmaya hazırlanın." data-test-en="Prepare to paste the prompt.">Promptu yapıştırmaya hazırlanın.</p>
                             </div>
                         </div>
                         <i class="ph-bold ph-arrow-square-out text-lg sm:ml-auto sm:self-center self-start"></i>

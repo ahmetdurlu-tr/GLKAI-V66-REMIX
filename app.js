@@ -4244,7 +4244,8 @@ const LabHistoryManager = {
         this.setCheckValue(this.elements.vacHepB, entry.vaccinations?.hepb);
 
         if (this.elements.saveBtn) {
-            this.elements.saveBtn.innerHTML = '<i class="ph-bold ph-floppy-disk"></i> Güncelle';
+            const isEn = window.GLKOAITestLanguage?.currentLang === 'en';
+            this.elements.saveBtn.innerHTML = `<i class="ph-bold ph-floppy-disk"></i> ${isEn ? 'Update' : 'Güncelle'}`;
             this.elements.saveBtn.classList.add('bg-emerald-600');
         }
     },
@@ -4271,7 +4272,8 @@ const LabHistoryManager = {
         if (this.elements.entryId) this.elements.entryId.value = '';
         this.editingId = null;
         if (this.elements.saveBtn) {
-            this.elements.saveBtn.innerHTML = '<i class="ph-bold ph-floppy-disk"></i> Kaydet';
+            const isEn = window.GLKOAITestLanguage?.currentLang === 'en';
+            this.elements.saveBtn.innerHTML = `<i class="ph-bold ph-floppy-disk"></i> ${isEn ? 'Save' : 'Kaydet'}`;
             this.elements.saveBtn.classList.remove('bg-emerald-600');
         }
     },
@@ -4288,9 +4290,10 @@ const LabHistoryManager = {
         this.sortEntries();
         this.elements.list.innerHTML = '';
 
+        const isEn = window.GLKOAITestLanguage?.currentLang === 'en';
         const hasEntries = this.entries.length > 0;
         if (this.elements.empty) this.elements.empty.classList.toggle('hidden', hasEntries);
-        if (this.elements.count) this.elements.count.textContent = hasEntries ? `${this.entries.length} kayıt` : '';
+        if (this.elements.count) this.elements.count.textContent = hasEntries ? (isEn ? `${this.entries.length} ${this.entries.length === 1 ? 'record' : 'records'}` : `${this.entries.length} kayıt`) : '';
 
         if (!hasEntries) return;
 
@@ -4303,7 +4306,7 @@ const LabHistoryManager = {
             summary.className = 'flex flex-wrap items-start justify-between gap-3 p-4 cursor-pointer select-none';
             summary.innerHTML = `
                 <div>
-                    <div class="text-sm font-black text-blue-200 tracking-wide">${entry.date ? this.formatDate(entry.date) : 'Tarih belirtilmedi'}</div>
+                    <div class="text-sm font-black text-blue-200 tracking-wide">${entry.date ? this.formatDate(entry.date) : (isEn ? 'Date not specified' : 'Tarih belirtilmedi')}</div>
                     ${entry.notes ? `<p class="text-[11px] text-slate-400 mt-1 leading-snug">${escapeHtml(entry.notes)}</p>` : ''}
                 </div>
                 <div class="flex items-center gap-2">
@@ -5237,12 +5240,40 @@ function renderActivityButtons() {
             <div class="text-xs font-bold activity-display"></div>
         `;
         
+        const resolveActivityLabels = (rawAct) => {
+            const catalog = window.ActivityCatalog || {};
+            const norm = String(rawAct || '').trim().toLocaleLowerCase('tr');
+            let matchedItem = null;
+            for (const item of Object.values(catalog)) {
+                if (!item) continue;
+                const trNorm = String(item.tr || '').trim().toLocaleLowerCase('tr');
+                const enNorm = String(item.en || '').trim().toLocaleLowerCase('en');
+                if (trNorm === norm || enNorm === String(rawAct || '').trim().toLowerCase()) {
+                    matchedItem = item;
+                    break;
+                }
+            }
+            if (!matchedItem && typeof window.ActivityEnergy?.category === 'function') {
+                const catId = window.ActivityEnergy.category(rawAct);
+                if (catId && catalog[catId]) {
+                    const candidate = catalog[catId];
+                    const candTr = String(candidate.tr || '').trim().toLocaleLowerCase('tr');
+                    const candEn = String(candidate.en || '').trim().toLowerCase();
+                    if (candTr === norm || candEn === String(rawAct || '').trim().toLowerCase()) {
+                        matchedItem = candidate;
+                    }
+                }
+            }
+            const trLabel = matchedItem?.tr || rawAct;
+            const enLabel = matchedItem?.en || (typeof window.GLKOAITestLanguage?.translateStaticToEnglish === 'function' ? window.GLKOAITestLanguage.translateStaticToEnglish(rawAct) : rawAct);
+            return { trLabel, enLabel };
+        };
+        const { trLabel, enLabel } = resolveActivityLabels(act);
         const activityLabel = btn.querySelector('.activity-display');
         if (activityLabel) {
-            const translated = typeof window.GLKOAITestLanguage?.translateStaticToEnglish === 'function' ? window.GLKOAITestLanguage.translateStaticToEnglish(act) : act;
-            activityLabel.dataset.testTr = act;
-            activityLabel.dataset.testEn = translated;
-            activityLabel.textContent = window.GLKOAITestLanguage?.currentLang === 'en' ? translated : act;
+            activityLabel.dataset.testTr = trLabel;
+            activityLabel.dataset.testEn = enLabel;
+            activityLabel.textContent = window.GLKOAITestLanguage?.currentLang === 'en' ? enLabel : trLabel;
             btn.title = activityLabel.textContent;
         }
 
@@ -5256,9 +5287,8 @@ function renderActivityButtons() {
         const remove = document.createElement('button');
         remove.type = 'button';
         remove.className = 'activity-remove-button';
-        const translatedAct = window.GLKOAITestLanguage?.translateStaticToEnglish?.(act) || act;
-        const removeLabelTr = 'Aktiviteyi sil: ' + act;
-        const removeLabelEn = 'Delete activity: ' + translatedAct;
+        const removeLabelTr = 'Aktiviteyi sil: ' + trLabel;
+        const removeLabelEn = 'Delete activity: ' + enLabel;
         const removeLabel = window.GLKOAITestLanguage?.currentLang === 'en' ? removeLabelEn : removeLabelTr;
         remove.title = removeLabel;
         remove.dataset.testTitleTr = removeLabelTr; remove.dataset.testTitleEn = removeLabelEn;
@@ -5312,15 +5342,16 @@ function saveNewActivity() {
     const type = window.ActivityEnergy.typeForSave();
     if (!type) return;
     const definition = window.ActivityCatalog?.[type];
-    const val = input.value.trim() || (window.GLKOAITestLanguage?.currentLang==='en' ? definition?.en : definition?.tr) || '';
-    if (!val) { showToast('Aktivite türünü seç.', 'warn'); return; }
+    const isEn = window.GLKOAITestLanguage?.currentLang === 'en';
+    const val = input.value.trim() || (isEn ? definition?.en : definition?.tr) || '';
+    if (!val) { showToast(isEn ? 'Select an activity type.' : 'Aktivite türünü seç.', 'warn'); return; }
     try {
         window.ActivityEnergy.saveType(val, type);
         let list = safeParseStorage('activityList', []);
         if (!list.includes(val)) { list.push(val); localStorage.setItem('activityList', JSON.stringify(list)); }
         renderActivityButtons(); input.value = ''; closeModal('activityModal');
         window.ActivityEnergy.preview();
-    } catch (error) { showToast(error.message || 'Aktivite kaydedilemedi.', 'warn'); }
+    } catch (error) { showToast(error.message || (isEn ? 'Could not save activity.' : 'Aktivite kaydedilemedi.'), 'warn'); }
 }
 
 function deleteActivity(name) {
@@ -5764,13 +5795,14 @@ function updateReportAverageCards() {
     const captionEl = document.getElementById('avgRangeCaption');
     if (!waterEl || !calEl || !activityEl || !captionEl) return;
 
+    const isEn = window.GLKOAITestLanguage?.currentLang === 'en';
     const allData = DataManager.getAll();
     const hasData = Array.isArray(allData) && allData.length > 0;
     if (!hasData) {
         waterEl.textContent = '--';
         calEl.textContent = '--';
         activityEl.textContent = '--';
-        captionEl.textContent = `Son ${reportAverageRange} gün - veri yok`;
+        captionEl.textContent = isEn ? `Last ${reportAverageRange} days - no data` : `Son ${reportAverageRange} gün - veri yok`;
         scheduleAverageFontSync();
         return;
     }
@@ -5820,7 +5852,7 @@ function updateReportAverageCards() {
         waterEl.textContent = '--';
         calEl.textContent = '--';
         activityEl.textContent = '--';
-        captionEl.textContent = `Son ${reportAverageRange} gün - veri yok`;
+        captionEl.textContent = isEn ? `Last ${reportAverageRange} days - no data` : `Son ${reportAverageRange} gün - veri yok`;
         scheduleAverageFontSync();
         return;
     }
@@ -5839,10 +5871,12 @@ function updateReportAverageCards() {
     const avgCalories = Math.round(totalCalories / dayCount);
     const avgActivity = Math.round(totalActivity / dayCount);
 
-    waterEl.textContent = `${avgNumberFormatter.format(Math.max(avgWaterMl, 0))} ml/gün`;
-    calEl.textContent = `${avgNumberFormatter.format(Math.max(avgCalories, 0))} kcal/gün`;
-    activityEl.textContent = `${avgNumberFormatter.format(Math.max(avgActivity, 0))} dk/gün`;
-    captionEl.textContent = `Son ${reportAverageRange} gün - ${dayCount} gün kayıt`;
+    waterEl.textContent = `${avgNumberFormatter.format(Math.max(avgWaterMl, 0))} ${isEn ? 'ml/day' : 'ml/gün'}`;
+    calEl.textContent = `${avgNumberFormatter.format(Math.max(avgCalories, 0))} ${isEn ? 'kcal/day' : 'kcal/gün'}`;
+    activityEl.textContent = `${avgNumberFormatter.format(Math.max(avgActivity, 0))} ${isEn ? 'min/day' : 'dk/gün'}`;
+    captionEl.textContent = isEn
+        ? `Last ${reportAverageRange} days - ${dayCount} ${dayCount === 1 ? 'day' : 'days'} recorded`
+        : `Son ${reportAverageRange} gün - ${dayCount} gün kayıt`;
     scheduleAverageFontSync();
 }
 
@@ -7419,12 +7453,14 @@ function validateAndSave() {
     const saveBtn = document.getElementById('saveButton');
     const isEdit = document.body.classList.contains('edit-mode-active');
 
-    if(saveBtn) { saveBtn.disabled = true; saveBtn.innerHTML = '<i class="ph-bold ph-spinner animate-spin"></i> KAYDEDİLİYOR...'; }
+    const isEn = window.GLKOAITestLanguage?.currentLang === 'en';
+    if(saveBtn) { saveBtn.disabled = true; saveBtn.innerHTML = `<i class="ph-bold ph-spinner animate-spin"></i> ${isEn ? 'SAVING...' : 'KAYDEDİLİYOR...'}`; }
     
     const resetBtn = () => {
         if(saveBtn) {
+            const enNow = window.GLKOAITestLanguage?.currentLang === 'en';
             saveBtn.disabled = false;
-            saveBtn.innerHTML = `<i class="ph-bold ph-check"></i> <span id="saveBtnText">${isEdit ? 'GÜNCELLE' : 'KAYDET'}</span>`;
+            saveBtn.innerHTML = `<i class="ph-bold ph-check"></i> <span id="saveBtnText" data-test-tr="${isEdit ? 'GÜNCELLE' : 'KAYDET'}" data-test-en="${isEdit ? 'UPDATE' : 'SAVE'}">${isEdit ? (enNow ? 'UPDATE' : 'GÜNCELLE') : (enNow ? 'SAVE' : 'KAYDET')}</span>`;
         }
     };
 
@@ -7557,8 +7593,9 @@ function reload() {
         // 7. Kaydet Butonunu Normale Döndür
         const saveBtn = document.getElementById('saveButton');
         if(saveBtn) {
+            const enNow = window.GLKOAITestLanguage?.currentLang === 'en';
             saveBtn.disabled = false;
-            saveBtn.innerHTML = `<i class="ph-bold ph-check"></i> <span id="saveBtnText">KAYDET</span>`;
+            saveBtn.innerHTML = `<i class="ph-bold ph-check"></i> <span id="saveBtnText" data-test-tr="KAYDET" data-test-en="SAVE">${enNow ? 'SAVE' : 'KAYDET'}</span>`;
         }
         
         // Saat kontrolünü sıfırla ve saati güncelle
@@ -7593,7 +7630,14 @@ function editItem(id) {
     const item = DataManager.getItem(id); if(!item) return;
     setMainView('edit', false);
     document.body.classList.add('edit-mode-active'); document.getElementById('editingId').value=item.id;
-    document.getElementById('editModeAlert').classList.remove('hidden'); document.getElementById('saveBtnText').textContent='GÜNCELLE';
+    const isEn = window.GLKOAITestLanguage?.currentLang === 'en';
+    document.getElementById('editModeAlert').classList.remove('hidden');
+    const saveBtnTextEl = document.getElementById('saveBtnText');
+    if (saveBtnTextEl) {
+        saveBtnTextEl.dataset.testTr = 'GÜNCELLE';
+        saveBtnTextEl.dataset.testEn = 'UPDATE';
+        saveBtnTextEl.textContent = isEn ? 'UPDATE' : 'GÜNCELLE';
+    }
     document.getElementById('cancelEditBtn').classList.remove('hidden'); document.getElementById('resetBtnMain').classList.add('hidden');
     const [d,m,y] = item.dateStr.split('.'); document.getElementById('manualDate').value=`${y}-${m}-${d}`; document.getElementById('manualTime').value=item.time;
     document.querySelectorAll('details').forEach(d=>d.open=false);
@@ -8335,7 +8379,8 @@ function openMedModal(med = null, isFromDiabetes = false, isFromBp = false, isFr
         // Renk seçicisini ayarla
         selectMedColor(med.color || '#3b82f6');
         
-        document.getElementById('medModalTitle').textContent = 'İlacı Düzenle';
+        const isEn = window.GLKOAITestLanguage?.currentLang === 'en';
+        document.getElementById('medModalTitle').textContent = isEn ? 'Edit medication' : 'İlacı Düzenle';
         if(normalButtons) normalButtons.classList.add('hidden');
         if(editButtons) editButtons.classList.remove('hidden');
     } else {
@@ -8344,7 +8389,8 @@ function openMedModal(med = null, isFromDiabetes = false, isFromBp = false, isFr
         document.getElementById('medInputDose').value = '';
         document.getElementById('medInputColor').value = '';
         selectMedColor('#3b82f6'); // Varsayılan renk
-        document.getElementById('medModalTitle').textContent = 'İlaç Ekle';
+        const isEn = window.GLKOAITestLanguage?.currentLang === 'en';
+        document.getElementById('medModalTitle').textContent = isEn ? 'Add medication' : 'İlaç Ekle';
         if(normalButtons) normalButtons.classList.remove('hidden');
         if(editButtons) editButtons.classList.add('hidden');
     }
@@ -8430,7 +8476,7 @@ function saveMed() {
       };
       
       syncProfileProductToWizard(p,p.medications[oldIndex]);
-      showToast(`"${originalName}" ilacı güncellendi`, 'success');
+      showToast(window.GLKOAITestLanguage?.currentLang === 'en' ? `Medication "${originalName}" updated` : `"${originalName}" ilacı güncellendi`, 'success');
     } else {
       showToast('Düzenlenecek ilaç bulunamadı', 'error');
       return;
@@ -8474,7 +8520,8 @@ function saveMed() {
 function deleteMed() {
     if (!editingMedName) return;
     
-    UIEnhancer.showConfirm(`"${editingMedName}" ürününü profil listesinden ve sihirbazdan kaldırmak istiyor musunuz? Önceki alım kayıtları korunur.`, () => {
+    const isEn = window.GLKOAITestLanguage?.currentLang === 'en';
+    UIEnhancer.showConfirm(isEn ? `Remove "${editingMedName}" from your profile list and wizard? Previous intake records will be preserved.` : `"${editingMedName}" ürününü profil listesinden ve sihirbazdan kaldırmak istiyor musunuz? Önceki alım kayıtları korunur.`, () => {
         const p = DataManager.getProfile();
         if (!p.medications) return;
         
@@ -9752,7 +9799,8 @@ function renderProfileMeds() {
     const meds = (profile.medications || []).filter(m => m.isDiabetesMed === true);
     
     if (meds.length === 0) {
-        listDiv.innerHTML = '<div class="text-[10px] text-slate-600 italic py-2">Henüz ilaç eklenmemiş.</div>';
+        const isEn = window.GLKOAITestLanguage?.currentLang === 'en';
+        listDiv.innerHTML = `<div class="text-[10px] text-slate-600 italic py-2">${isEn ? 'No medications added yet.' : 'Henüz ilaç eklenmemiş.'}</div>`;
         return;
     }
     
@@ -9801,7 +9849,8 @@ function renderProfileBpMeds() {
     const meds = (profile.medications || []).filter(m => m.isBpMed === true);
     
     if (meds.length === 0) {
-        listDiv.innerHTML = '<div class="text-[10px] text-slate-600 italic py-2">Henüz ilaç eklenmemiş.</div>';
+        const isEn = window.GLKOAITestLanguage?.currentLang === 'en';
+        listDiv.innerHTML = `<div class="text-[10px] text-slate-600 italic py-2">${isEn ? 'No medications added yet.' : 'Henüz ilaç eklenmemiş.'}</div>`;
         return;
     }
     
@@ -9850,7 +9899,8 @@ function renderProfileAnticoagulantMeds() {
     const meds = (profile.medications || []).filter(m => m.isAnticoagulantMed === true);
     
     if (meds.length === 0) {
-        listDiv.innerHTML = '<div class="text-[10px] text-slate-600 italic py-2">Henüz ilaç eklenmemiş.</div>';
+        const isEn = window.GLKOAITestLanguage?.currentLang === 'en';
+        listDiv.innerHTML = `<div class="text-[10px] text-slate-600 italic py-2">${isEn ? 'No medications added yet.' : 'Henüz ilaç eklenmemiş.'}</div>`;
         return;
     }
     
@@ -9900,7 +9950,8 @@ function renderProfileOtherMeds() {
     const meds = (profile.medications || []).filter(m => m.isOtherMed === true || (!m.isDiabetesMed && !m.isBpMed && !m.isAnticoagulantMed));
     
     if (meds.length === 0) {
-        listDiv.innerHTML = '<div class="text-[10px] text-slate-600 italic py-2">Henüz ilaç eklenmemiş.</div>';
+        const isEn = window.GLKOAITestLanguage?.currentLang === 'en';
+        listDiv.innerHTML = `<div class="text-[10px] text-slate-600 italic py-2">${isEn ? 'No medications added yet.' : 'Henüz ilaç eklenmemiş.'}</div>`;
         return;
     }
     
@@ -10550,7 +10601,8 @@ const AiHistoryManager = {
         const list = this.getAll();
         
         if(list.length === 0) {
-            container.innerHTML = '<div class="text-center text-slate-500 py-10 flex flex-col items-center gap-2"><i class="ph-fill ph-clock-counter-clockwise text-4xl opacity-50"></i><p>Henüz kayıtlı analiz yok.</p></div>';
+            const isEn = window.GLKOAITestLanguage?.currentLang === 'en';
+            container.innerHTML = `<div class="text-center text-slate-500 py-10 flex flex-col items-center gap-2"><i class="ph-fill ph-clock-counter-clockwise text-4xl opacity-50"></i><p>${isEn ? 'No saved analyses yet.' : 'Henüz kayıtlı analiz yok.'}</p></div>`;
             return;
         }
         
@@ -10895,12 +10947,13 @@ function generateAndCopyDiet() {
     }).catch(() => {
         if (popup) popup.close();
         fallback.hidden = false; field.focus(); field.select();
-        showToast('İstemi elle kopyalayıp Yapay Zekâyı Aç düğmesine bas.', 'warn');
+        showToast(window.GLKOAITestLanguage?.currentLang === 'en' ? 'Copy the prompt manually and tap Open AI.' : 'İstemi elle kopyalayıp Yapay Zekâyı Aç düğmesine bas.', 'warn');
     });
 }
 
 function showAiModal(promptText, options = {}) {
-    const { openAiTab = false, showPasteInstructions = false, successMessage = 'Metin panoya kopyalandı.', onSuccess = null } = options;
+    const defaultMsg = window.GLKOAITestLanguage?.currentLang === 'en' ? 'Text copied to clipboard.' : 'Metin panoya kopyalandı.';
+    const { openAiTab = false, showPasteInstructions = false, successMessage = defaultMsg, onSuccess = null } = options;
     const modal = document.getElementById('aiPromptModal');
     if (modal) modal.style.display = 'none';
 
@@ -11867,7 +11920,7 @@ window.closeOnboarding = () => OnboardingManager.finish();
 // ==========================================
 
 window.onload = function() {
-    const SW_VERSION = '20261207-66-533';
+    const SW_VERSION = '20261208-66-534';
     try {
         // [UX] GLOBAL TİTREŞİM (Sadece mobil + kullanıcı etkileşimi + izin verilebilirse)
         let vibrateAvailable = false;

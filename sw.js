@@ -1,6 +1,6 @@
 // Build sürümünü her yayın sonrası güncelleyin; SW değişmezse yeni sürüm alınmaz.
 // Format: YYYYMMDD-Vxx-sss (sss: 001-999)
-const CACHE_VERSION = '20261207-66-533';
+const CACHE_VERSION = '20261208-66-534';
 const CACHE_NAME = `GLKOAI-${CACHE_VERSION}`;
 const MEDIA_CACHE_NAME = `GLKOAI-MEDIA-${CACHE_VERSION}`;
 // HTTP Range header pattern - video kısmi indirme (206 Partial Content) için
@@ -12,29 +12,29 @@ const INTRO_VIDEO_PATHS = new Set([
 ]);
 const CRITICAL_ASSETS = new Set([
     './index.html',
-    './app.js?v=66.533',
-    './health-report.js?v=66.530',
-    './profile-page.js?v=66.533',
-    './style.css?v=66.532'
+    './app.js?v=66.534',
+    './health-report.js?v=66.534',
+    './profile-page.js?v=66.534',
+    './style.css?v=66.534'
 ]);
 const ASSETS = [
     './',
     './index.html',
     './privacy.html',
-    './app.js?v=66.533',
+    './app.js?v=66.534',
     './food-nutrients.js?v=66.498',
-    './health-report.js?v=66.530',
+    './health-report.js?v=66.534',
     './alternative-report.js?v=66.482',
     './activity-energy.js?v=66.482',
     './activity-catalog.js?v=66.482',
-    './activity-catalog-details.js?v=66.482',
-    './duration-wheel.js?v=66.485',
+    './activity-catalog-details.js?v=66.534',
+    './duration-wheel.js?v=66.534',
     './profile-wizard.js?v=66.521',
-    './profile-page.js?v=66.533',
-    './profile-inputs.js?v=66.493',
+    './profile-page.js?v=66.534',
+    './profile-inputs.js?v=66.534',
     './body-tracker.js?v=66.520',
-    './universal-wheel.js?v=66.485',
-    './sleep-tracker.js?v=66.482',
+    './universal-wheel.js?v=66.534',
+    './sleep-tracker.js?v=66.534',
     './medication-module.js?v=66.505',
     './medication-editor.js?v=66.505',
     './food-lists.js?v=66.506',
@@ -59,10 +59,10 @@ const ASSETS = [
     './food-lists/low_fat.json?v=1',
     './food-lists/high_protein.json?v=1',
     './custom-cuisine.js',
-    './language-test.js?v=66.532',
+    './language-test.js?v=66.534',
     './app-utils.js?v=66.482',
     './language.js',
-    './style.css?v=66.532',
+    './style.css?v=66.534',
     './yemekler.js',
     './guide_content.js?v=66.532',
     './guide-en.js?v=66.513',

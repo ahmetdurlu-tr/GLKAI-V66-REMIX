@@ -7,7 +7,36 @@
     Object.assign(messages, {"| GLKOAI | Akıllı Sağlık Asistanı ":"| GLKOAI | Smart Health Assistant ","DOKTOR RAPORU":"DOCTOR REPORT","Tarih: ":"Date: ","[ GENEL BİLGİLER ]":"[ GENERAL INFORMATION ]","Ad Soyad: ":"Full Name: ","Doğum Tarihi: ":"Date of Birth: ","Cinsiyet: ":"Sex: ","Boy: ":"Height: ","Kilo: ":"Weight: ","Vücut Kitle İndeksi (BMI): ":"Body Mass Index (BMI): ","Bel Çevresi: ":"Waist Circumference: ","Bazal Metabolizma (BMR): ":"Basal Metabolic Rate (BMR): ","Vücut Yağ Oranı: ":"Body Fat: ","Kas Kütlesi: ":"Muscle Mass: ","Aktivite Düzeyi: ":"Activity Level: ","[ KLİNİK ÖYKÜ ]":"[ CLINICAL HISTORY ]","Başvuru Nedeni: ":"Reason for Visit: ","Diyabet Tanısı: ":"Diabetes Diagnosis: ","Hipertansiyon: Mevcut":"Hypertension: Present","Öykü Detayı:":"History Details:","[ KULLANILAN İLAÇLAR ]":"[ CURRENT MEDICATIONS ]","* Kan Sulandırıcı Nedeni: ":"* Anticoagulant Reason: ","[ YAŞAM TARZI & ALIŞKANLIKLAR ]":"[ LIFESTYLE & HABITS ]","[ AİLE ÖYKÜSÜ ]":"[ FAMILY HISTORY ]","[ KLİNİK DETAYLAR ]":"[ CLINICAL DETAILS ]","TRAVMA: ":"TRAUMA: ","- Kırıklar: ":"- Fractures: ","- İmplant: ":"- Implant: ","- Engellilik: ":"- Disability: ","LABORATUVAR (":"LABORATORY (","- Trigliserid: ":"- Triglycerides: ","- Kolesterol (Toplam): ":"- Total Cholesterol: ","- Not: ":"- Note: ","- Toplam kayıt: ":"- Total Records: ","TARAMALAR (Güncel)":"SCREENINGS (Recent)","TARAMALAR (Son Tarihler)":"SCREENINGS (Last Dates)","- Göz: ":"- Eye: ","- Kardiyoloji: ":"- Cardiology: ","- Dahiliye: ":"- Internal Medicine: ","- Diş: ":"- Dental: ","AŞILAR: ":"VACCINES: ","AŞI DURUMU: ":"VACCINATION STATUS: ","ALERJİLER: ":"ALLERGIES: ","CERRAHİ ÖYKÜ: ":"SURGICAL HISTORY: ","EK HASTALIKLAR: ":"OTHER CONDITIONS: ","SON 30 GÜNLÜK DETAYLI ANALİZ":"DETAILED ANALYSIS FOR THE LAST 30 DAYS","• Ortalama Şeker: ":"• Average Glucose: ","• Girilen glikoz ölçümleri ortalaması: ":"• Average of Entered Glucose Measurements: "," ölçüm; laboratuvar HbA1c değildir":" measurements; not laboratory HbA1c","• Glikoz ölçümü: Veri yok":"• Glucose measurements: No data","• Varyasyon (CV): ":"• Variation (CV): ","• Toplam Kayıt: ":"• Total Records: ","[ TANSİYON ANALİZİ ]":"[ BLOOD PRESSURE ANALYSIS ]","• Ortalama: ":"• Average: ","• Ortalama Nabız: ":"• Average Pulse: ","• Yüksek Tansiyon Yükü: ":"• High Blood Pressure Burden: ","• Anormal Değer Oranı: ":"• Abnormal Reading Percentage: ","• Nabız Basıncı: ":"• Pulse Pressure: ","[ GÜNLÜK SEYİR VE BESLENME ÖZETİ (Son 30 Gün) ]":"[ DAILY MEASUREMENTS AND NUTRITION SUMMARY (Last 30 Days) ]","• Şeker: ":"• Glucose: ","• Tansiyon: ":"• Blood Pressure: ","• Beslenme Toplam Kalori : ":"• Nutrition Total Calories: "});
     Object.assign(messages, {'Pedal':'Cycling', 'Yeni Hatırlatma':'New reminder', 'Sabah İlacı':'Morning medication', 'ŞEKER ANALİZİ':'GLUCOSE SUMMARY', 'TANSİYON ANALİZİ':'BLOOD PRESSURE SUMMARY', 'GÜNLÜK ANALİZ':'DAILY SUMMARY'});
     Object.assign(messages, { 'Yemek listesi promptu panoya kopyalandı.': 'Food list prompt copied to the clipboard.' });
-    Object.assign(messages, { 'Kaydedildi.': 'Saved.', 'Güncellendi.': 'Updated.', 'Yedek kaydedildi.': 'Backup saved.', 'Kaydedildi (çevrimdışı).': 'Saved offline.' });
+    Object.assign(messages, {
+        'Kaydedildi.': 'Saved.',
+        'Güncellendi.': 'Updated.',
+        'Yedek kaydedildi.': 'Backup saved.',
+        'Kaydedildi (çevrimdışı).': 'Saved offline.',
+        'Henüz ilaç eklenmemiş.': 'No medications added yet.',
+        'Henüz kayıtlı analiz yok.': 'No saved analyses yet.',
+        'Metin panoya kopyalandı.': 'Text copied to clipboard.',
+        'İlacı Düzenle': 'Edit medication',
+        'GÜNCELLE': 'UPDATE',
+        'KAYDEDİLİYOR...': 'SAVING...',
+        'Aktivite türünü seç.': 'Select an activity type.',
+        'Aktivite kaydedilemedi.': 'Could not save activity.',
+        'Tarih belirtilmedi': 'Date not specified',
+        'İstemi elle kopyalayıp Yapay Zekâyı Aç düğmesine bas.': 'Copy the prompt manually and tap Open AI.'
+    });
+    function resolveActivityCatalogEnglish(value) {
+        if (typeof value !== 'string' || !value.trim()) return null;
+        const catalog = window.ActivityCatalog;
+        if (!catalog) return null;
+        const raw = value.trim();
+        const normTr = raw.toLocaleLowerCase('tr');
+        for (const item of Object.values(catalog)) {
+            if (!item) continue;
+            if (item.tr === raw || String(item.tr || '').trim().toLocaleLowerCase('tr') === normTr) {
+                return item.en || raw;
+            }
+        }
+        return null;
+    }
     function initLanguageTest() {
         const languageOptions = document.querySelectorAll('input[name="languageTest"]');
         const title = document.getElementById('languageTestSettingsTitle');
@@ -40,7 +69,11 @@
         window.GLKOAITestLanguage = {
             get currentLang() { return lang; },
             translateStaticToEnglish(value) {
-                return typeof value === 'string' && Object.prototype.hasOwnProperty.call(messages, value) ? messages[value] : value;
+                if (typeof value !== 'string') return value;
+                if (Object.prototype.hasOwnProperty.call(messages, value)) return messages[value];
+                const fromCatalog = resolveActivityCatalogEnglish(value);
+                if (fromCatalog) return fromCatalog;
+                return value;
             },
             translate(value) {
                 if (lang !== 'en' || typeof value !== 'string') return value;
@@ -48,10 +81,15 @@
                 if ((measurement = value.match(/^(\d+) ölçüm: (.+) mg\/dL\. Ortalama tekil değerleri gizleyebilir\.$/))) return `${measurement[1]} measurements: ${measurement[2]} mg/dL. An average can conceal individual values.`;
                 if ((measurement = value.match(/^(\d+) ölçüm: (.+) mmHg\.$/))) return `${measurement[1]} measurements: ${measurement[2]} mmHg.`;
                 if (Object.prototype.hasOwnProperty.call(messages, value)) return messages[value];
+                const fromCatalog = resolveActivityCatalogEnglish(value);
+                if (fromCatalog) return fromCatalog;
                 let match;
                 if ((match = value.match(/^(\d+) yemek eklendi\.$/))) return `${match[1]} foods added.`;
                 if ((match = value.match(/^(\d+) yemek güncellendi\.$/))) return `${match[1]} foods updated.`;
-                if ((match = value.match(/^"(.+)" aktivitesi silinsin mi\?$/))) return `Delete activity "${match[1]}"?`;
+                if ((match = value.match(/^"(.+)" aktivitesi silinsin mi\?$/))) {
+                    const actName = resolveActivityCatalogEnglish(match[1]) || (Object.prototype.hasOwnProperty.call(messages, match[1]) ? messages[match[1]] : match[1]);
+                    return `Delete activity "${actName}"?`;
+                }
                 if ((match = value.match(/^"(.+)" ilacını silmek istediğinize emin misiniz\?$/))) return `Delete medication "${match[1]}"?`;
                 if ((match = value.match(/^"(.+)" silinsin mi\?$/))) return `Delete "${match[1]}"?`;
                 if ((match = value.match(/^Alarm (.+) saatine (taşındı|eklendi)$/))) return match[2] === 'eklendi' ? `Reminder added for ${match[1]}` : `Reminder moved to ${match[1]}`;
@@ -67,12 +105,26 @@
                     element.setAttribute(attribute, element.getAttribute('data-test-' + attribute + '-' + lang));
                 });
             });
+            document.title = lang === 'en' ? '| GLK●AI | Smart Health Assistant' : '| GLK●AI | Akıllı Sağlık Asistanı';
+            const privacyTr = document.querySelector('#privacyDialog .privacy-lang-tr');
+            const privacyEn = document.querySelector('#privacyDialog .privacy-lang-en');
+            if (privacyTr) privacyTr.hidden = lang === 'en';
+            if (privacyEn) privacyEn.hidden = lang !== 'en';
             window.ActivityEnergy?.refreshLanguage();
+            if (typeof renderActivityButtons === 'function') renderActivityButtons();
             document.querySelectorAll('select[data-profile-choice-ready]').forEach(select => select.profileChoiceRefresh?.());
             window.ProfileInputs?.refreshLanguage();
             window.GLKPwaUpdater?.refreshLanguage?.();
             window.DurationWheel?.refresh?.();
             window.refreshSectionReminderLanguage?.();
+            window.SleepTracker?.render?.();
+            window.MedicationModule?.render?.();
+            if (typeof updateReportAverageCards === 'function') updateReportAverageCards();
+            window.LabRecordManager?.renderList?.();
+            if (typeof renderProfileMeds === 'function') renderProfileMeds();
+            if (typeof renderProfileBpMeds === 'function') renderProfileBpMeds();
+            if (typeof renderProfileAnticoagulantMeds === 'function') renderProfileAnticoagulantMeds();
+            if (typeof renderProfileOtherMeds === 'function') renderProfileOtherMeds();
             languageOptions.forEach(function (option) { option.checked = option.value === lang; });
             currentName.textContent = lang === 'tr' ? 'Türkçe' : 'English';
             document.documentElement.lang = lang;

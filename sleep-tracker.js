@@ -70,6 +70,44 @@
         const profile = { ...DataManager.getProfile(), sleepDiary: diary };
         DataManager.saveProfile(profile);
     }
+    function localTodayISO() {
+        const d = new Date();
+        return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    }
+    function buildManualInterval(dateStr, bedTimeStr, wakeTimeStr) {
+        const dm = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(dateStr || '').trim() || localTodayISO());
+        const bm = /^(\d{2}):(\d{2})(?::\d{2})?$/.exec(String(bedTimeStr || '').trim());
+        const wm = /^(\d{2}):(\d{2})(?::\d{2})?$/.exec(String(wakeTimeStr || '').trim());
+        if (!dm || !bm || !wm) return { ok: false, error: say('Lütfen geçerli tarih, başlangıç ve bitiş saati girin.', 'Please enter a valid date, start time, and end time.') };
+        const y = Number(dm[1]), mo = Number(dm[2]), da = Number(dm[3]);
+        const bh = Number(bm[1]), bmin = Number(bm[2]);
+        const wh = Number(wm[1]), wmin = Number(wm[2]);
+        if (bh > 23 || bmin > 59 || wh > 23 || wmin > 59) return { ok: false, error: say('Geçersiz saat formatı (SS:DD).', 'Invalid time format (HH:MM).') };
+        const wakeDate = new Date(y, mo - 1, da, wh, wmin, 0, 0);
+        const bedDate = new Date(y, mo - 1, da, bh, bmin, 0, 0);
+        if (Number.isNaN(wakeDate.getTime()) || Number.isNaN(bedDate.getTime())) return { ok: false, error: say('Geçersiz tarih veya saat.', 'Invalid date or time.') };
+        if (bedDate.getTime() === wakeDate.getTime()) return { ok: false, error: say('Başlangıç ve bitiş saati aynı olamaz.', 'Start and end time cannot be the same.') };
+        if (bedDate.getTime() > wakeDate.getTime()) bedDate.setDate(bedDate.getDate() - 1);
+        const minutes = Math.round((wakeDate.getTime() - bedDate.getTime()) / 60000);
+        if (minutes <= 0 || minutes > 1440) return { ok: false, error: say('Uyku süresi 1 dk ile 24 saat arasında olmalıdır.', 'Sleep duration must be between 1 min and 24 hours.') };
+        return { ok: true, bed: bedDate.toISOString(), wake: wakeDate.toISOString(), minutes };
+    }
+    function recordManual({ date, bedTime, wakeTime } = {}) {
+        if (!enabled()) return { ok: false, error: say('Uyku takibi aktif değil.', 'Sleep tracking is not active.') };
+        const built = buildManualInterval(date, bedTime, wakeTime);
+        if (!built.ok) return built;
+        const diary = [...(DataManager.getProfile().sleepDiary || [])];
+        const entry = { id: new Date().toISOString() + '-m', bed: built.bed, wake: built.wake, concerns: [], manual: true };
+        const last = diary[diary.length - 1];
+        if (last && !last.wake) diary.splice(diary.length - 1, 0, entry);
+        else diary.push(entry);
+        persist(diary);
+        concernsEntryId = entry.id;
+        render();
+        if (typeof renderList === 'function') { try { renderList(); } catch (_) {} }
+        if (typeof updateHeaderStats === 'function') { try { updateHeaderStats(); } catch (_) {} }
+        return { ok: true, entry };
+    }
     function record(kind) {
         const diary = [...(DataManager.getProfile().sleepDiary || [])];
         const last = diary[diary.length - 1];
@@ -82,6 +120,8 @@
         persist(diary);
         concernsEntryId = kind === 'wake' ? last.id : null;
         render();
+        if (typeof renderList === 'function') { try { renderList(); } catch (_) {} }
+        if (typeof updateHeaderStats === 'function') { try { updateHeaderStats(); } catch (_) {} }
         return true;
     }
     function render() {
@@ -95,6 +135,9 @@
         const root = document.getElementById('sleepTracker');
         if (!root) return;
         const wasOpen = document.getElementById('sleepDetails')?.open || false;
+        const prevManualDate = document.getElementById('sleepManualDate')?.value || '';
+        const prevManualBed = document.getElementById('sleepManualBedTime')?.value || '';
+        const prevManualWake = document.getElementById('sleepManualWakeTime')?.value || '';
         root.hidden = false;
         root.replaceChildren();
         if (root.hidden) return;
@@ -161,23 +204,102 @@
                 catch { message.textContent = say('Kaydedilemedi. Tekrar dene.', 'Could not save. Please try again.'); }
             });
         }
-        const hint = el('p', say('Tek dokunuşla şu anki saati kaydet.', 'Tap to record the current time.'));
+        const hint = el('p', say('Tek dokunuşla şu anki saati kaydet veya aşağıdan manuel saat gir.', 'Tap to record the current time or enter sleep times manually below.'));
         hint.className = 'sleep-hint';
+
+        const manualBox = el('section', '', content);
+        manualBox.id = 'sleepManualEntry';
+        manualBox.className = 'sleep-manual-entry';
+        const manualHeader = el('div', '', manualBox);
+        manualHeader.className = 'sleep-manual-header';
+        icon('clock-countdown', manualHeader);
+        el('h4', say('MANUEL SAAT GİRİŞİ', 'MANUAL TIME ENTRY'), manualHeader);
+
+        const manualGrid = el('div', '', manualBox);
+        manualGrid.className = 'sleep-manual-grid';
+
+        const makeManualField = (id, trLabel, enLabel, type, initialVal) => {
+            const fieldWrap = el('div', '', manualGrid);
+            fieldWrap.className = 'sleep-manual-field' + (type === 'date' ? ' sleep-manual-field--date' : '');
+            const lbl = el('label', say(trLabel, enLabel), fieldWrap);
+            lbl.className = 'sleep-manual-label';
+            lbl.htmlFor = id;
+            const inp = el('input', '', fieldWrap);
+            inp.id = id;
+            inp.type = type;
+            inp.value = initialVal;
+            inp.setAttribute('aria-label', say(trLabel, enLabel));
+            inp.dataset.testAriaLabelTr = trLabel;
+            inp.dataset.testAriaLabelEn = enLabel;
+            return inp;
+        };
+
+        const dateInp = makeManualField('sleepManualDate', 'Uyanma tarihi', 'Wake date', 'date', prevManualDate || localTodayISO());
+        const bedInp = makeManualField('sleepManualBedTime', 'Uyku başlangıcı', 'Sleep start', 'time', prevManualBed || a.bed || '23:00');
+        const wakeInp = makeManualField('sleepManualWakeTime', 'Uyku bitişi', 'Sleep end', 'time', prevManualWake || a.wake || '07:00');
+
+        const manualFooter = el('div', '', manualBox);
+        manualFooter.className = 'sleep-manual-footer';
+        const previewEl = el('div', '', manualFooter);
+        previewEl.id = 'sleepManualPreview';
+        previewEl.className = 'sleep-manual-preview';
+        const saveManualBtn = el('button', '', manualFooter);
+        saveManualBtn.id = 'sleepManualSaveBtn';
+        saveManualBtn.type = 'button';
+        saveManualBtn.className = 'sleep-manual-save-btn';
+        icon('floppy-disk', saveManualBtn);
+        el('span', say('MANUEL UYKU KAYDET', 'SAVE MANUAL SLEEP'), saveManualBtn);
+
+        const updateManualPreview = () => {
+            const check = buildManualInterval(dateInp.value, bedInp.value, wakeInp.value);
+            if (check.ok) {
+                const hrs = Math.floor(check.minutes / 60), mins = check.minutes % 60;
+                previewEl.textContent = `${say('Süre', 'Duration')}: ${hrs} ${say('sa', 'h')} ${mins} ${say('dk', 'min')}`;
+                previewEl.classList.remove('is-invalid');
+                saveManualBtn.disabled = false;
+            } else {
+                previewEl.textContent = check.error;
+                previewEl.classList.add('is-invalid');
+                saveManualBtn.disabled = true;
+            }
+        };
+        [dateInp, bedInp, wakeInp].forEach(inp => {
+            inp.addEventListener('input', updateManualPreview);
+            inp.addEventListener('change', updateManualPreview);
+        });
+        updateManualPreview();
+
+        saveManualBtn.addEventListener('click', () => {
+            try {
+                const res = recordManual({ date: dateInp.value, bedTime: bedInp.value, wakeTime: wakeInp.value });
+                if (!res.ok) {
+                    message.textContent = res.error;
+                    return;
+                }
+                const nextStatus = document.querySelector('#sleepTracker [role="status"]');
+                if (nextStatus) nextStatus.textContent = say('Manuel uyku kaydı kaydedildi.', 'Manual sleep record saved.');
+                if (typeof showToast === 'function') showToast(say('Uyku kaydı eklendi.', 'Sleep record saved.'), 'success');
+            } catch (_) {
+                message.textContent = say('Kaydedilemedi. Tekrar dene.', 'Could not save. Please try again.');
+            }
+        });
+
         const message = el('p');
         message.setAttribute('role', 'status');
-        if (last?.wake && last.id === concernsEntryId) {
+        const concernEntry = diary.find(item => item.wake && item.id === concernsEntryId);
+        if (concernEntry) {
             const fieldset = el('fieldset');
             el('legend', say('Tamamlanan uyku kaydına durum ekle', 'Add concerns to the completed sleep entry'), fieldset);
             for (const [key, tr, en] of concerns) {
                 const label = el('label', '', fieldset);
                 const input = el('input', '', label);
                 input.type = 'checkbox';
-                input.checked = (last.concerns || []).includes(key);
+                input.checked = (concernEntry.concerns || []).includes(key);
                 icon(({ falling: 'moon', waking: 'eye', tired: 'battery-low', nightUrination: 'drop' })[key], label);
                 el('span', say(tr, en), label);
                 input.addEventListener('change', () => {
                     const items = [...(DataManager.getProfile().sleepDiary || [])];
-                    const index = items.findIndex(item => item.id === last.id);
+                    const index = items.findIndex(item => item.id === concernEntry.id);
                     if (index < 0) return;
                     const selected = new Set(items[index].concerns || []);
                     input.checked ? selected.add(key) : selected.delete(key);
@@ -210,7 +332,7 @@
         concernsEntryId = null;
         render();
     }
-    window.SleepTracker = { render, record, enabled, openModule, hideConcerns, completed, duration, chartHTML, historyRecords, historyCardHTML, openHomeDetails };
+    window.SleepTracker = { render, record, recordManual, enabled, openModule, hideConcerns, completed, duration, chartHTML, historyRecords, historyCardHTML, openHomeDetails };
     document.addEventListener('DOMContentLoaded', () => {
         render();
         document.getElementById('todaySleepAdd')?.addEventListener('click', event => {

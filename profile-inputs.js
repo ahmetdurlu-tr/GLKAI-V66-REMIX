@@ -917,7 +917,7 @@
                     <span id="profileClockHourLabel" class="glk-inst-label">${say('SAAT', 'HOUR')}</span>
                     <div class="glk-inst-rail">
                         <button type="button" id="profileClockHourMinus" class="glk-inst-endcap" aria-label="${say('Saati azalt', 'Decrease hour')}">−</button>
-                        <span id="profileClockHourVal" class="glk-inst-rail-val">08</span>
+                        <button type="button" id="profileClockHourVal" class="glk-inst-rail-val glk-inst-rail-val--btn" aria-label="${say('Saati manuel gir', 'Enter hour manually')}">08</button>
                         <button type="button" id="profileClockHourPlus" class="glk-inst-endcap" aria-label="${say('Saati artır', 'Increase hour')}">+</button>
                     </div>
                 </div>
@@ -925,7 +925,7 @@
                     <span id="profileClockMinLabel" class="glk-inst-label">${say('DAKİKA', 'MINUTE')}</span>
                     <div class="glk-inst-rail">
                         <button type="button" id="profileClockMinMinus" class="glk-inst-endcap" aria-label="${say('Dakikayı azalt', 'Decrease minute')}">−</button>
-                        <span id="profileClockMinVal" class="glk-inst-rail-val">25</span>
+                        <button type="button" id="profileClockMinVal" class="glk-inst-rail-val glk-inst-rail-val--btn" aria-label="${say('Dakikayı manuel gir', 'Enter minute manually')}">25</button>
                         <button type="button" id="profileClockMinPlus" class="glk-inst-endcap" aria-label="${say('Dakikayı artır', 'Increase minute')}">+</button>
                     </div>
                 </div>
@@ -957,6 +957,45 @@
             hour = d.getHours();
             minute = d.getMinutes();
             syncClockUI();
+        };
+
+        clockHourVal.onclick = () => {
+            if (!window.UniversalWheel?.openCustomNumeric) return;
+            window.UniversalWheel.openCustomNumeric({
+                title: say('SAAT GİRİŞİ (0–23)', 'ENTER HOUR (0–23)'),
+                value: String(hour),
+                min: 0,
+                max: 23,
+                step: 1,
+                allowDecimal: false,
+                module: clockDialog.dataset.glkModule || 'sleep',
+                onApply: val => {
+                    const h = Number(val);
+                    if (Number.isFinite(h) && h >= 0 && h <= 23) {
+                        hour = Math.round(h);
+                        syncClockUI();
+                    }
+                }
+            });
+        };
+        clockMinVal.onclick = () => {
+            if (!window.UniversalWheel?.openCustomNumeric) return;
+            window.UniversalWheel.openCustomNumeric({
+                title: say('DAKİKA GİRİŞİ (0–59)', 'ENTER MINUTE (0–59)'),
+                value: String(minute),
+                min: 0,
+                max: 59,
+                step: 1,
+                allowDecimal: false,
+                module: clockDialog.dataset.glkModule || 'sleep',
+                onApply: val => {
+                    const m = Number(val);
+                    if (Number.isFinite(m) && m >= 0 && m <= 59) {
+                        minute = Math.round(m);
+                        syncClockUI();
+                    }
+                }
+            });
         };
 
         attachHoldRepeat(clockDialog.querySelector('#profileClockHourMinus'), () => { hour = (hour + 23) % 24; syncClockUI(); });

@@ -404,7 +404,9 @@
             bar.appendChild(seg);
         }
         const existing = c.parts.at(-1).trim();
-        const units = [...new Set([existing, ...(c.amount ? ['tablet', 'kapsül', 'ml', 'damla', 'ölçek'] : ['mg', 'g', 'mcg', 'ml', 'IU', '%'])].filter(Boolean))];
+        const isEn = window.GLKOAITestLanguage?.currentLang === 'en';
+        const amountUnits = isEn ? ['tablet', 'capsule', 'ml', 'drop', 'scoop'] : ['tablet', 'kapsül', 'ml', 'damla', 'ölçek'];
+        const units = [...new Set([existing, ...(c.amount ? amountUnits : ['mg', 'g', 'mcg', 'ml', 'IU', '%'])].filter(Boolean))];
         const unitSeg = document.createElement('div');
         unitSeg.className = 'glk-seg-bar glk-unit-seg';
         units.slice(0, 6).forEach(u => {

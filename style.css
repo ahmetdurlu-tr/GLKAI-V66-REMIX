@@ -15644,6 +15644,260 @@ html:root[lang][data-theme="light"] body .profile-privacy-note i {
   }
 }
 
+/* === V534: INTERACTIVE PROFILE MISSING COUNTER & FOCUS HIGHLIGHT === */
+#profileMissingSummaryBtn.profile-legend-item--missing {
+  appearance: none;
+  -webkit-appearance: none;
+  background: rgba(220, 38, 38, 0.14);
+  border: 1px solid rgba(248, 113, 113, 0.45);
+  color: #fecaca;
+  border-radius: 999px;
+  padding: 4px 10px 4px 6px;
+  font: inherit;
+  cursor: pointer;
+  transition: transform 0.16s ease, background-color 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
+}
+#profileMissingSummaryBtn.profile-legend-item--missing:hover:not(:disabled) {
+  background: rgba(220, 38, 38, 0.24);
+  border-color: rgba(248, 113, 113, 0.8);
+  box-shadow: 0 0 0 2px rgba(239, 68, 68, 0.18);
+  transform: translateY(-1px);
+}
+#profileMissingSummaryBtn.profile-legend-item--missing:focus-visible {
+  outline: 2px solid #f87171;
+  outline-offset: 2px;
+}
+#profileMissingSummaryBtn.profile-legend-item--missing.is-complete,
+#profileMissingSummaryBtn.profile-legend-item--missing:disabled {
+  background: rgba(6, 78, 59, 0.24);
+  border-color: rgba(52, 211, 153, 0.45);
+  color: #a7f3d0;
+  cursor: default;
+  transform: none;
+  box-shadow: none;
+}
+.profile-completion-badge--clickable {
+  cursor: pointer;
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+.profile-completion-badge--clickable:hover {
+  transform: scale(1.1);
+  box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.28);
+}
+.profile-completion-badge--clickable:focus-visible {
+  outline: 2px solid #fca5a5;
+  outline-offset: 2px;
+}
+@keyframes profileMissingPulse {
+  0% {
+    box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.65);
+    border-color: rgba(248, 113, 113, 0.95);
+    background-color: rgba(239, 68, 68, 0.14);
+  }
+  45% {
+    box-shadow: 0 0 0 8px rgba(239, 68, 68, 0.18);
+    border-color: rgba(251, 146, 60, 0.95);
+    background-color: rgba(251, 146, 60, 0.1);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgba(239, 68, 68, 0);
+  }
+}
+.profile-missing-focus-highlight {
+  border-radius: 12px;
+  outline: 2px solid rgba(248, 113, 113, 0.85);
+  outline-offset: 3px;
+  animation: profileMissingPulse 1.85s ease-out 1;
+}
+html:root[lang][data-theme="light"] body #profileMissingSummaryBtn.profile-legend-item--missing {
+  background: #fef2f2;
+  border-color: #f87171;
+  color: #991b1b;
+}
+html:root[lang][data-theme="light"] body #profileMissingSummaryBtn.profile-legend-item--missing:hover:not(:disabled) {
+  background: #fee2e2;
+  border-color: #dc2626;
+}
+html:root[lang][data-theme="light"] body #profileMissingSummaryBtn.profile-legend-item--missing.is-complete,
+html:root[lang][data-theme="light"] body #profileMissingSummaryBtn.profile-legend-item--missing:disabled {
+  background: #ecfdf5;
+  border-color: #34d399;
+  color: #065f46;
+}
+
+/* === V534: TAPPABLE CLOCK RAIL VALUE BUTTON === */
+.glk-inst-rail-val--btn {
+  appearance: none;
+  -webkit-appearance: none;
+  background: rgba(148, 163, 184, 0.1);
+  border: 1px solid rgba(148, 163, 184, 0.28);
+  border-radius: 10px;
+  color: inherit;
+  cursor: pointer;
+  min-width: 64px;
+  padding: 4px 10px;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+.glk-inst-rail-val--btn:hover,
+.glk-inst-rail-val--btn:focus-visible {
+  background: rgba(249, 115, 22, 0.16);
+  border-color: rgba(249, 115, 22, 0.7);
+  outline: none;
+}
+
+/* === V534: SLEEP TRACKER MANUAL START/END TIME ENTRY === */
+.sleep-manual-entry {
+  margin-top: 14px;
+  padding: 13px 12px;
+  border-radius: 14px;
+  border: 1px solid rgba(129, 140, 248, 0.32);
+  background: rgba(15, 23, 42, 0.72);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.sleep-manual-header {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: #c7d2fe;
+}
+.sleep-manual-header i {
+  font-size: 16px;
+  color: #a5b4fc;
+}
+.sleep-manual-header h4 {
+  margin: 0;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.sleep-manual-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.sleep-manual-field {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+}
+.sleep-manual-field--date {
+  grid-column: 1 / -1;
+}
+.sleep-tracker .sleep-manual-label {
+  position: static;
+  display: block;
+  min-height: auto;
+  padding: 0;
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+  font-size: 10.5px;
+  font-weight: 700;
+  color: #94a3b8;
+  letter-spacing: 0.02em;
+}
+.sleep-tracker .sleep-manual-field input,
+.sleep-tracker .sleep-manual-field .profile-custom-input {
+  position: static;
+  width: 100%;
+  min-height: 44px;
+  padding: 9px 11px;
+  border-radius: 11px;
+  border: 1px solid rgba(129, 140, 248, 0.38);
+  background: #1e293b;
+  color: #f8fafc;
+  font-size: 14px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  box-sizing: border-box;
+}
+.sleep-tracker .sleep-manual-field input:focus,
+.sleep-tracker .sleep-manual-field .profile-custom-input:focus-visible {
+  outline: 2px solid #818cf8;
+  outline-offset: 2px;
+  border-color: #a5b4fc;
+}
+.sleep-manual-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding-top: 2px;
+}
+.sleep-manual-preview {
+  font-size: 12px;
+  font-weight: 800;
+  color: #a5b4fc;
+  font-variant-numeric: tabular-nums;
+}
+.sleep-manual-preview.is-invalid {
+  color: #fca5a5;
+}
+.sleep-manual-save-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 42px;
+  padding: 9px 14px;
+  border-radius: 11px;
+  border: 1px solid rgba(165, 180, 252, 0.55);
+  background: linear-gradient(135deg, #4f46e5, #6366f1);
+  color: #ffffff;
+  font-size: 11.5px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+  flex: 1 1 170px;
+  transition: filter 0.15s ease, transform 0.12s ease;
+}
+.sleep-manual-save-btn:hover:not(:disabled) {
+  filter: brightness(1.12);
+}
+.sleep-manual-save-btn:active:not(:disabled) {
+  transform: scale(0.98);
+}
+.sleep-manual-save-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+html:root[lang][data-theme="light"] body .sleep-manual-entry {
+  background: #f8fafc;
+  border-color: #c7d2fe;
+}
+html:root[lang][data-theme="light"] body .sleep-manual-header {
+  color: #3730a3;
+}
+html:root[lang][data-theme="light"] body .sleep-manual-header i {
+  color: #4f46e5;
+}
+html:root[lang][data-theme="light"] body .sleep-tracker .sleep-manual-label {
+  color: #475569;
+  background: transparent;
+  border: 0;
+}
+html:root[lang][data-theme="light"] body .sleep-tracker .sleep-manual-field input,
+html:root[lang][data-theme="light"] body .sleep-tracker .sleep-manual-field .profile-custom-input {
+  background: #ffffff;
+  color: #0f172a;
+  border-color: #cbd5e1;
+}
+html:root[lang][data-theme="light"] body .sleep-manual-preview {
+  color: #4338ca;
+}
+html:root[lang][data-theme="light"] body .sleep-manual-preview.is-invalid {
+  color: #b91c1c;
+}
+
+
 
 
 

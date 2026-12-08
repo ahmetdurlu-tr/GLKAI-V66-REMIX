@@ -18,6 +18,7 @@ const modules = [
 ];
 let profileAutosaveTimer=null, profileDraftBaseline=null, internalProfileSaveDepth=0;
 let completionFields=[],completionSections=[];
+let missingNavState={scope:null,lastWrap:null}, missingHighlightTimer=null;
 let draft, changed, conditionChecks=[], productPainters=[], refreshSuggestions = () => {}, refreshSummary = () => {}, currentView = 'home';
 function isActive(id, profile = DataManager.getProfile()) {
  const preference = profile.modulePreferences?.[id];
@@ -144,7 +145,16 @@ function section(title,parent,open=false,id){
  const iconName=sectionIcons[key]||(id?'ph-folder-simple':'');
  if(iconName){const glyph=node('i',null,titleEl,'ph-fill '+iconName+' profile-section-icon');glyph.setAttribute('aria-hidden','true');}
  node('span',title,titleEl,'profile-section-label');
- const badge=node('span','',summary,'profile-completion-badge');badge.hidden=true;completionSections.push({section:d,badge});return node('div',null,d,'profile-section-body');
+ const badge=node('span','',summary,'profile-completion-badge');badge.hidden=true;
+ const triggerSectionMissing=event=>{
+  if(badge.hidden||badge.classList.contains('profile-completion-done'))return;
+  event.preventDefault();
+  event.stopPropagation();
+  jumpToNextMissingField(d);
+ };
+ badge.addEventListener('click',triggerSectionMissing);
+ badge.addEventListener('keydown',event=>{if(event.key==='Enter'||event.key===' '){triggerSectionMissing(event);}});
+ completionSections.push({section:d,badge});return node('div',null,d,'profile-section-body');
 }
 function hasAnswer(value){
  if(Array.isArray(value))return value.some(hasAnswer);
@@ -187,6 +197,25 @@ function showGoalInfo(item){
  dialog.replaceChildren();node('h3',say('Hedef hakkında','About this target'),dialog,'glk-orange-divider glk-orange-divider--heading');node('p',item.reason,dialog);if(item.method)node('p',item.method,dialog);
  const a=node('a',say('Kaynağı incele','View source'),dialog);a.href=item.source;a.target='_blank';a.rel='noopener noreferrer';
  const actions=node('div',null,dialog,'glk-orange-divider-actions');button(say('Kapat','Close'),actions,()=>dialog.close(),'glk-orange-divider glk-orange-divider--corner-br');dialog.showModal();
+}
+const activityGroupEnglish={
+ 'Ev içi günlük hareket':'Daily movement at home',
+ 'Ev egzersizi ve kondisyon':'Home exercise and conditioning',
+ 'Genel hareket ve egzersiz':'General movement and exercise',
+ 'Spor dalları':'Sports',
+ 'Yüzme ve su sporları':'Swimming and water sports',
+ 'Kış sporları':'Winter sports',
+ 'Dans':'Dance'
+};
+function activityGroupLabel(group){return en()?(activityGroupEnglish[group]||group):group;}
+function activityItemLabel(item){
+ if(!item)return '';
+ if(!en())return item.tr||item.en||'';
+ if(item.id&&typeof window.ActivityEnergy?.localizedName==='function'){
+  const localized=window.ActivityEnergy.localizedName(item.id);
+  if(localized)return localized;
+ }
+ return item.en||item.tr||'';
 }
 function catalogueGroups(catalog=window.ActivityCatalog||{}){
  const groups=new Map();
@@ -242,18 +271,20 @@ function renderActivitySettings(parent,topics){
  const selected=node('div',null,body,'profile-activity-selected');
  const paint=()=>{selected.replaceChildren();const chosen=ids();if(!hasActivities())node('p',say('Henüz aktivite seçilmedi.','No activities selected.'),selected,'profile-hint');chosen.forEach(id=>{
   const item=window.ActivityCatalog?.[id];if(!item)return;
-  const row=node('div',null,selected,'profile-activity-row');const icon=node('i',null,row);icon.className='ph-fill '+item.icon;node('span',en()?item.en:item.tr,row);
-  const remove=trashButton(row,say('Aktiviteyi sil: ','Delete activity: ')+item.tr,()=>{a.catalogueIds=chosen.filter(x=>x!==id);a.types=(a.types||[]).filter(key=>legacy[key]!==id);mark('dailyActivity');paint();});remove.setAttribute('aria-label',say('Aktiviteyi kaldır: ','Remove activity: ')+item.tr);
+  const displayLabel=activityItemLabel({id,...item});
+  const row=node('div',null,selected,'profile-activity-row');const icon=node('i',null,row);icon.className='ph-fill '+item.icon;node('span',displayLabel,row);
+  const remove=trashButton(row,say('Aktiviteyi sil: ','Delete activity: ')+displayLabel,()=>{a.catalogueIds=chosen.filter(x=>x!==id);a.types=(a.types||[]).filter(key=>legacy[key]!==id);mark('dailyActivity');paint();});remove.setAttribute('aria-label',say('Aktiviteyi kaldır: ','Remove activity: ')+displayLabel);
  });for(const custom of a.customActivities||[]){const row=node('div',null,selected,'profile-activity-row');node('span',custom.name,row);trashButton(row,say('Aktiviteyi sil: ','Delete activity: ')+custom.name,()=>{a.customActivities=a.customActivities.filter(x=>x!==custom);mark('dailyActivity');paint();});}};
  const select=node('select',null,body);select.id='profileActivitySelect';
  const empty=node('option',say('Aktivite seç','Choose activity'),select);empty.value='';
+ const actCollator=new Intl.Collator(en()?'en':'tr',{sensitivity:'base',numeric:true});
  for(const [group,items] of catalogueGroups()){
-  const optgroup=node('optgroup',null,select);optgroup.label=group;
-  for(const item of items.sort((a,b)=>a.tr.localeCompare(b.tr,'tr'))){const option=node('option',en()?item.en:item.tr,optgroup);option.value=item.id;}
+  const optgroup=node('optgroup',null,select);optgroup.label=activityGroupLabel(group);
+  for(const item of items.sort((a,b)=>actCollator.compare(activityItemLabel(a),activityItemLabel(b)))){const option=node('option',activityItemLabel(item),optgroup);option.value=item.id;}
  }
  select.onchange=()=>{if(!select.value)return;a.catalogueIds=[...new Set([...ids(),select.value])];mark('dailyActivity');select.value='';paint();};
  const activityInput=activitySearch(select,'profileActivitySearch',say('Aktivite ara','Search activities'),true),searchHost=activityInput.parentElement;searchHost.className+=' profile-activity-search-with-add';
- const add=button('+ '+say('Ekle','Add'),searchHost,()=>{const name=activityInput.value.trim();if(!name){activityInput.focus?.();return;}const entries=catalogueGroups().flatMap(([,rows])=>rows).sort((x,y)=>x.tr.localeCompare(y.tr,'tr'));const folded=normalizeActivity(name),similar=entries.find(x=>normalizeActivity(x.tr)===folded)||entries.find(x=>normalizeActivity(x.tr).startsWith(folded))||entries.find(x=>normalizeActivity(x.tr).includes(folded));window.ProfileInputs?.pick(entries.map(x=>({value:x.id,label:en()?x.en:x.tr})),{title:say('Eklemeye çalıştığınız aktivitenin benzeri hangisi?','Which activity is similar to the one you are adding?'),selected:similar?.id||'walking',onDone:type=>{a.customActivities ||= [];const old=a.customActivities.find(x=>normalizeActivity(x.name)===normalizeActivity(name));if(old)old.type=type;else a.customActivities.push({name,type});mark('dailyActivity');paint();activityInput.value='';searchHost.querySelector('.profile-activity-results').hidden=true;activityInput.setAttribute('aria-expanded','false');activityInput._syncAdd?.();}});},'profile-activity-add');add.id='profileActivityAdd';activityInput.bindConditionalAdd(add);
+ const add=button('+ '+say('Ekle','Add'),searchHost,()=>{const name=activityInput.value.trim();if(!name){activityInput.focus?.();return;}const entries=catalogueGroups().flatMap(([,rows])=>rows).sort((x,y)=>actCollator.compare(activityItemLabel(x),activityItemLabel(y)));const folded=normalizeActivity(name),similar=entries.find(x=>normalizeActivity(activityItemLabel(x))===folded||normalizeActivity(x.tr)===folded)||entries.find(x=>normalizeActivity(activityItemLabel(x)).startsWith(folded)||normalizeActivity(x.tr).startsWith(folded))||entries.find(x=>normalizeActivity(activityItemLabel(x)).includes(folded)||normalizeActivity(x.tr).includes(folded));window.ProfileInputs?.pick(entries.map(x=>({value:x.id,label:activityItemLabel(x)})),{title:say('Eklemeye çalıştığınız aktivitenin benzeri hangisi?','Which activity is similar to the one you are adding?'),selected:similar?.id||'walking',onDone:type=>{a.customActivities ||= [];const old=a.customActivities.find(x=>normalizeActivity(x.name)===normalizeActivity(name));if(old)old.type=type;else a.customActivities.push({name,type});mark('dailyActivity');paint();activityInput.value='';searchHost.querySelector('.profile-activity-results').hidden=true;activityInput.setAttribute('aria-expanded','false');activityInput._syncAdd?.();}});},'profile-activity-add');add.id='profileActivityAdd';activityInput.bindConditionalAdd(add);
  selected.remove();body.append(selected);
  paint();
  fields({id:'dailyActivity',questions:[{id:'activityLevel',tr:'Günlük hareket düzeyin',en:'Daily activity level',type:'single',options:[['sedentary','Çoğunlukla oturarak','Mostly seated'],['light','Hafif hareketli','Lightly active'],['active','Hareketli','Active'],['veryactive','Çok hareketli / yoğun antrenman','Very active / intensive training']]},...topics.find(t=>t.id==='dailyActivity').questions.filter(q=>!['types','frequency','duration'].includes(q.id)),...topics.find(t=>t.id==='dailyActivity').questions.filter(q=>['frequency','duration'].includes(q.id)).map(q=>({...q,when:()=>hasActivities()}))]},body);
@@ -804,7 +835,9 @@ function fields(topic,parent,record){
    if(relevant&&!draft.modulePreferences[relevant])continue;
   }
   const wrap=node('div',null,container,'profile-field');
-  decorateQuestion(wrap,()=>a[q.id],()=>record?recordName(topic,record)||topicName(topic):topicName(topic),!!q.when,!optionalProfileQuestion(q)&&(()=>!record||!emptyRecord(record)));
+  const isExtensibleSingle=q.type==='single'&&!['sex','status','track','recordTimes','fluidPlan','glucoseGoal','calorieContext'].includes(q.id)&&!(q.options||[]).some(o=>o[0]==='yes')&&(q.options||[]).length>2;
+  const readQuestionVal=()=>isExtensibleSingle&&a[q.id]==='other'?(a[q.id+'Custom']||''):a[q.id];
+  decorateQuestion(wrap,readQuestionVal,()=>record?recordName(topic,record)||topicName(topic):topicName(topic),!!q.when,!optionalProfileQuestion(q)&&(()=>!record||!emptyRecord(record)));
   const check=()=>{wrap.hidden=!!q.when&&!q.when(topic.id==='sleep'?{...a,track:'yes'}:a);};conditions.push(check);conditionChecks.push(check);
   const basicLabels={name:['Ad Soyad','Full name'],birth:['Doğum tarihi','Date of birth'],sex:['Cinsiyet','Sex'],workField:['Çalışma alanınız','Work area'],height:['Boy (cm)','Height (cm)'],weight:['Kilo (kg)','Weight (kg)'],sexNote:['Açıklama','Note']};
   const shortLabel=topic.id==='basic'?basicLabels[q.id]:['medications','supplementProducts'].includes(topic.id)?({strength:['Güç / Gramaj','Strength'],dose:['Kullanım miktarı','Intake amount']})[q.id]:null;
@@ -2232,8 +2265,9 @@ const AppQuickEditModal=(()=>{
     sel.value=curVal||profile.lifestyleType||'';
     commitAction=()=>window.AppStore.setField(fk,sel.value,{source});
    }else if(fk==='dailyActivity.catalogueIds'){
-    const entries=catalogueGroups().flatMap(([,rows])=>rows).sort((a,b)=>a.tr.localeCompare(b.tr,'tr'));
-    const readFn=renderChecklistField(form,entries.map(x=>({value:x.id,label:en()?x.en:x.tr})),curVal||[],false);
+    const actCollator=new Intl.Collator(en()?'en':'tr',{sensitivity:'base',numeric:true});
+    const entries=catalogueGroups().flatMap(([,rows])=>rows).sort((a,b)=>actCollator.compare(activityItemLabel(a),activityItemLabel(b)));
+    const readFn=renderChecklistField(form,entries.map(x=>({value:x.id,label:activityItemLabel(x)})),curVal||[],false);
     commitAction=()=>window.AppStore.setField(fk,readFn(),{source});
    }else if(fk==='dailyActivity.customActivities'){
     const currentList=Array.isArray(curVal)?clone(curVal):[];
@@ -2462,9 +2496,12 @@ function render(){
  const doneLeg=node('span',null,legendRow,'profile-legend-item');
  node('span','✓',doneLeg,'profile-legend-badge profile-legend-badge--done');
  node('span',say('Tamamlanan alan / bölüm','Completed field / section'),doneLeg);
- const missLeg=node('span',null,legendRow,'profile-legend-item');
- node('span','1',missLeg,'profile-legend-badge profile-legend-badge--missing');
- node('span',say('Eksik alan sayısı','Missing field count'),missLeg);
+ const missBtn=button('',legendRow,()=>jumpToNextMissingField(null),'profile-legend-item profile-legend-item--missing');
+ missBtn.id='profileMissingSummaryBtn';
+ const missBadge=node('span','0',missBtn,'profile-legend-badge profile-legend-badge--missing');
+ missBadge.id='profileMissingSummaryBadge';
+ const missText=node('span',say('Eksik alan sayısı','Missing field count'),missBtn,'profile-legend-text');
+ missText.id='profileMissingSummaryText';
  const privacyRow=node('div',null,guidanceBox,'profile-privacy-note');
  const shield=node('i',null,privacyRow,'ph-fill ph-shield-check');shield.setAttribute('aria-hidden','true');
  const privacyBody=node('div',null,privacyRow,'profile-privacy-body');
@@ -2544,21 +2581,175 @@ function render(){
   const input=node('input',null,label);input.type='checkbox';input.setAttribute('role','switch');input.checked=draft.modulePreferences[id];
   const state=node('small',null,row);const pause=node('label',null,row,'profile-check profile-pause');const check=node('input',null,pause);check.type='checkbox';check.checked=draft.moduleReminderPause[id]===true;node('span',say('Hatırlatmaları da durdur','Also pause reminders'),pause);
   const paint=()=>{state.textContent=input.checked?say('Aktif','Active'):say('Pasif • geçmiş kayıtlar korunur','Inactive • history preserved');pause.hidden=input.checked;};
-  input.addEventListener('change',()=>{draft.modulePreferences[id]=input.checked;mark('preferences');paint();renderSettings();organizeLists(settings);refreshCompletion();});check.addEventListener('change',()=>{draft.moduleReminderPause[id]=check.checked;mark('preferences');});paint();
+  input.addEventListener('change',()=>{draft.modulePreferences[id]=input.checked;mark('preferences');paint();renderSettings();organizeLists(settings);conditionChecks.forEach(fn=>fn());refreshCompletion();});check.addEventListener('change',()=>{draft.moduleReminderPause[id]=check.checked;mark('preferences');});paint();
  });
  decoratePreferencesSteps();
  settings.parentElement.remove();root.append(settings.parentElement);
  organizeLists(root);conditionChecks.forEach(fn=>fn());renderSummary(root);refreshCompletion();
 }
+function isVisibleWithin(wrap,scopeEl,rootEl){
+ if(!wrap||!wrap.isConnected||!rootEl)return false;
+ let foundScope=!scopeEl||scopeEl===rootEl;
+ for(let el=wrap;el;el=el.parentElement){
+  if(el.hidden)return false;
+  if(scopeEl&&el===scopeEl)foundScope=true;
+  if(el===rootEl)return foundScope;
+ }
+ return false;
+}
+function collectMissingFields(scopeSection=null){
+ const root=document.getElementById('profilePageContent');
+ if(!root)return [];
+ completionFields=completionFields.filter(item=>item?.wrap?.isConnected);
+ const seen=new Set();
+ const missing=[];
+ for(const item of completionFields){
+  if(seen.has(item.wrap))continue;
+  if(typeof item.counted==='function'&&!item.counted())continue;
+  if(!isVisibleWithin(item.wrap,scopeSection,root))continue;
+  if(hasAnswer(item.getValue()))continue;
+  seen.add(item.wrap);
+  missing.push(item);
+ }
+ missing.sort((a,b)=>{
+  if(a.wrap===b.wrap)return 0;
+  const pos=a.wrap.compareDocumentPosition(b.wrap);
+  if(pos&Node.DOCUMENT_POSITION_FOLLOWING)return -1;
+  if(pos&Node.DOCUMENT_POSITION_PRECEDING)return 1;
+  return 0;
+ });
+ return missing;
+}
+function findMissingFieldFocusable(wrap){
+ if(!wrap)return null;
+ const selector=[
+  '.profile-activity-search input[type="search"]:not([hidden]):not([disabled])',
+  'input.profile-choice-display:not([hidden]):not([disabled])',
+  'input.profile-date-display:not([hidden]):not([disabled])',
+  'input.profile-time-display:not([hidden]):not([disabled])',
+  'input.profile-measure-display:not([hidden]):not([disabled])',
+  'input:not([type="hidden"]):not([hidden]):not([disabled]):not([aria-hidden="true"]):not(.profile-value-source)',
+  'select:not([hidden]):not([disabled]):not([aria-hidden="true"])',
+  'textarea:not([hidden]):not([disabled]):not([aria-hidden="true"])',
+  'button:not([hidden]):not([disabled]):not(.profile-trash)'
+ ].join(',');
+ const candidates=[...wrap.querySelectorAll(selector)];
+ return candidates.find(el=>!el.closest('[hidden]')&&el.getAttribute('aria-hidden')!=='true'&&el.tabIndex!==-1)||null;
+}
+function highlightMissingField(wrap){
+ if(!wrap)return;
+ const root=document.getElementById('profilePageContent');
+ if(root)root.querySelectorAll('.profile-missing-focus-highlight').forEach(el=>el.classList.remove('profile-missing-focus-highlight'));
+ if(missingHighlightTimer){clearTimeout(missingHighlightTimer);missingHighlightTimer=null;}
+ void wrap.offsetWidth;
+ wrap.classList.add('profile-missing-focus-highlight');
+ missingHighlightTimer=setTimeout(()=>{wrap.classList.remove('profile-missing-focus-highlight');missingHighlightTimer=null;},1900);
+}
+function jumpToNextMissingField(scopeSection=null){
+ const root=document.getElementById('profilePageContent');
+ if(!root)return false;
+ conditionChecks.forEach(fn=>{try{fn();}catch(_){}});
+ let effectiveScope=scopeSection&&scopeSection.isConnected?scopeSection:null;
+ let missingList=collectMissingFields(effectiveScope);
+ if(!missingList.length&&effectiveScope){
+  effectiveScope=null;
+  missingList=collectMissingFields(null);
+ }
+ if(!missingList.length){
+  missingNavState={scope:null,lastWrap:null};
+  const statusEl=document.getElementById('profilePageStatus');
+  if(statusEl)statusEl.textContent=say('Tüm profil alanları tamamlandı.','All profile fields are complete.');
+  refreshCompletion();
+  return false;
+ }
+ const scopeKey=effectiveScope||root;
+ let nextIdx=0;
+ if(missingNavState.scope===scopeKey&&missingNavState.lastWrap){
+  const curIdx=missingList.findIndex(item=>item.wrap===missingNavState.lastWrap);
+  nextIdx=curIdx>=0?(curIdx+1)%missingList.length:0;
+ }
+ const target=missingList[nextIdx];
+ missingNavState={scope:scopeKey,lastWrap:target.wrap};
+ const ancestors=[];
+ for(let el=target.wrap.parentElement;el&&el!==root;el=el.parentElement){
+  if(el.tagName==='DETAILS')ancestors.push(el);
+ }
+ ancestors.reverse();
+ for(const det of ancestors){
+  if(det.name){
+   for(const other of root.querySelectorAll('details')){
+    if(other!==det&&other.name===det.name&&!ancestors.includes(other)&&other.open)other.open=false;
+   }
+  }
+  if(!det.open)det.open=true;
+ }
+ requestAnimationFrame(()=>{
+  requestAnimationFrame(()=>{
+   if(!target.wrap.isConnected)return;
+   target.wrap.scrollIntoView({behavior:'smooth',block:'center'});
+   const focusable=findMissingFieldFocusable(target.wrap);
+   if(focusable){
+    try{focusable.focus({preventScroll:true});}
+    catch(_){try{focusable.focus();}catch(__){}}
+   }else{
+    target.wrap.tabIndex=-1;
+    try{target.wrap.focus({preventScroll:true});}catch(_){}
+   }
+   highlightMissingField(target.wrap);
+  });
+ });
+ return true;
+}
 function refreshCompletion(){
  const root=document.getElementById('profilePageContent');
- const visibleIn=(wrap,section)=>{let found=false;for(let el=wrap;el;el=el.parentElement){if(el.hidden)return false;if(el===section)found=true;if(el===root)return found;}return false;};
+ if(!root)return;
+ completionFields=completionFields.filter(item=>item?.wrap?.isConnected);
+ completionSections=completionSections.filter(entry=>entry?.section?.isConnected);
  for(const {section,badge} of completionSections){
-  const questions=completionFields.filter(item=>(typeof item.counted!=='function'||item.counted())&&visibleIn(item.wrap,section));
+  const seen=new Set();
+  const questions=[];
+  for(const item of completionFields){
+   if(seen.has(item.wrap))continue;
+   if(typeof item.counted==='function'&&!item.counted())continue;
+   if(!isVisibleWithin(item.wrap,section,root))continue;
+   seen.add(item.wrap);
+   questions.push(item);
+  }
   const missing=questions.filter(item=>!hasAnswer(item.getValue())).length;
-  badge.hidden=questions.length===0;badge.textContent=missing?String(missing):'✓';
+  badge.hidden=questions.length===0;
+  badge.textContent=missing?String(missing):'✓';
   badge.classList.toggle('profile-completion-done',missing===0);
-  badge.setAttribute('aria-label',missing?say(missing+' alan eksik',missing+' missing fields'):say('Bölüm tamamlandı','Section complete'));
+  badge.classList.toggle('profile-completion-badge--clickable',missing>0);
+  if(missing>0){
+   badge.setAttribute('role','button');
+   badge.tabIndex=0;
+   badge.title=say(missing+' alan eksik · Sıradaki eksik alana git',missing+' missing fields · Go to next missing field');
+   badge.setAttribute('aria-label',badge.title);
+  }else{
+   badge.removeAttribute('role');
+   badge.removeAttribute('tabindex');
+   badge.title=say('Bölüm tamamlandı','Section complete');
+   badge.setAttribute('aria-label',badge.title);
+  }
+ }
+ const totalMissing=collectMissingFields(null).length;
+ const summaryBtn=document.getElementById('profileMissingSummaryBtn');
+ const summaryBadge=document.getElementById('profileMissingSummaryBadge');
+ const summaryText=document.getElementById('profileMissingSummaryText');
+ if(summaryBtn&&summaryBadge&&summaryText){
+  summaryBadge.textContent=String(totalMissing);
+  summaryBadge.classList.toggle('profile-legend-badge--missing',totalMissing>0);
+  summaryBadge.classList.toggle('profile-legend-badge--done',totalMissing===0);
+  summaryText.textContent=totalMissing>0
+   ? say('Eksik alan sayısı','Missing field count')
+   : say('Eksik alan yok','No missing fields');
+  summaryBtn.disabled=totalMissing===0;
+  summaryBtn.classList.toggle('is-clickable',totalMissing>0);
+  summaryBtn.classList.toggle('is-complete',totalMissing===0);
+  summaryBtn.title=totalMissing>0
+   ? say(`${totalMissing} eksik alan · Sıradakine git`,`${totalMissing} missing fields · Go to next`)
+   : say('Tüm profil alanları tamamlandı','All profile fields completed');
+  summaryBtn.setAttribute('aria-label',summaryBtn.title);
  }
 }
 function basicMissingCount(profile){
@@ -2814,7 +3005,7 @@ function close(){
  window.MenuNavStack?.returnFromChild('profileOverlay');
  return true;
 }
-window.ProfilePage={refreshLanguage:refreshProfileLanguage,profileChoiceLabel,optionalProfileQuestion,open,close,save,openInitialProfile,basicMissingCount,refreshCompletion,isActive,applyModules,reminderPaused,createDraft,buildProfile,recommendations,ageYears,catalogueGroups,profileProducts,refreshProducts,productSaved,organizeSelect,recordName,hasAnswer,familyPerson,setModuleActive,attachTrackingToggle,openTrackingDetails,disabledModules,undoTrackingChange,setPassivePanel,hasUnsavedChanges:()=>!!(changed&&changed.size>0),syncFromExternalState};
+window.ProfilePage={refreshLanguage:refreshProfileLanguage,profileChoiceLabel,optionalProfileQuestion,open,close,save,openInitialProfile,basicMissingCount,refreshCompletion,jumpToNextMissingField,isActive,applyModules,reminderPaused,createDraft,buildProfile,recommendations,ageYears,catalogueGroups,profileProducts,refreshProducts,productSaved,organizeSelect,recordName,hasAnswer,familyPerson,setModuleActive,attachTrackingToggle,openTrackingDetails,disabledModules,undoTrackingChange,setPassivePanel,hasUnsavedChanges:()=>!!(changed&&changed.size>0),syncFromExternalState};
 function init(){
  initTrackingUI();
  const contentRoot=document.getElementById('profilePageContent');

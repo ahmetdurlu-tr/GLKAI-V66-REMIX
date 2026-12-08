@@ -21,6 +21,30 @@
                 button.setAttribute('aria-label', (id === 'actGoal' ? say('Günlük hedef süresi', 'Daily target duration') : say('Aktivite süresi', 'Activity duration')) + ': ' + format(input.value));
             }
         }
+        if (dialog) {
+            const closeBtn = document.getElementById('durationWheelClose');
+            if (closeBtn) closeBtn.setAttribute('aria-label', say('Kapat', 'Close'));
+            const presets = dialog.querySelector('.glk-dur-presets');
+            if (presets) presets.setAttribute('aria-label', say('Hızlı süre', 'Quick duration'));
+            const hMinus = document.getElementById('durationHourMinus');
+            if (hMinus) hMinus.setAttribute('aria-label', say('Saati azalt', 'Decrease hours'));
+            const hPlus = document.getElementById('durationHourPlus');
+            if (hPlus) hPlus.setAttribute('aria-label', say('Saati artır', 'Increase hours'));
+            const mMinus = document.getElementById('durationMinMinus');
+            if (mMinus) mMinus.setAttribute('aria-label', say('Dakikayı azalt', 'Decrease minutes'));
+            const mPlus = document.getElementById('durationMinPlus');
+            if (mPlus) mPlus.setAttribute('aria-label', say('Dakikayı artır', 'Increase minutes'));
+            const hLbl = document.getElementById('durationWheelHoursLabel');
+            if (hLbl) hLbl.textContent = say('SAAT', 'HOURS');
+            const mLbl = document.getElementById('durationWheelMinutesLabel');
+            if (mLbl) mLbl.textContent = say('DAKİKA', 'MINUTES');
+            const tLbl = document.getElementById('durationTotalLabel');
+            if (tLbl) tLbl.textContent = say('TOPLAM SÜRE', 'TOTAL DURATION');
+            dialog.querySelectorAll('.glk-dur-preset').forEach(btn => {
+                btn.textContent = `${btn.dataset.mins} ${say('dk', 'min')}`;
+            });
+            syncUI();
+        }
     }
 
     function attachHoldRepeat(btn, action) {
